@@ -102,12 +102,20 @@ ivy::expected<int32, FileError> result = readFile("data.txt");
 int32 size = result.valueOr(0);
 
 // transform — biến đổi giá trị thành công (giữ error type)
-ivy::expected<ivy::string, FileError> msg =
-    result.transform(fn(int32 n) -> ivy::string {
-        return "Size: " + ivy::toString(n);
-    });
-// Nếu result có lỗi → msg cũng có cùng lỗi, không gọi lambda
+// LƯU Ý: cần function value để truyền phép biến đổi. Ivy 0.7 chưa có lambda lẫn
+// con trỏ hàm (xem spec/deferred.md §2.1), nên `transform` chỉ là API dự kiến;
+// muốn dùng ngay thì viết hàm có tên rồi tự rẽ nhánh:
+if (result.hasValue) {
+    int32 n = result.value;
+    // xử lý n
+} else {
+    FileError e = result.error;
+}
 ```
+
+> **Trạng thái**: `std/expected.ivy` (23 dòng) hiện chỉ có `struct expected` với ba field
+> `hasValue` / `value` / `error`. Toàn bộ method dưới đây là **API dự kiến**, chưa implement;
+> `transform` còn cần function value (chờ thiết kế — `spec/deferred.md` §2.1).
 
 | Method | Signature | Mô tả |
 |--------|-----------|-------|

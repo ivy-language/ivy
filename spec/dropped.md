@@ -15,6 +15,9 @@ Mỗi mục loại bỏ đều an toàn nhờ **one-way source compatibility**: 
 nên ai thực sự cần cấu trúc đã loại thì compile file đó bằng clang/g++ — không
 mất khả năng nào, chỉ mất sự tiện.
 
+Tính năng **chưa thiết kế** — chưa từng bị loại, chỉ là self-host không cần nên bị bỏ qua —
+ghi ở [spec/deferred.md](file:///d:/project/Ivy/ivyc/spec/deferred.md), không ghi ở đây.
+
 ---
 
 ## 2. Danh sách loại bỏ

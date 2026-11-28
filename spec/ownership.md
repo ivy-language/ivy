@@ -3,6 +3,7 @@
 - **Trạng thái**: 0.5 draft
 - **Ngày**: 2026-09-15
 - **Cập nhật**: 2026-10-16 — A5 native `lifetime<$a>` syntax; B5/B6 hoàn thành
+- **Cập nhật**: 2026-11-28 — §7 `unsafe` vs `unverified` (design Phase 1); sửa lại §2.6 (HIR không bypass move-state)
 
 ---
 
@@ -118,18 +119,25 @@ Khi đọc `x` (IdentRef, không phải lhs gán):
 Khi gán `x = ...` (Assign lhs):
 1. `x` được re-initialize → `MoveState::Initialized`
 
-### 2.6. unsafe bypass
+### 2.6. Move-state check và `unsafe`
 
-Trong `unsafe {}`, move-state checking bị bỏ qua:
+`unsafe {}` **không** bỏ qua use-after-move ở HIR. Kiểm tra vẫn chạy
+(`hir_builder.ivy:5338`, chỉ track bare identifier; `mark_moved_out` ở `:5954`), và ba fixture
+`corpus/hir/move/45_unsafe_no_bypass.ivy`, `46_unsafe_no_bypass_then_read.ivy`,
+`47_unsafe_assign_reinitializes.ivy` pin đúng hành vi đó.
 
 ```ivy
 int32 p = 5;
 unsafe {
-    int32 q = move(p);
-    // Trong unsafe, đọc p sau move là OK (không kiểm tra)
-    p = q + 1;  // p = 6
+    int32 q = move(p);   // p → moved-out
+    // int32 r = p;      // vẫn lỗi: use of moved-out variable 'p'
+    p = q + 1;           // OK — gán lại là re-initialize (đúng cả trong safe)
 }
 ```
+
+MIR có guard tương ứng (`mir_builder.ivy:2059`, `:2312`) để parity với oracle
+(`src/mir/mir_builder.cpp:476`, `:568`), nhưng **không quan sát được** vì cả ba entry point đều
+dừng trước MIR khi HIR có diagnostic — xem §7.4.
 
 ---
 
@@ -268,7 +276,9 @@ std::vector<std::unordered_map<std::string_view, MoveState>> moveStates_;
 - **`isMovedOut(name)`**: kiểm tra biến có `MovedOut` không (search all scopes).
 - **`reinitialize(name)`**: set biến về `Initialized` (sau re-assignment).
 - **`inAssignLhs_`**: flag bypass use-after-move check cho lhs của assignment.
-- **`unsafeDepth_`**: bypass move-state checking khi `unsafeDepth_ > 0`.
+- **`unsafeDepth_`**: tắt 4 diagnostic borrow/lifetime (`B1`) — xem §7.1. Nó **không** tắt
+  move-state check ở HIR (§2.6). Guard move-state trong MIR (`:2059`, `:2312`) là parity với
+  oracle, không reachable (§7.4).
 
 ### 6.3. Thứ tự ưu tiên
 
@@ -282,7 +292,117 @@ std::vector<std::unordered_map<std::string_view, MoveState>> moveStates_;
 
 ---
 
-## 7. TODO
+## 7. `unsafe` và `unverified` (Phase 1)
+
+### 7.1. Năm năng lực, không phải một
+
+`unsafe` hôm nay đang tắt **năm** thứ độc lập. Chúng không liên quan đến nhau về mặt ngữ nghĩa,
+và chỉ nhóm A là lý do từ khóa này tồn tại.
+
+| Nhóm | Năng lực | Enforce | `safe` | `unsafe` | `unverified` |
+|---|---|---|---|---|---|
+| A | Quyền thao tác thô (con trỏ, `nullptr`, deref, `reinterpret_cast`) | `hir_builder.ivy:1159` `require_unsafe`, 15 call site | ✗ | ✓ | ✗ |
+| B1 | 4 diagnostic borrow/lifetime | `mir_builder.ivy` — `check_borrow:1232`, `check_assign_borrow:1313`, `check_return:1561`, `check_ref_binding:1669` | ✓ | tắt (early return) | **suppress thông điệp** |
+| B2 | State borrow (`bsc_`, `ar_`) | `check_borrow:1281/1299`, `register_borrower:1364`, `release_borrows_in_scope:1397` | ✓ | tắt | **chạy** |
+| C1 | Guard move-state ở MIR | `mir_builder.ivy:2059`, `:2312` | parity | parity | không đổi |
+| C2 | Bỏ bounds check runtime của array tĩnh | `emitter.ivy:953`, gọi từ `:2489` | ✓ | tắt | không tắt |
+
+`check_store` (`mir_builder.ivy:1714`) không tính vào B1: comment tại `:1707-1712` ghi rõ nó
+không có hình dạng chương trình nào chạm tới được (khớp `H52_NOTES.md:556`). Vậy B1 là **4**
+diagnostic sống, không phải 6. `register_borrower:1364` là hook state, không phát `diag`.
+
+`st_unsafe` (`mir_builder.ivy:2908`) là nơi `unsafe_depth_` được tăng/giảm; nó chỉ có tác dụng
+ở MIR — HIR đã chặn move-state độc lập với nó (§2.6).
+
+### 7.2. Ngữ nghĩa của `unverified { }`
+
+`unverified` chỉ nhận đúng **B1** (suppress thông điệp). Nó không nhận A, B2, C1, C2: không cấp
+quyền thao tác thô, không bỏ bounds check, không đổi codegen, không tắt HIR move check.
+
+Cơ chế: **suppress tại `diag()`, không early-return.** Trên nhánh bị từ chối:
+
+- không gọi `diag(line, col, ...)`;
+- `check_borrow` trả `false` (quyết định từ chối được giữ nguyên);
+- **không** tăng `shared_count`, **không** set `has_mutable = 1`, **không** ghi `ar_`;
+- caller tại `mir_builder.ivy:2764` chỉ gọi `register_borrower` khi `allowed` → không đăng ký gì;
+- không có diagnostic ⇒ `mb.diag_count()` không tăng ⇒ MIR không fail, chương trình vẫn biên dịch.
+
+Trên nhánh chấp nhận, `unverified` chạy đầy đủ state + registration như safe code, nên
+`release_borrows_in_scope:1397` vẫn cân bằng khi block thoát.
+
+### 7.3. Vì sao không dùng early-return
+
+`check_borrow` vừa chẩn đoán vừa mutate state, nên không thể "chỉ tắt thông điệp" bằng cách
+flip guard:
+
+| Cách làm | Kết quả |
+|---|---|
+| Giữ `return true` sớm (`:1233`), bỏ guard `:1365` | `ar_` có entry nhưng `bsc_` không tăng → `release_borrows_in_scope` trừ ngược → **accounting âm** |
+| Bỏ `return true` sớm, giữ `:1365` | `bsc_` tăng nhưng không có `ar_` → release không trừ → **state rò lên scope ngoài** |
+| Bỏ cả hai | State + registration đều chạy → cân, nhưng đó là "chạy toàn bộ check", không phải suppress |
+
+Thêm một bẫy: `has_mutable` là **boolean**, không phải counter. Nếu cho `check_borrow` chạy đủ
+rồi pass trong `unverified`, nó set `has_mutable = 1` đè lên borrow mutable đang sống ở scope
+ngoài; khi block thoát, release set `has_mutable = 0` → borrow ngoài biến mất khỏi tầm kiểm tra
+và một assignment sau block không còn bị bắt.
+
+### 7.4. C1: parity không quan sát được
+
+Ba entry point đều dừng trước MIR khi HIR có diagnostic:
+
+| Cổng | Entry point | Bằng chứng |
+|---|---|---|
+| `app/main.ivy:614` | CLI hợp nhất (`ivy.exe`) | `if (cg.hir_stage() != 0) { ... return 1; }` trước `mir_stage()` ở `:626` |
+| `app/pipeline.ivy:1118` | `cgdrive` (driver cho IR) | `codegen/cgdrive.ivy:72` gọi `cg.compile(...)` |
+| `mir/mirdrive.ivy:133` | driver MIR dump | `if (hd == 0) { ... MirBuilder ... }` |
+
+HIR và MIR cùng chỉ track bare identifier (HIR `:5338` check, `:5954` mark; MIR `:2059`, `:2312`,
+mark `:2328`), nên guard MIR không thể là nơi duy nhất bắt được lỗi. Việc này vẫn phải **đo**:
+chạy MIR vô điều kiện dưới `--audit-mir-after-hir-error` (một dòng ở `mirdrive.ivy:133`) trên
+toàn corpus, kỳ vọng **0 hit**. Nếu khác 0, đây là lỗ hổng thật và C1 phải vào Phase 1.
+
+### 7.5. C2: nợ kỹ thuật có tên
+
+`unsafe` đang tắt bounds check runtime của **array tĩnh** (`emitter.ivy:953` trả sớm khi
+`cur_in_unsafe_ != 0`; call site duy nhất `:2489`, trong nhánh `base.type.array_size > 0`).
+Đây là hành vi hiện tại của codegen, **không** phải một phần định nghĩa của `unsafe`, và Phase 1
+không sửa nó. Cần một fixture pin hành vi này để lần sửa sau không âm thầm đổi ngữ nghĩa, và
+cần ghi rõ trong tài liệu người dùng rằng không được dựa vào nó.
+
+### 7.6. Provenance note
+
+Note chỉ là **context** của một diagnostic đã có, không phải diagnostic mới, và chỉ được phát
+khi chứng minh được đường đi của giá trị. Whitelist Phase 1: gán ident→ident trong cùng hàm,
+khởi tạo từ biểu thức chứa `unverified`, thoát trực tiếp khỏi block. Field/element access, call
+chưa có summary, cast, con trỏ: **bỏ note**, không đoán. Nhiều block: liệt kê đủ theo thứ tự
+dataflow, không chọn block gần nhất.
+
+**Không thêm field vào `HExpr`/`HStmt`/`BorrowState`.** Các pool dùng stride viết cứng
+(`hir_builder.ivy:376` `HExpr*152`, `:379` `HStmt*136`, `parser.ivy:383` `AExpr*176`,
+`parser.ivy:384` `AStmt*136`, `mir_builder.ivy:716` `BorrowState*24`, `:721` `ActiveRef*32`),
+và `sizeof` không tin được trong bootstrap này (`mir/selfedgeprobe.ivy:49-54`). Golden gate
+(`selfhost/check_golden.ps1`, `golden/manifest.txt`: 1114 fixture, byte-exact) **không** bắt
+được stride lệch: field mới không in ra dump thì golden vẫn xanh trong khi pool ghi lẫn record
+(lớp lỗi ở `MIR_NOTES.md:1635`). Vì vậy provenance dùng side-table theo `(inst, var)` + arena
+riêng.
+
+Provenance được **thu thập luôn** (chi phí một entry mỗi giá trị thoát vùng) và chỉ **hiển thị**
+theo flag. Bật/tắt flag không được đổi semantics hay kết quả borrow checking, và không được làm
+hai lần build cùng input cho diagnostic khác nhau.
+
+### 7.7. Lộ trình
+
+| Bước | Nội dung | Không làm gì |
+|---|---|---|
+| 0 | `--audit-unsafe` (phân loại A/B1/B2/C1/C2 theo entry point) + `--audit-mir-after-hir-error` | không đổi ngôn ngữ |
+| 1 | `unverified { }` + fixture âm/dương + lint opt-in `--warn-unverified-escape` + tài liệu | không đổi codegen, không đổi `unsafe` |
+| 2 | `unverified fn` **nếu** có nhu cầu API public/FFI thật; provenance qua summary callee | chưa cam kết |
+
+`unverified fn` cần một slot effect trên `AFn` từ Phase 1 để không phải đổi layout lần hai.
+
+---
+
+## 8. TODO
 
 - [x] `const T&` vào parser (type modifier)
 - [x] `T&` vào parser (type modifier)
@@ -294,3 +414,24 @@ std::vector<std::unordered_map<std::string_view, MoveState>> moveStates_;
 - [x] Null safety (B4)
 - [x] `optional<T>` (B6)
 - [x] `expected<T, E>` (B5)
+
+### Phase 0 — đo trước khi sửa
+
+- [ ] `--audit-unsafe`: phân loại từng site A/B1/B2/C1/C2 theo **entry point**, không theo caller.
+- [ ] `--audit-mir-after-hir-error`: chạy MIR vô điều kiện ở `mirdrive.ivy:133`, đo C1 trên toàn corpus (kỳ vọng 0 hit).
+- [ ] Fixture pin C2: array tĩnh trong `unsafe` không phát bounds check (`emitter.ivy:953`).
+
+### Phase 1 — `unverified { }`
+
+- [ ] Parser + HIR: `unverified { }` là block, không phải effect; không cấp quyền A.
+- [ ] MIR: suppress tại `diag()` trên nhánh reject, không mutate state (§7.2).
+- [ ] Fixture: escape hợp lệ trong arena; escape bị reject nhưng suppress; accounting không âm sau block.
+- [ ] Provenance note (side-table) theo whitelist §7.6; flag chỉ điều khiển hiển thị.
+- [ ] Lint opt-in `--warn-unverified-escape`, default-off ở Phase 1.
+- [ ] Slot effect trên `AFn` cho `unverified fn` (chưa dùng, chỉ để khỏi đổi layout lần hai).
+- [ ] `docs/Ownership/Unsafe_vs_Unverified.md` — cập nhật trạng thái từ "design" sang "shipped" khi Phase 1 xong.
+
+### Phase 2 — chỉ khi có nhu cầu thật
+
+- [ ] `unverified fn`: chỉ mở khi có use case API public/FFI cụ thể; kèm lint default-on.
+- [ ] Provenance xuyên call qua summary callee.

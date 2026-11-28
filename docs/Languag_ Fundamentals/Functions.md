@@ -1,7 +1,7 @@
 
 # ⚡ Functions
 
-Functions in Ivy are self-contained blocks of code that perform specific tasks. Ivy supports standard declarations, definitions, lambda/anonymous functions, and trailing return types.
+Functions in Ivy are self-contained blocks of code that perform specific tasks. Ivy uses the traditional C/C++ declaration form: the return type comes first, then the name and parameter list. Ivy also accepts a trailing return type (`fn`), and it has no lambda/closure syntax.
 
 ---
 
@@ -43,49 +43,55 @@ void printHello() {
 
 ---
 
-### Trailing Return Type (`fn`)
+### Alternative: Trailing Return Type (`fn`)
 
-Ivy uses the `fn` keyword for trailing return type declarations instead of C++'s `auto`.
+The **standard** form in Ivy is the traditional C/C++ declaration: return type first,
+then the name and parameter list. All examples in this documentation use that form.
 
 ```ivy
-fn [function_name]([parameter_list]) -> [return_type] {
+[return_type] [function_name]([parameter_list]) {
     // Function body
 }
 ```
 
-**Example:**
+Ivy additionally accepts a trailing return type introduced by the `fn` keyword. It is an
+**alternative spelling**, not the default: `fn multiply(int32 x, int32 y) -> int32` and
+`int32 multiply(int32 x, int32 y)` declare the same function.
+
 ```ivy
 fn multiply(int32 x, int32 y) -> int32 {
     return x * y;
 }
 ```
 
-**Why `fn` instead of `auto`:**
-- **Clearer Intent:** Explicitly marks the construct as a function declaration rather than variable type deduction.
-- **Better Readability & Consistency:** Aligns modern function syntax (`fn name() -> type`) without overloading the semantic meaning of `auto`.
-- **Cleaner Parser:** Reduces parsing ambiguity between type-deduced variables and trailing return type functions.
+Use the traditional form unless a trailing type genuinely reads better. The documentation in
+this repository always writes the traditional form, so examples copy cleanly into C++ code.
+(C++'s `auto f(...) -> T` spelling is **not** the Ivy way of writing this — `auto` is for
+variable deduction, `fn` is the trailing-return form.)
 
 
 ---
 
-### Anonymous Functions (Lambdas)
+### Anonymous Functions (Lambdas) — Pending Design
 
-Ivy supports lambda expressions with capture lists:
+Ivy has no lambda or closure syntax yet. This is **not a rejected feature**: self-hosting
+never needed one, so it was left out of the 0.5–0.7 subset without a design. The parser stops
+at the `[` (`unexpected token in expression`), and there is no capture list, no closure
+object, and no function-value type.
+
+Use a named function and pass the data it needs instead:
 
 ```ivy
-[captures](parameters) -> return_type {
-    // Lambda body
-};
-```
-
-**Example:**
-```ivy
-auto square = [](int32 n) -> int32 {
+int32 square(int32 n) {
     return n * n;
-};
+}
 
 int32 result = square(5);
 ```
+
+Function pointers (`int32 (*fp)(int32)`) are in the same state: no design, no self-host need.
+The open questions for both are tracked in
+[spec/deferred.md](file:///d:/project/Ivy/ivyc/spec/deferred.md).
 
 ---
 

@@ -117,7 +117,7 @@ v.push(4); // ✅ OK — không còn borrow
 
 ```ivy
 // Nhận slice — không copy, không ownership
-fn sum(ivy::slice<int32> data) -> int32 {
+int32 sum(ivy::slice<int32> data) {
     int32 total = 0;
     for (const int32& n : data) {
         total += n;

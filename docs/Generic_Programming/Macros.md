@@ -127,7 +127,7 @@ Ivy recommends replacing legacy macros with modern, type-safe language construct
 | Use Case | Legacy C++ Macro | Modern C++/Ivy Type-Safe Alternative |
 | :--- | :--- | :--- |
 | **Constants** | `#define BUFFER_SIZE 1024` | `constexpr int32 BUFFER_SIZE = 1024;` |
-| **Inline Logic** | `#define SQUARE(x) ((x) * (x))` | `inline fn square(auto x) { return x * x; }` |
+| **Inline Logic** | `#define SQUARE(x) ((x) * (x))` | `inline int32 square(int32 x) { return x * x; }` |
 | **Generic Logic** | `#define MAX(a, b) (((a) > (b)) ? (a) : (b))` | `template<typename T> T max(T a, T b) { return a > b ? a : b; }` |
 | **Conditional Code** | `#ifdef ... #endif` inside function | `if constexpr (...) { ... }` |
 

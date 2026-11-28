@@ -61,7 +61,7 @@ namespace math {
     namespace geometry {
         constexpr float32 PI = 3.14159265f;
 
-        fn circleArea(float32 radius) -> float32 {
+        float32 circleArea(float32 radius) {
             return PI * radius * radius;
         }
     }

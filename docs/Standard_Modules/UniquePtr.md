@@ -136,12 +136,12 @@ Destructor `~unique_ptr()`:
 
 ```ivy
 // Transfer ownership — nhận unique_ptr by value (move)
-fn takeOwnership(ivy::unique_ptr<int32> p) {
+void takeOwnership(ivy::unique_ptr<int32> p) {
     io::println(p.get()); // 42
 } // p ra scope → free
 
 // Borrow — nhận reference
-fn borrowValue(const int32& val) {
+void borrowValue(const int32& val) {
     io::println(val);
 }
 
