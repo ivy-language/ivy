@@ -96,6 +96,10 @@ extern "C" char*  _tempnam(const char* dir, const char* prefix);
 extern "C" int    remove(const char* path);
 
 struct Driver {
+    // I2: mirrors `--audit-unsafe`; passed to the emitter (the HIR/MIR
+    // builders are armed by `Cg::set_audit`).
+    long audit_;
+
     // --- small path helpers ------------------------------------------------
 
     long slen(const char* s) {
@@ -255,6 +259,7 @@ struct Driver {
     long emit_ir(MUnit mu, char* fname) {
         Emitter em;
         em.setup(mu);
+        em.set_audit(this.audit_, fname);
         long erc = em.emit();
         if (erc != 0) {
             io::eprint(fname);
@@ -509,6 +514,7 @@ struct Driver {
     }
 
     long run(char* argv0) {
+        this.audit_ = 0;
         unsafe {
             int* argc_p = __p___argc();
             char** argv = *__p___argv();
@@ -553,6 +559,11 @@ struct Driver {
 
             long len = (long) __ivy_strlen(content);
             Cg cg;
+            if (args.audit_unsafe != 0) {
+                this.audit_ = 1;
+            }
+            cg.set_audit(this.audit_);
+            cg.set_audit_mir_after_hir_error(args.audit_mir_after_hir_error);
 
             // main.cpp:838-846: the lexer runs first; its diagnostics abort.
             if (cg.lex_stage(path, content, len) != 0) {
@@ -610,11 +621,16 @@ struct Driver {
                 cg.dump_ast();
             }
 
-            // main.cpp:1305-1311.
+            // main.cpp:1305-1311.  I2: `--audit-mir-after-hir-error` keeps
+            // the pipeline alive so the MIR builder can be measured.
+            long hir_failed = 0;
             if (cg.hir_stage() != 0) {
-                cg.release();
-                __ivy_free(content);
-                return 1;
+                hir_failed = 1;
+                if (args.audit_mir_after_hir_error == 0) {
+                    cg.release();
+                    __ivy_free(content);
+                    return 1;
+                }
             }
 
             // main.cpp:1313: `--hir` is printed before the MIR build.
@@ -623,7 +639,14 @@ struct Driver {
             }
 
             // main.cpp:1315-1321.
-            if (cg.mir_stage() != 0) {
+            long mir_rc = cg.mir_stage();
+            if (hir_failed != 0) {
+                // The unit is already rejected; the MIR run was the measurement.
+                cg.release();
+                __ivy_free(content);
+                return 1;
+            }
+            if (mir_rc != 0) {
                 cg.release();
                 __ivy_free(content);
                 return 1;

@@ -128,6 +128,9 @@ export struct Emitter {
     long ib_;
     long declared_panic_;
     long failed_;
+    // I2: `--audit-unsafe` (see `set_audit`).
+    long audit_;
+    char* audit_file_;
     const char* err_;
     long err_line_;
     long err_col_;
@@ -277,6 +280,10 @@ export struct Emitter {
         this.temp_ = 0;
         this.alloca_ = 0;
         this.cur_in_unsafe_ = 0;
+        this.audit_ = 0;
+        unsafe {
+            this.audit_file_ = (char*) "";
+        }
         this.ib_ = 0;
         this.declared_panic_ = 0;
         this.failed_ = 0;
@@ -948,9 +955,28 @@ export struct Emitter {
     // The oracle allocates `idx64` unconditionally, even when the index is
     // already i64 (where it is never emitted).  That leaves a gap in the
     // `%tmp.N` numbering and is reproduced here on purpose.
+    // I2: `--audit-unsafe`.  `file` is the diagnostic name the pipeline
+    // settled on; `main` is the entry point that reaches codegen.
+    void set_audit(long on, char* file) {
+        this.audit_ = on;
+        unsafe {
+            this.audit_file_ = file;
+        }
+    }
+
+    void audit_site(const char* cls, long line, long col, const char* what) {
+        unsafe {
+            io::eprintln("audit: {}:{}:{} | {} | main | {}", this.audit_file_,
+                         line, col, cls, what);
+        }
+    }
+
     void emit_bounds_check(VRef idx, const char* idx_ty, long n,
                            long line, long col) {
         if (this.cur_in_unsafe_ != 0) {
+            if (this.audit_ != 0) {
+                this.audit_site("C2", line, col, "array bounds check");
+            }
             return;
         }
         this.declared_panic_ = 1;

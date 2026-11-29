@@ -35,6 +35,7 @@ export module mir_builder;
 import ast;
 import hir;
 import mir;
+import io;
 
 extern "C" void* __ivy_alloc(unsigned long long n);
 extern "C" void  __ivy_free(void* p);
@@ -84,6 +85,11 @@ export struct MirBuilder {
     long cur_fn_;
     long cur_blk_;
     long unsafe_depth_;
+    // I2: `--audit-unsafe` (see `set_audit`).
+    long audit_;
+    char* audit_file_;
+    // I2: `--audit-mir-after-hir-error` (see `set_audit_mir`).
+    long audit_mir_;
 
     // The scopes: the lifetime of every local variable.  The scope stack
     // (`sc_start_`) marks the first entry of every scope; the entries of
@@ -771,6 +777,11 @@ export struct MirBuilder {
         this.cur_fn_ = -1;
         this.cur_blk_ = -1;
         this.unsafe_depth_ = 0;
+        this.audit_ = 0;
+        this.audit_mir_ = 0;
+        unsafe {
+            this.audit_file_ = (char*) "";
+        }
         this.lt_kind_ = 0;
         this.lt_name_ = "";
     }
@@ -1227,10 +1238,39 @@ export struct MirBuilder {
         return i;
     }
 
+    // I2: `--audit-unsafe`.  `file` is the diagnostic name the pipeline
+    // settled on; `main` is the entry point that reaches this builder.
+    void set_audit(long on, char* file) {
+        this.audit_ = on;
+        unsafe {
+            this.audit_file_ = file;
+        }
+    }
+
+    // I2: arm the "MIR ran although the HIR builder reported" measurement.
+    void set_audit_mir(long on, char* file) {
+        this.audit_mir_ = on;
+        unsafe {
+            this.audit_file_ = file;
+        }
+    }
+
+    // One line per escape-capability site: `file:line:col | class | entry |
+    // what`.  It goes to stderr so an object or IR on stdout stays clean.
+    void audit_site(const char* cls, long line, long col, const char* what) {
+        unsafe {
+            io::eprintln("audit: {}:{}:{} | {} | main | {}", this.audit_file_,
+                         line, col, cls, what);
+        }
+    }
+
     // checkBorrow in mir_builder.cpp.  Returns true when the borrow is
     // allowed; the caller registers the borrower only for a true result.
+    // I2: under `--audit-unsafe` the check runs inside `unsafe` as well, and
+    // the message it would print is reported as a `B1` site instead (a
+    // rejected borrow still returns false, so it is not registered).
     bool check_borrow(const char* name, long is_mut, long line, long col) {
-        if (this.unsafe_depth_ > 0) {
+        if (this.unsafe_depth_ > 0 && this.audit_ == 0) {
             return true;
         }
         if (this.bsc_n_ <= 0) {
@@ -1261,6 +1301,11 @@ export struct MirBuilder {
                 mut = this.bs_[hit].has_mutable;
             }
             if (shared > 0) {
+                if (this.audit_ != 0 && this.unsafe_depth_ > 0) {
+                    this.audit_site("B1", line, col,
+                                    "mutable reference to immutably borrowed variable");
+                    return false;
+                }
                 this.db_n_ = 0;
                 this.db_put("cannot create a mutable reference to '");
                 this.db_put(name);
@@ -1270,6 +1315,11 @@ export struct MirBuilder {
                 return false;
             }
             if (mut != 0) {
+                if (this.audit_ != 0 && this.unsafe_depth_ > 0) {
+                    this.audit_site("B1", line, col,
+                                    "second mutable reference to the same variable");
+                    return false;
+                }
                 this.db_n_ = 0;
                 this.db_put("cannot create a second mutable reference to '");
                 this.db_put(name);
@@ -1288,6 +1338,11 @@ export struct MirBuilder {
             mut2 = this.bs_[hit].has_mutable;
         }
         if (mut2 != 0) {
+            if (this.audit_ != 0 && this.unsafe_depth_ > 0) {
+                this.audit_site("B1", line, col,
+                                "immutable reference to a mutably borrowed variable");
+                return false;
+            }
             this.db_n_ = 0;
             this.db_put("cannot create an immutable reference to '");
             this.db_put(name);
@@ -1311,7 +1366,7 @@ export struct MirBuilder {
     // `&<local>` out-parameters inside it (`mir/interpreter.ivy`), so the
     // check is skipped there just like the other borrow checks.
     void check_assign_borrow(const char* name, long line, long col) {
-        if (this.unsafe_depth_ > 0) {
+        if (this.unsafe_depth_ > 0 && this.audit_ == 0) {
             return;
         }
         if (this.bsc_n_ <= 0) {
@@ -1341,6 +1396,11 @@ export struct MirBuilder {
             shared = this.bs_[hit].shared_count;
         }
         if (mut != 0) {
+            if (this.audit_ != 0 && this.unsafe_depth_ > 0) {
+                this.audit_site("B1", line, col,
+                                "assignment to a mutably borrowed variable");
+                return;
+            }
             this.db_n_ = 0;
             this.db_put("cannot assign to '");
             this.db_put(name);
@@ -1350,6 +1410,11 @@ export struct MirBuilder {
             return;
         }
         if (shared > 0) {
+            if (this.audit_ != 0 && this.unsafe_depth_ > 0) {
+                this.audit_site("B1", line, col,
+                                "assignment to an immutably borrowed variable");
+                return;
+            }
             this.db_n_ = 0;
             this.db_put("cannot assign to '");
             this.db_put(name);
@@ -1361,9 +1426,14 @@ export struct MirBuilder {
 
     // registerBorrower in mir_builder.cpp: record the reference in the
     // innermost scope's active-ref list.
-    void register_borrower(const char* ref_var, const char* source_var, long is_mut) {
+    void register_borrower(const char* ref_var, const char* source_var, long is_mut,
+                           long line, long col) {
         if (this.unsafe_depth_ > 0) {
-            return;
+            if (this.audit_ != 0) {
+                this.audit_site("B2", line, col, "borrow bookkeeping");
+            } else {
+                return;
+            }
         }
         if (this.ars_n_ <= 0) {
             return;
@@ -1570,7 +1640,7 @@ export struct MirBuilder {
         if (ptd == 0 && isref == 0) {
             return;
         }
-        if (this.unsafe_depth_ > 0) {
+        if (this.unsafe_depth_ > 0 && this.audit_ == 0) {
             return;
         }
         long k = 0;
@@ -1613,6 +1683,11 @@ export struct MirBuilder {
             }
             if (named) {
                 if (!this.seq_l(n, retlt)) {
+                    if (this.audit_ != 0 && this.unsafe_depth_ > 0) {
+                        this.audit_site("B1", line, col,
+                                        "returned reference lifetime does not match");
+                        return;
+                    }
                     this.db_n_ = 0;
                     this.db_put("returned reference has lifetime '$");
                     if (n != 0) {
@@ -1635,6 +1710,11 @@ export struct MirBuilder {
             return;
         }
         if (k == 3) {
+            if (this.audit_ != 0 && this.unsafe_depth_ > 0) {
+                this.audit_site("B1", line, col,
+                                "returning a reference to a local variable");
+                return;
+            }
             this.db_n_ = 0;
             this.db_put("returning a reference to a local variable (dangling reference)");
             this.db_ch(0);
@@ -1647,6 +1727,11 @@ export struct MirBuilder {
             unsafe {
                 ret_named = this.slen(reinterpret_cast<const char*>(retlt)) > 0;
             }
+        }
+        if (this.audit_ != 0 && this.unsafe_depth_ > 0) {
+            this.audit_site("B1", line, col,
+                            "returned reference has unknown lifetime");
+            return;
         }
         this.db_n_ = 0;
         if (!ret_named) {
@@ -1667,7 +1752,7 @@ export struct MirBuilder {
     // is a place and stays accepted (`codegen/51_ref_local_call.ivy`).
     // `unsafe` is the escape hatch, like for the other borrow checks.
     void check_ref_binding(long vi, long line, long col) {
-        if (this.unsafe_depth_ > 0) {
+        if (this.unsafe_depth_ > 0 && this.audit_ == 0) {
             return;
         }
         long k = 0;
@@ -1697,6 +1782,11 @@ export struct MirBuilder {
             }
         }
         if (!place) {
+            if (this.audit_ != 0 && this.unsafe_depth_ > 0) {
+                this.audit_site("B1", line, col,
+                                "binding a reference to a temporary value");
+                return;
+            }
             this.db_n_ = 0;
             this.db_put("binding a reference to a temporary value (dangling reference)");
             this.db_ch(0);
@@ -2056,12 +2146,21 @@ export struct MirBuilder {
             line = this.ep[idx].line;
             col = this.ep[idx].col;
         }
-        if (this.in_assign_lhs_ == 0 && this.unsafe_depth_ == 0) {
+        if (this.in_assign_lhs_ == 0 &&
+            (this.unsafe_depth_ == 0 || this.audit_ != 0)) {
             bool moved = false;
             unsafe {
                 moved = this.is_moved_out(reinterpret_cast<const char*>(nm));
             }
-            if (moved) {
+            if (moved && this.unsafe_depth_ > 0) {
+                if (this.audit_ != 0) {
+                    this.audit_site("C1", line, col, "use of a moved-out variable");
+                }
+            } else if (moved) {
+                if (this.audit_mir_ != 0) {
+                    this.audit_site("C1", line, col,
+                                    "MIR move guard, HIR already reported");
+                }
                 this.db_n_ = 0;
                 this.db_put("use of moved-out variable '");
                 unsafe {
@@ -2309,12 +2408,21 @@ export struct MirBuilder {
                     ak = this.mu.exprs[ai].kind;
                     anm = (long) this.mu.exprs[ai].sval;
                 }
-                if (ak == 6 && this.unsafe_depth_ == 0) {
+                if (ak == 6 && (this.unsafe_depth_ == 0 || this.audit_ != 0)) {
                     bool moved = false;
                     unsafe {
                         moved = this.is_moved_out(reinterpret_cast<const char*>(anm));
                     }
-                    if (moved) {
+                    if (moved && this.unsafe_depth_ > 0) {
+                        if (this.audit_ != 0) {
+                            this.audit_site("C1", eline, ecol,
+                                            "moved-out operand passed by value");
+                        }
+                    } else if (moved) {
+                        if (this.audit_mir_ != 0) {
+                            this.audit_site("C1", eline, ecol,
+                                            "MIR move guard, HIR already reported");
+                        }
                         this.db_n_ = 0;
                         this.db_put("'");
                         unsafe {
@@ -2764,7 +2872,8 @@ export struct MirBuilder {
                     if (allowed) {
                         unsafe {
                             this.register_borrower(reinterpret_cast<const char*>(name_l),
-                                                   reinterpret_cast<const char*>(inm), is_mut);
+                                                   reinterpret_cast<const char*>(inm), is_mut,
+                                                   line, col);
                         }
                     }
                 }

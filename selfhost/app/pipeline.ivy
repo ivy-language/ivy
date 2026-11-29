@@ -67,6 +67,13 @@ export struct Cg {
     // H9.2: the source buffer, needed by the `--lex` dump (the lexer's token
     // offsets index it).
     char* content_;
+    // I2: `--audit-unsafe`; the builders print one line per escape-capability
+    // site they meet inside an `unsafe` block.  Zero unless the flag is set.
+    long audit_;
+    // I2: `--audit-mir-after-hir-error` and whether the HIR build failed, so
+    // the MIR move guard only reports when it runs past a rejected HIR.
+    long audit_mir_after_;
+    long hir_failed_;
 
     // H9.8: the local headers named by `import cpp` / `import c`, resolved
     // exactly like `main.cpp:1207-1260` (source directory first, then the `-I`
@@ -1056,11 +1063,25 @@ export struct Cg {
         return result;
     }
 
+    // I2: turn the `--audit-unsafe` reporting on.  Called before the first
+    // stage runs; each stage re-arms its builder after `setup` zeroes it.
+    void set_audit(long on) {
+        this.audit_ = on;
+    }
+
+    // I2: keep running after a failed HIR build and report a MIR move guard
+    // that fires on a unit HIR already rejected.
+    void set_audit_mir_after_hir_error(long on) {
+        this.audit_mir_after_ = on;
+    }
+
     // 4. HIR build (`main.cpp:1305-1311`).
     long hir_stage() {
         long result = 1;
+        this.hir_failed_ = 0;
         unsafe {
             this.hb_.setup(this.pa, this.pp_.output_count());
+            this.hb_.set_audit(this.audit_, this.fname_);
             this.hb_.build();
             long hd = this.hb_.diag_count();
             long k = 0;
@@ -1075,6 +1096,8 @@ export struct Cg {
             }
             if (hd == 0) {
                 result = 0;
+            } else {
+                this.hir_failed_ = 1;
             }
         }
         return result;
@@ -1086,6 +1109,12 @@ export struct Cg {
         unsafe {
             HUnit u = this.hb_.unit();
             this.mb_.setup(u);
+            this.mb_.set_audit(this.audit_, this.fname_);
+            long am = 0;
+            if (this.audit_mir_after_ != 0 && this.hir_failed_ != 0) {
+                am = 1;
+            }
+            this.mb_.set_audit_mir(am, this.fname_);
             this.mb_.build();
             this.has_mb_ = 1;
             long md = this.mb_.diag_count();

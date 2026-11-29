@@ -74,8 +74,8 @@ Không mục nào dưới đây chuyển sang 0.8: **0.8 chỉ có thư viện.*
 
 | # | Nguyên tắc | Nội dung |
 |---|-----------|----------|
-| P1 | **Đo trước khi sửa** | `--audit-*` chạy trước, sửa sau. Số liệu ghi vào `selfhost/app/I_NOTES.md`, không tạo báo cáo riêng |
-| P2 | **File + dòng + reachability** | Mọi khẳng định kèm chỗ đọc được **và** đường chạy thật. Ghi rõ *dòng guard* hay *dòng khai báo hàm* — hai thứ khác nhau (`check_return` khai báo `:1561`, guard `:1573`) |
+| P1 | **Đo trước khi sửa** | `--audit-*` chạy trước, sửa sau. Số liệu ghi vào `selfhost/I_NOTES.md`, không tạo báo cáo riêng |
+| P2 | **File + dòng + reachability** | Mọi khẳng định kèm chỗ đọc được **và** đường chạy thật. Ghi rõ *dòng guard* hay *dòng khai báo hàm* — hai thứ khác nhau (`check_return` khai báo `:1631`, guard `:1643`) |
 | P3 | **Một mục một commit** | Code + fixture + golden + changelog cùng commit; message `I<x>: <mô tả>` |
 | P4 | **Không đổi layout record** | Stride pool là số viết cứng (§3.3). Thêm field phải sửa **mọi** literal trong cùng commit |
 | P5 | **Golden có provenance** | Record mới ghi `provenance=expected:I<x>`; re-bless hợp lệ theo §1.0 |
@@ -96,13 +96,13 @@ Không mục nào dưới đây chuyển sang 0.8: **0.8 chỉ có thư viện.*
 | Cổng tái lập | `check_repro.ps1` | `selfhost/check_repro.ps1:1-10` |
 | Version trong code | `0.5.0` — dòng 0.6 chưa đóng dấu | `selfhost/app/buildinfo.ivy:19`, `build.ps1:52` |
 | `unverified` trong compiler | **0 hit** | grep `selfhost/**/*.ivy` |
-| Khối `unsafe {` trong selfhost+std | **1802** trong **138** file | đo 2026-11-29, khối lượng migrate của I3b |
-| `require_unsafe` (năng lực A) | **15** call site, định nghĩa `hir_builder.ivy:1159` | |
+| Khối `unsafe {` trong selfhost+std (không corpus) | **1707** trong **37** file (`selfhost` 1646/30 + `std` 61/7) | đo 2026-11-29, khối lượng migrate của I3b; corpus riêng: 104 khối/101 file, chỉ re-bless |
+| `require_unsafe` (năng lực A) | **15** call site, định nghĩa `hir_builder.ivy:1185` | |
 
 ### 3.1. Đã có spec, chưa có code
 
 - [spec/ownership.md](file:///d:/project/Ivy/ivyc/spec/ownership.md) §7 (năm năng lực, ngữ nghĩa `unverified`,
-  vì sao không early-return, C1 parity, C2 nợ kỹ thuật) và §8 (Phase 0/1/2) — thiết kế xong.
+  vì sao không early-return, C1 là guard thật, C2 nợ kỹ thuật) và §8 (Phase 0/1/2) — thiết kế xong.
 - [docs/Ownership/Unsafe_vs_Unverified.md](file:///d:/project/Ivy/ivyc/docs/Ownership/Unsafe_vs_Unverified.md) — 241 dòng,
   trạng thái *accepted design, not shipped*.
 - 0.7 **không tranh luận lại thiết kế**. Việc còn lại là implement + dọn hành vi cũ.
@@ -111,27 +111,27 @@ Không mục nào dưới đây chuyển sang 0.8: **0.8 chỉ có thư viện.*
 
 | Nhóm | Nội dung | Chỗ chặn |
 |---|---|---|
-| **A** | quyền thao tác thô | `hir_builder.ivy:1159` `require_unsafe`, 15 call site |
-| **B1** | 4 diagnostic borrow/lifetime | guard `1233` (`check_borrow`, khai báo `1232`, trả `bool`), `1314` (`check_assign_borrow`, `1313`, `void`), `1573` (`check_return`, `1561`, `void`), `1670` (`check_ref_binding`, `1669`, `void`) |
-| **B2** | state borrow | guard `1365` (`register_borrower`, `1364`); release `1397-1456` |
-| **C1** | move-state ở MIR | `2059`, `2312` — **giữ parity**, không đụng |
-| **C2** | bỏ bounds check array tĩnh | `emitter.ivy:953` ← `:2489`; cờ đặt ở `mir_builder.ivy:1762` — **giữ** |
+| **A** | quyền thao tác thô | `hir_builder.ivy:1185` `require_unsafe`, 15 call site |
+| **B1** | 4 diagnostic borrow/lifetime | guard `1273` (`check_borrow`, khai báo `1272`, trả `bool`), `1369` (`check_assign_borrow`, `1368`, `void`), `1643` (`check_return`, `1631`, `void`), `1755` (`check_ref_binding`, `1754`, `void`) |
+| **B2** | state borrow | guard `1431` (`register_borrower`, `1429`); release `1467-1526` |
+| **C1** | move-state ở MIR | `2149`, `2411`, `mark_moved_out` `2436` — **guard thật**, `unverified` giữ; xem §7.4 |
+| **C2** | bỏ bounds check array tĩnh | `emitter.ivy:974` ← `:2515`; cờ đặt ở `mir_builder.ivy:1852` — **giữ** |
 
-`check_store` (`1715`) là guard thứ 8 trên `unsafe_depth_` nhưng **không tới được**
-(comment `1706-1712`); nó thuộc I4, không thuộc I3b.
+`check_store` (`1805`) là guard thứ 8 trên `unsafe_depth_`: **không tới được ngoài `unsafe`**,
+còn trong `unsafe` interpreter dùng nó có chủ đích (comment `1797-1803`); thuộc I4, không I3b.
 
 Tổng cộng **8** chỗ đọc `unsafe_depth_` để chặn kiểm tra. I3b gỡ **5** (B1×4 + B2);
-còn lại `2059`/`2312` (C1, giữ parity) và `1715` (chờ I4). `1762` không nằm trong 8:
+còn lại `2149`/`2411` (C1, `unverified` chạy lại) và `1805` (chờ I4). `1852` không nằm trong 8:
 nó đặt cờ `in_unsafe` cho codegen (C2), vẫn giữ nguyên.
 
 ### 3.3. Stride viết cứng (lý do P4)
 
 | Record | Stride | Site |
 |---|---|---|
-| `HExpr` / `HStmt` | 152 / 136 | `hir_builder.ivy:376` / `:379` |
+| `HExpr` / `HStmt` | 152 / 136 | `hir_builder.ivy:380` / `:383` |
 | `AExpr` / `AStmt` | 176 / 136 | `parser.ivy:383` / `:384` |
 | `AFunction` | 248 | `parser.ivy:372`, `:399` |
-| `BorrowState` / `ActiveRef` | 24 / 32 | `mir_builder.ivy:716` / `:721` |
+| `BorrowState` / `ActiveRef` | 24 / 32 | `mir_builder.ivy:722` / `:727` |
 
 `sizeof` không tin được ở đây: `selfedgeprobe.ivy:49-54` ghi rõ nó báo thiếu với struct
 lồng import. Thêm field mà quên literal → ghi lẫn record kế tiếp, **golden không bắt được**.
@@ -144,7 +144,7 @@ lồng import. Thêm field mà quên literal → ghi lẫn record kế tiếp, *
 |---|---|---|---|---|
 | **I0** | Đóng dấu 0.6 + baseline | bump `0.6.0` (`buildinfo.ivy:19` + `build.ps1:52`), tag `0.6.0`, mở `I_NOTES.md` | — | không sửa code |
 | **I1** | Hợp đồng ngôn ngữ 0.7 | `spec/ivy07.md` (link) + `spec/dropped.md` nâng *Accepted* (nguồn duy nhất) | có (bind mới) | không implement cả 8 cấu trúc |
-| **I2** | Đo trước khi sửa | `--audit-unsafe`, `--audit-mir-after-hir-error`, fixture C2 | — | không đổi ngôn ngữ, không sửa guard |
+| **I2** | Đo trước khi sửa | `--audit-unsafe`, `--audit-mir-after-hir-error`, `audit_unsafe.ps1`, 3 số trong `I_NOTES.md` | — | không đổi ngôn ngữ, không sửa guard |
 | **I3** | `unverified { }` | keyword + block + suppress tại 5 site B | — (thêm mới) | không đổi codegen, không đụng C1/C2 |
 | **I3b** | Tước B1/B2 khỏi `unsafe` | gỡ 5 guard + migrate selfhost/std | **có, lớn** | không đụng C1/C2, không đổi `unverified` |
 | **I4** | Chốt 3 lỗ hổng (pin hành vi) | `has_mutable`, `check_store`, C2 = nợ có tên | không (chỉ pin/xoá code chết) | không đổi counter, không sửa C2 |
@@ -166,7 +166,7 @@ I3 **phải** trước I3b: tước B1/B2 khỏi `unsafe` chỉ an toàn khi đ�
    (chỉ khi user đồng ý).
 2. `build.ps1 -SelfLink -Golden` → ghi số check, số fixture, SHA self-link, stage1 == stage2.
 3. `check_repro.ps1` → ghi kết quả.
-4. Tạo `selfhost/app/I_NOTES.md` (format `H10_NOTES.md`): mỗi mục có số + `file:dòng`.
+4. Tạo `selfhost/I_NOTES.md` (format `H10_NOTES.md`): mỗi mục có số + `file:dòng`.
 
 **Gate**: 4 số khớp §3. **Không làm**: không sửa code, không sửa golden.
 
@@ -210,13 +210,18 @@ duy nhất (grep tên tính năng chỉ ra một chỗ); không còn câu nào c
 Theo [spec/ownership.md](file:///d:/project/Ivy/ivyc/spec/ownership.md) §8 mục *0.7.0 — I2*.
 
 1. `--audit-unsafe`: mỗi dòng 4 cột `file:dòng | nhóm (một hoặc nhiều trong A/B1/B2/C1/C2) |
-   entry point | ghi chú`, gộp theo (site, entry point) — một site có thể mang nhiều nhóm.
-   Entry point là `main.ivy:614` / `cgdrive.ivy:72`→`pipeline.ivy:1118` / `mirdrive.ivy:133`,
-   **không** phải caller nội bộ. Đây cũng là bản đồ wave migrate cho I3b.
-2. `--audit-mir-after-hir-error`: dưới flag, `mirdrive.ivy:133` chạy MIR vô điều kiện
-   (`if (hd == 0)` → bỏ điều kiện) trên toàn 1116 fixture, đếm số lần C1 chạm. Kỳ vọng **0**;
-   khác 0 là phát hiện, không phải lỗi tool.
-3. Fixture pin C2: array tĩnh trong `unsafe` → IR **không** có bounds check; ngoài `unsafe` → có.
+   entry point | ghi chú`, gộp theo site — một site có thể mang nhiều nhóm. Entry point hôm nay
+   là `main` (flag chỉ có trên CLI của `main.ivy`; `cgdrive`/`mirdrive` chưa arm), **không** phải
+   caller nội bộ. Chạy hàng loạt bằng `selfhost/audit_unsafe.ps1`. Đây là bản đồ wave migrate
+   cho I3b.
+2. `--audit-mir-after-hir-error`: dưới flag, `main.ivy` không dừng khi HIR lỗi mà vẫn chạy
+   `mb_` trên unit đã bị từ chối (`mirdrive.ivy:133` giữ nguyên `if (hd == 0)`; driver đó không
+   nằm trong build.ps1 nên đo qua `main`), đếm số lần C1 chạm trên toàn 1116 fixture. Mọi hit
+   **bắt buộc** nằm trên unit HIR đã từ chối (tautology): dùng làm control, không dùng để kết luận
+   về unit HIR chấp nhận. Kết luận C1 dựa trên probe `for` increment trong §7.4/I_NOTES.
+3. Fixture pin C2: `codegen/26_array_unsafe.ivy` đã có record `llvm` trong golden (index trong
+   `unsafe` → IR **không** có `icmp`/`__ivy_panic`); bản sao bỏ `unsafe` cho ra check. Không
+   thêm fixture mới, chỉ ghi lại phép đo.
 
 **Gate**: 3 số trong `I_NOTES.md`; `build.ps1 -SelfLink -Golden` xanh khi flag tắt.
 **Không làm**: không sửa guard, không đổi ngôn ngữ.
@@ -226,24 +231,25 @@ Theo [spec/ownership.md](file:///d:/project/Ivy/ivyc/spec/ownership.md) §8 mụ
 1. **Lexer/parser**: `unverified` là keyword, chỉ dạng block. `unverified fn` → lỗi sạch,
    gợi ý 7.1 (`I7`).
 2. **HIR**: block là **stmt kind mới**, không thêm field vào `HStmt` (stride 136,
-   `hir_builder.ivy:379`). Không cấp năng lực A: bên trong vẫn `require_unsafe` như thường.
+   `hir_builder.ivy:383`). Không cấp năng lực A: bên trong vẫn `require_unsafe` như thường.
 3. **MIR — đây là chỗ dễ code nhầm nhất.** Suppression nằm ở **đúng 5 site B**, không ở
    hàm `diag()` dùng chung (sửa `diag()` là tắt sạch mọi diagnostic MIR, vi phạm danh sách đóng 4 mục):
 
    | Site | Hàm | Kiểu trả về | Sửa gì |
    |---|---|---|---|
-   | `1233` | `check_borrow` (`1232`) | `bool` | nhánh reject: không in, `return false`, **không** tăng `shared_count`, **không** set `has_mutable` |
-   | `1314` | `check_assign_borrow` (`1313`) | `void` | nhánh reject: không in, không đổi state, `return` |
-   | `1573` | `check_return` (`1561`) | `void` | như trên |
-   | `1670` | `check_ref_binding` (`1669`) | `void` | như trên |
-   | `1365` | `register_borrower` (`1364`) | state | trong `unverified`: không đăng ký (đi cặp với `release_borrows_in_scope` để không âm, không rò) |
+   | `1273` | `check_borrow` (`1272`) | `bool` | nhánh reject: không in, `return false`, **không** tăng `shared_count`, **không** set `has_mutable` |
+   | `1369` | `check_assign_borrow` (`1368`) | `void` | nhánh reject: không in, không đổi state, `return` |
+   | `1643` | `check_return` (`1631`) | `void` | như trên |
+   | `1755` | `check_ref_binding` (`1754`) | `void` | như trên |
+   | `1431` | `register_borrower` (`1429`) | state | trong `unverified`: không đăng ký (đi cặp với `release_borrows_in_scope` để không âm, không rò) |
 
    Dùng helper `in_unverified()` (đọc `unverified_depth_`) bọc **tại chỗ**; nhánh chấp nhận
    chạy y như cũ, kể cả đăng ký. **Không flip guard `unsafe_depth_` nào** trong I3.
 4. **Fixture bắt buộc** (6): arena escape hợp lệ; cùng code không `unverified` → fail;
    escape bị reject nhưng suppress → biên dịch, không panic; accounting sau block không âm;
    `unverified { unsafe { } }` và `unsafe { unverified { } }`; use-after-move trong
-   `unverified` **vẫn** lỗi (HIR chặn, không suppress).
+   `unverified` **vẫn** lỗi — HIR chặn use thường, C1 chặn use ở increment `for`
+   (`docs/Ownership/Unsafe_vs_Unverified.md` §3, probe `3:28`).
 5. **Slot effect trên `AFn`**: nếu chưa có field trống, thêm 1 slot phải sửa **cả hai**
    literal 248 (`parser.ivy:372`, `:399`) trong cùng commit + chạy lại `selfedgeprobe`.
 6. Cập nhật `spec/ownership.md` §7.2/§7.3 nếu câu chữ lệch với 5 site ở trên.
@@ -257,10 +263,15 @@ không lint, không `unverified fn`.
 Mục tiêu: sau I3b, `unsafe { }` = **A + C2**, hết. Nó không còn quyền tắt borrow/lifetime —
 đó là việc của `unverified { }`. Đây là điều khoản §1.0 được dùng thật.
 
-1. **Gỡ đúng 5 guard** trên `unsafe_depth_`: `1233`, `1314`, `1365`, `1573`, `1670`.
-   **Giữ**: `2059`, `2312` (C1 parity) và `1762` (cờ `in_unsafe` cho C2).
-   `1715` (`check_store`) thuộc I4 — không xoá ở đây.
-2. **Đo wave**: dùng số từ I2 + `--audit-unsafe`; baseline là 1802 khối `unsafe` trong 138 file.
+1. **Gỡ đúng 5 guard** trên `unsafe_depth_`: `1273`, `1369`, `1431`, `1643`, `1755`.
+   **Giữ**: `2149`, `2411` (C1 — `unverified` chạy lại check move, xem §7.4; đây là chỗ
+   migration **siết**, không nới) và `1852` (cờ `in_unsafe` cho C2).
+   `1805` (`check_store`) thuộc I4 — không xoá ở đây.
+2. **Đo wave**: dùng số từ I2 + `--audit-unsafe`. Đếm tĩnh: corpus 101 file / 104 khối
+   `unsafe`; `selfhost` (không corpus) 30 file / 1646 khối; `std` 7 file / 61 khối — vậy
+   **37 file compiler / 1707 khối** phải migrate, corpus chỉ re-bless. Bảng site của runner
+   (`selfhost/I_NOTES.md`): 102 B1, 30 C2, 0 B2, 5617 A, 5737 site trên **42** file dựng được
+   (44 trừ `std/alloc.ivy`, `std/start.ivy` không parse).
    Mỗi chỗ selfhost/std vỡ sau khi gỡ guard là một site phải migrate sang `unverified { }`
    (hoặc `unsafe { unverified { } }` nếu cần cả hai năng lực).
 3. **Migrate theo thư mục**, mỗi thư mục một commit (`hir/`, `mir/`, `codegen/`, `app/`,
@@ -285,7 +296,7 @@ báo **0** site còn tắt B1/B2 qua `unsafe`; selfhost + std biên dịch sạc
    mutable borrow lồng nhau. 0.7: ghi thành **giới hạn có tên** trong `spec/ownership.md`
    + fixture pin hành vi. **Không** đổi thành counter (đổi sẽ đổi semantics trên toàn 1114
    fixture và có thể đụng `BorrowState`) — counter là **I9** (§8).
-2. **`check_store` chết** (`1715`, comment `1706-1712`): xoá cùng guard, ghi lý do
+2. **`check_store` chết** (`1805`, comment `1797-1803`): xoá cùng guard, ghi lý do
    (*dead by construction*) vào `I_NOTES.md`. Không làm nó "tới được" trong 0.7.
 3. **C2 thành nợ có tên**: `spec/ownership.md` §7.5 + fixture từ I2; ghi rõ *sửa ở `I10`* (§8).
 
@@ -342,7 +353,7 @@ ownership link hai chiều; không trang nào còn hứa provenance trong 0.7.
 
 1. **I0** — đóng dấu `0.6.0` cho dòng H10 rồi tag luôn? H10 xong 2026-11-28 nhưng
    `buildinfo.ivy:19` / `build.ps1:52` vẫn `0.5.0`, nên 0.6 hiện chỉ là tên gọi.
-2. **I3b** — chấp nhận đây là mục có thể phình to nhất (1802 khối `unsafe` trong 138 file
+2. **I3b** — chấp nhận đây là mục có thể phình to nhất (1707 khối `unsafe` trong 37 file
    là trần trên của wave migrate)? Không đổi scope, chỉ chia commit.
 
 Các quyết định trước đây đã chốt và **không** hỏi lại: I1 policy (2 implement + 6 drop),
