@@ -20,9 +20,11 @@
 # a real diagnostic is not a failure of the audit, but a run that saw nothing (a
 # driver without the flag, an empty corpus, every input failing) is.  Exit 1 is
 # a diagnostic; 2/3 are the driver's own usage/IO errors (`app/main.ivy:481,
-# :557, :599, :733, :744`); anything else is a crash.  That list is the whole
-# `return 2;`/`return 3;` set today — adding another one there means updating
-# this classification, or a usage error will be reported as a crash.  `-AllowEmpty` skips the
+# :557, :599, :733, :744`); anything else is a crash.  The split is keyed on the
+# code, not on the call site: another `return 2;`/`return 3;` still lands in
+# `errors` — the risk is the reverse, a new 2/3 that is really a diagnostic
+# being called a usage error.  A new code (e.g. `return 4;`) would be counted
+# as a crash until it is added here.  `-AllowEmpty` skips the
 # three "saw nothing" checks, never the crash/driver-error ones.
 
 param(
@@ -57,6 +59,13 @@ if (-not (Test-Path -LiteralPath $Corpus -PathType Container)) {
 
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("ivy_audit_" + [guid]::NewGuid().ToString("N").Substring(0, 12))
 New-Item -ItemType Directory -Path $tmp | Out-Null
+# The driver writes its temporary .ll through _tempnam(TEMP, "ivy")
+# (`app/main.ivy:238-256`); two concurrent audits sharing %TEMP% collide and
+# show up as extra failures, so pin TEMP for this run and restore it below.
+$tempEnv = $env:TEMP
+$tmpEnv = $env:TMP
+$env:TEMP = $tmp
+$env:TMP = $tmp
 
 $obj = Join-Path $tmp "out.obj"
 $sites = @{}
@@ -113,6 +122,8 @@ try {
     }
 } finally {
     $ErrorActionPreference = "Stop"
+    $env:TEMP = $tempEnv
+    $env:TMP = $tmpEnv
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 

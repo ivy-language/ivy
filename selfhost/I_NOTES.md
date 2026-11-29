@@ -74,7 +74,11 @@ diagnostics=384 errors=0 crashed=0`.
 The runner exits non-zero when it saw no input, no audit line, or only
 failures (a driver that does not know the flag, or an empty corpus, must not
 look like a clean run); `-AllowEmpty` turns those three checks off.  A crash or
-a driver error always fails, even under `-AllowEmpty`.
+a driver error always fails, even under `-AllowEmpty`.  The script pins
+`TEMP`/`TMP` to its own directory for the run (the driver writes temp `.ll`
+files through `_tempnam`), so two audits can run concurrently without
+inflating the failure counters; builds need the same isolation, which
+`build.ps1` already does.
 
 `-IvmDir` adds the prebuilt std interfaces when a fixture imports `math`,
 `unique_ptr`, or `vector`.  Build that directory with the same stage 1 that will
@@ -182,7 +186,7 @@ check; the same source with `unsafe` removed emits `icmp uge i64 %tmp.1, 3` and
 
 `build.ps1` (default args) at `a4b8925`: BOOTSTRAP PASS, stage1 == stage2,
 `SHA DE54CF9860F2F9B4B3CEE168214C06760978F7AAB038D63FA5C819B36994E054`
-(27,225,600 bytes); `-SelfLink` matched at `f7ac468` and at `39662a0`.  The SHA
+(27,225,600 bytes); `-SelfLink` matched at `39662a0`, `f7ac468` and `a4b8925` (same SHA each time).  The SHA
 is **not** a hash of the sources:
 `build.ps1` stamps the checkout's short git hash into the generated
 `selfhost/app/buildinfo.ivy` (`build.ps1:148-164`), so it changes with every commit, even a
