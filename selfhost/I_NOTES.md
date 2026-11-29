@@ -52,13 +52,17 @@ powershell -NoProfile -File selfhost/audit_unsafe.ps1 -Driver $driver -Corpus se
 powershell -NoProfile -File selfhost/audit_unsafe.ps1 -Driver $driver -Corpus std -IvmDir $ivm
 ```
 
+`$std` only exists when the build ran with `-Golden`; a plain build does not
+create it, and the three fixtures that import `math`/`unique_ptr`/`vector` then
+fail (extra `diagnostics`, fewer `A` sites).
+
 The runner prints one line per site sorted by path, then a summary
 `mode=... sites=... files=... diagnostics=... A=... B1=... B2=... C1=... C2=...`.
 `diagnostics` is how many fixtures the compiler rejected; the corpus is a
 diagnostic corpus, so that number is expected to stay well above zero.  The
-runner exits non-zero when it saw no audit line at all or when every input
-failed (a driver that does not know the flag, or an empty corpus, must not
-look like a clean run).
+runner exits non-zero when it saw no input, no audit line, or only failures (a
+driver that does not know the flag, or an empty corpus, must not look like a
+clean run); `-AllowEmpty` turns those three checks off.
 
 `-IvmDir` adds the prebuilt std interfaces when a fixture imports `math`,
 `unique_ptr`, or `vector`.  Build that directory with the same stage 1 that will

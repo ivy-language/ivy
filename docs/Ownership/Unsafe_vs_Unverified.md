@@ -127,8 +127,9 @@ check still fires.
 The table row for use-after-move names the first of the two checks, because that is the one you
 normally see: `selfhost/hir/hir_builder.ivy:5369`, which runs on the tree before any lowering
 (`app/main.ivy:627`, `app/pipeline.ivy:1147` — the `compile()` entry that
-`codegen/cgdrive.ivy:72` calls — and `mir/mirdrive.ivy:133`) and rejects the program there. The audit label `C1` names a second check
-that runs later; it is not redundant, and it is not only parity — see below.
+`codegen/cgdrive.ivy:72` calls — and `mir/mirdrive.ivy:133`) and rejects the program there.
+The audit label `C1` names a second check that runs later; it is not redundant, and it is not
+only parity — see below.
 
 ### What the audit calls `C1`
 
