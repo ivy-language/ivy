@@ -3,7 +3,8 @@
 - **Trạng thái**: 0.5 draft
 - **Ngày**: 2026-09-15
 - **Cập nhật**: 2026-10-16 — A5 native `lifetime<$a>` syntax; B5/B6 hoàn thành
-- **Cập nhật**: 2026-11-28 — §7 `unsafe` vs `unverified` (design Phase 1); sửa lại §2.6 (HIR không bypass move-state)
+- **Cập nhật**: 2026-11-28 — §7 `unsafe` vs `unverified` (design 0.7.0); sửa lại §2.6 (HIR không bypass move-state)
+- **Cập nhật**: 2026-11-30 — bảng §7.1 tách cột *hôm nay* / *0.7*; lịch §7.7 + §8 theo `I2`/`I3`/`I3b`/`I7`/`I8`; ghi đánh đổi zero-cost của provenance (§7.6); hàng use-after-move trong `Unsafe_vs_Unverified.md` §3 đổi sang **HIR** (C1 là nhãn audit của MIR guard)
 
 ---
 
@@ -292,20 +293,20 @@ std::vector<std::unordered_map<std::string_view, MoveState>> moveStates_;
 
 ---
 
-## 7. `unsafe` và `unverified` (Phase 1)
+## 7. `unsafe` và `unverified` (0.7.0)
 
 ### 7.1. Năm năng lực, không phải một
 
 `unsafe` hôm nay đang tắt **năm** thứ độc lập. Chúng không liên quan đến nhau về mặt ngữ nghĩa,
 và chỉ nhóm A là lý do từ khóa này tồn tại.
 
-| Nhóm | Năng lực | Enforce | `safe` | `unsafe` | `unverified` |
-|---|---|---|---|---|---|
-| A | Quyền thao tác thô (con trỏ, `nullptr`, deref, `reinterpret_cast`) | `hir_builder.ivy:1159` `require_unsafe`, 15 call site | ✗ | ✓ | ✗ |
-| B1 | 4 diagnostic borrow/lifetime | `mir_builder.ivy` — `check_borrow:1232`, `check_assign_borrow:1313`, `check_return:1561`, `check_ref_binding:1669` | ✓ | tắt (early return) | **suppress thông điệp** |
-| B2 | State borrow (`bsc_`, `ar_`) | `check_borrow:1281/1299`, `register_borrower:1364`, `release_borrows_in_scope:1397` | ✓ | tắt | **chạy** |
-| C1 | Guard move-state ở MIR | `mir_builder.ivy:2059`, `:2312` | parity | parity | không đổi |
-| C2 | Bỏ bounds check runtime của array tĩnh | `emitter.ivy:953`, gọi từ `:2489` | ✓ | tắt | không tắt |
+| Nhóm | Năng lực | Enforce | `safe` | `unsafe` (hôm nay) | `unsafe` (0.7) | `unverified` (0.7) |
+|---|---|---|---|---|---|---|
+| A | Quyền thao tác thô (con trỏ, `nullptr`, deref, `reinterpret_cast`) | `hir_builder.ivy:1159` `require_unsafe` (guard `:1160`), 15 call site | ✗ | ✓ | ✓ | ✗ |
+| B1 | 4 diagnostic borrow/lifetime | `check_borrow:1232` (guard `:1233`), `check_assign_borrow:1313` (`:1314`), `check_return:1561` (`:1573`), `check_ref_binding:1669` (`:1670`) | ✓ | tắt (early return) | **chạy** | **suppress thông điệp** |
+| B2 | State borrow (`bsc_`, `ar_`) | `check_borrow:1281/1299`, `register_borrower:1364` (guard `:1365`), `release_borrows_in_scope:1397` | ✓ | tắt | **chạy** | **chạy** |
+| C1 | Guard move-state ở MIR | `mir_builder.ivy:2059`, `:2312`; HIR `hir_builder.ivy:5338` | parity | parity | parity | không đổi |
+| C2 | Bỏ bounds check runtime của array tĩnh | `emitter.ivy:953`, gọi từ `:2489` (nhánh `array_size > 0` ở `:2487`) | ✓ | tắt | tắt (nợ có tên, `I10`) | không tắt |
 
 `check_store` (`mir_builder.ivy:1714`) không tính vào B1: comment tại `:1707-1712` ghi rõ nó
 không có hình dạng chương trình nào chạm tới được (khớp `H52_NOTES.md:556`). Vậy B1 là **4**
@@ -359,20 +360,20 @@ Ba entry point đều dừng trước MIR khi HIR có diagnostic:
 HIR và MIR cùng chỉ track bare identifier (HIR `:5338` check, `:5954` mark; MIR `:2059`, `:2312`,
 mark `:2328`), nên guard MIR không thể là nơi duy nhất bắt được lỗi. Việc này vẫn phải **đo**:
 chạy MIR vô điều kiện dưới `--audit-mir-after-hir-error` (một dòng ở `mirdrive.ivy:133`) trên
-toàn corpus, kỳ vọng **0 hit**. Nếu khác 0, đây là lỗ hổng thật và C1 phải vào Phase 1.
+toàn corpus, kỳ vọng **0 hit**. Nếu khác 0, đây là lỗ hổng thật và C1 phải vào `I3b`.
 
 ### 7.5. C2: nợ kỹ thuật có tên
 
 `unsafe` đang tắt bounds check runtime của **array tĩnh** (`emitter.ivy:953` trả sớm khi
 `cur_in_unsafe_ != 0`; call site duy nhất `:2489`, trong nhánh `base.type.array_size > 0`).
-Đây là hành vi hiện tại của codegen, **không** phải một phần định nghĩa của `unsafe`, và Phase 1
-không sửa nó. Cần một fixture pin hành vi này để lần sửa sau không âm thầm đổi ngữ nghĩa, và
+Đây là hành vi hiện tại của codegen, **không** phải một phần định nghĩa của `unsafe`, và 0.7.0
+không sửa nó (`I10` mới sửa). Cần một fixture pin hành vi này để lần sửa sau không âm thầm đổi ngữ nghĩa, và
 cần ghi rõ trong tài liệu người dùng rằng không được dựa vào nó.
 
 ### 7.6. Provenance note
 
 Note chỉ là **context** của một diagnostic đã có, không phải diagnostic mới, và chỉ được phát
-khi chứng minh được đường đi của giá trị. Whitelist Phase 1: gán ident→ident trong cùng hàm,
+khi chứng minh được đường đi của giá trị. Whitelist của bản đầu (`I8`): gán ident→ident trong cùng hàm,
 khởi tạo từ biểu thức chứa `unverified`, thoát trực tiếp khỏi block. Field/element access, call
 chưa có summary, cast, con trỏ: **bỏ note**, không đoán. Nhiều block: liệt kê đủ theo thứ tự
 dataflow, không chọn block gần nhất.
@@ -390,15 +391,22 @@ Provenance được **thu thập luôn** (chi phí một entry mỗi giá trị 
 theo flag. Bật/tắt flag không được đổi semantics hay kết quả borrow checking, và không được làm
 hai lần build cùng input cho diagnostic khác nhau.
 
+**Đánh đổi đã chấp nhận**: bản trước dự kiến zero-cost khi flag tắt (chỉ cấp phát khi bật). Thu
+thập luôn nghĩa là build nào cũng trả chi phí bộ nhớ. Lý do đổi: hai build cùng input phải cho
+cùng chẩn đoán, và không được để sự tồn tại của note phụ thuộc một flag runtime. Nếu sau này cần
+zero-cost thật, đó là một gói 7.x riêng, không phải sửa lén ở I8.
+
 ### 7.7. Lộ trình
 
-| Bước | Nội dung | Không làm gì |
-|---|---|---|
-| 0 | `--audit-unsafe` (phân loại A/B1/B2/C1/C2 theo entry point) + `--audit-mir-after-hir-error` | không đổi ngôn ngữ |
-| 1 | `unverified { }` + fixture âm/dương + lint opt-in `--warn-unverified-escape` + tài liệu | không đổi codegen, không đổi `unsafe` |
-| 2 | `unverified fn` **nếu** có nhu cầu API public/FFI thật; provenance qua summary callee | chưa cam kết |
+| Bản | Gói | Nội dung | Không làm gì |
+|---|---|---|---|
+| 0.7.0 | I2 | `--audit-unsafe` (phân loại A/B1/B2/C1/C2 theo entry point) + `--audit-mir-after-hir-error` | không đổi ngôn ngữ |
+| 0.7.0 | I3 + I3b | `unverified { }` + fixture âm/dương + tài liệu; **breaking**: `unsafe` mất B1/B2 | không đổi codegen, không đụng C2 |
+| 0.7.1 | I7 | `unverified fn` **nếu** có nhu cầu API public/FFI thật | chưa cam kết |
+| 0.7.2 | I8 | provenance side-table theo whitelist §7.6 + lint opt-in `--warn-unverified-escape` | chưa có summary callee |
+| sau 0.7.2 | — | provenance xuyên call qua summary callee | chưa có lịch |
 
-`unverified fn` cần một slot effect trên `AFn` từ Phase 1 để không phải đổi layout lần hai.
+`unverified fn` cần một slot effect trên `AFn` từ I3 để không phải đổi layout lần hai.
 
 ---
 
@@ -415,23 +423,26 @@ hai lần build cùng input cho diagnostic khác nhau.
 - [x] `optional<T>` (B6)
 - [x] `expected<T, E>` (B5)
 
-### Phase 0 — đo trước khi sửa
+### 0.7.0 — I2: đo trước khi sửa
 
-- [ ] `--audit-unsafe`: phân loại từng site A/B1/B2/C1/C2 theo **entry point**, không theo caller.
+- [ ] `--audit-unsafe`: phân loại từng site theo **các lớp áp dụng** (một site có thể mang nhiều lớp: A, B1, B2, C1, C2) theo **entry point**, không theo caller.
 - [ ] `--audit-mir-after-hir-error`: chạy MIR vô điều kiện ở `mirdrive.ivy:133`, đo C1 trên toàn corpus (kỳ vọng 0 hit).
 - [ ] Fixture pin C2: array tĩnh trong `unsafe` không phát bounds check (`emitter.ivy:953`).
 
-### Phase 1 — `unverified { }`
+### 0.7.0 — I3 / I3b: `unverified { }`
 
 - [ ] Parser + HIR: `unverified { }` là block, không phải effect; không cấp quyền A.
 - [ ] MIR: suppress tại `diag()` trên nhánh reject, không mutate state (§7.2).
 - [ ] Fixture: escape hợp lệ trong arena; escape bị reject nhưng suppress; accounting không âm sau block.
-- [ ] Provenance note (side-table) theo whitelist §7.6; flag chỉ điều khiển hiển thị.
-- [ ] Lint opt-in `--warn-unverified-escape`, default-off ở Phase 1.
+- [ ] `I3b`: bỏ early-return B1/B2 khỏi `unsafe`; cập nhật `docs/Ownership/Unsafe_vs_Unverified.md` sang *shipped*.
 - [ ] Slot effect trên `AFn` cho `unverified fn` (chưa dùng, chỉ để khỏi đổi layout lần hai).
-- [ ] `docs/Ownership/Unsafe_vs_Unverified.md` — cập nhật trạng thái từ "design" sang "shipped" khi Phase 1 xong.
 
-### Phase 2 — chỉ khi có nhu cầu thật
+### 0.7.1 — I7: chỉ khi có nhu cầu thật
 
-- [ ] `unverified fn`: chỉ mở khi có use case API public/FFI cụ thể; kèm lint default-on.
-- [ ] Provenance xuyên call qua summary callee.
+- [ ] `unverified fn`: chỉ mở khi có use case API public/FFI cụ thể.
+
+### 0.7.2 — I8: provenance + lint
+
+- [ ] Provenance note (side-table) theo whitelist §7.6; flag chỉ điều khiển hiển thị.
+- [ ] Lint opt-in `--warn-unverified-escape`, default-off.
+- [ ] Sau I8: provenance xuyên call qua summary callee.

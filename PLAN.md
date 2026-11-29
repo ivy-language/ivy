@@ -207,9 +207,10 @@ duy nhất (grep tên tính năng chỉ ra một chỗ); không còn câu nào c
 
 ### I2 — Đo trước khi sửa
 
-Theo [spec/ownership.md](file:///d:/project/Ivy/ivyc/spec/ownership.md) §8 Phase 0.
+Theo [spec/ownership.md](file:///d:/project/Ivy/ivyc/spec/ownership.md) §8 mục *0.7.0 — I2*.
 
-1. `--audit-unsafe`: mỗi dòng 4 cột `file:dòng | nhóm (A/B1/B2/C1/C2) | entry point | ghi chú`.
+1. `--audit-unsafe`: mỗi dòng 4 cột `file:dòng | nhóm (một hoặc nhiều trong A/B1/B2/C1/C2) |
+   entry point | ghi chú`, gộp theo (site, entry point) — một site có thể mang nhiều nhóm.
    Entry point là `main.ivy:614` / `cgdrive.ivy:72`→`pipeline.ivy:1118` / `mirdrive.ivy:133`,
    **không** phải caller nội bộ. Đây cũng là bản đồ wave migrate cho I3b.
 2. `--audit-mir-after-hir-error`: dưới flag, `mirdrive.ivy:133` chạy MIR vô điều kiện
