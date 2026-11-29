@@ -10,6 +10,7 @@ export module hir_builder;
 import ast;
 import parser;
 import hir;
+import io;
 
 extern "C" void* __ivy_alloc(unsigned long long n);
 extern "C" void  __ivy_free(void* p);
@@ -162,6 +163,9 @@ export struct HirBuilder {
     long db_n_;
     long db_cap_;
     long db_start_;
+    // I2: `--audit-unsafe` state (see `set_audit`).
+    long audit_;
+    char* audit_file_;
 
     long cur_fn_;
     AType cur_ret_;
@@ -523,6 +527,8 @@ export struct HirBuilder {
             this.dbuf_ = (char*) __ivy_alloc(this.db_cap_);
             this.db_n_ = 0;
             this.db_start_ = 0;
+            this.audit_ = 0;
+            this.audit_file_ = (char*) "";
 
         this.cur_fn_ = -1;
         this.tmp_ = "";
@@ -1154,14 +1160,38 @@ export struct HirBuilder {
         }
     }
 
+    // I2: `--audit-unsafe`.  `file` is the diagnostic name the pipeline
+    // settled on; `main` is the entry point that reaches this builder (the
+    // differential drivers never set the flag).
+    void set_audit(long on, char* file) {
+        this.audit_ = on;
+        unsafe {
+            this.audit_file_ = file;
+        }
+    }
+
+    // One line per escape-capability site: `file:line:col | class | entry |
+    // what`.  It goes to stderr so an object or IR on stdout stays clean.
+    void audit_site(const char* cls, long line, long col, const char* what) {
+        unsafe {
+            io::eprintln("audit: {}:{}:{} | {} | main | {}", this.audit_file_,
+                         line, col, cls, what);
+        }
+    }
+
     // requireUnsafe in hir_builder.cpp: report `what` when not inside an
-    // `unsafe` block.
+    // `unsafe` block.  I2: when the gate passes under `--audit-unsafe`, the
+    // grant is the site's capability and is reported.
     void require_unsafe(long line, long col, const char* what) {
         if (this.unsafe_depth_ == 0) {
             this.db_start_ = this.db_n_;
             this.db_put(what);
             this.db_put(" requires an unsafe block");
             this.diag(line, col, this.db_end());
+            return;
+        }
+        if (this.audit_ != 0) {
+            this.audit_site("A", line, col, what);
         }
     }
 

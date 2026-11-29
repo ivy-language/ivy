@@ -123,7 +123,7 @@ Khi gán `x = ...` (Assign lhs):
 ### 2.6. Move-state check và `unsafe`
 
 `unsafe {}` **không** bỏ qua use-after-move ở HIR. Kiểm tra vẫn chạy
-(`hir_builder.ivy:5338`, chỉ track bare identifier; `mark_moved_out` ở `:5954`), và ba fixture
+(`hir_builder.ivy:5369`, chỉ track bare identifier; `mark_moved_out` ở `:5984`), và ba fixture
 `corpus/hir/move/45_unsafe_no_bypass.ivy`, `46_unsafe_no_bypass_then_read.ivy`,
 `47_unsafe_assign_reinitializes.ivy` pin đúng hành vi đó.
 
@@ -136,9 +136,8 @@ unsafe {
 }
 ```
 
-MIR có guard tương ứng (`mir_builder.ivy:2059`, `:2312`) để parity với oracle
-(`src/mir/mir_builder.cpp:476`, `:568`), nhưng **không quan sát được** vì cả ba entry point đều
-dừng trước MIR khi HIR có diagnostic — xem §7.4.
+MIR có guard tương ứng (`mir_builder.ivy:2149`, `:2411`) — không phải parity: nó bắt được use
+ở increment của `for`, thứ HIR bỏ qua, và nó bị tắt **trong** `unsafe`; xem §7.4.
 
 ---
 
@@ -278,8 +277,8 @@ std::vector<std::unordered_map<std::string_view, MoveState>> moveStates_;
 - **`reinitialize(name)`**: set biến về `Initialized` (sau re-assignment).
 - **`inAssignLhs_`**: flag bypass use-after-move check cho lhs của assignment.
 - **`unsafeDepth_`**: tắt 4 diagnostic borrow/lifetime (`B1`) — xem §7.1. Nó **không** tắt
-  move-state check ở HIR (§2.6). Guard move-state trong MIR (`:2059`, `:2312`) là parity với
-  oracle, không reachable (§7.4).
+  move-state check ở HIR (§2.6). Guard move-state trong MIR (`:2149`, `:2411`) là check
+  **thật**, không phải parity: nó bắt được use ở increment của `for`, thứ HIR bỏ qua (§7.4).
 
 ### 6.3. Thứ tự ưu tiên
 
@@ -302,17 +301,21 @@ và chỉ nhóm A là lý do từ khóa này tồn tại.
 
 | Nhóm | Năng lực | Enforce | `safe` | `unsafe` (hôm nay) | `unsafe` (0.7) | `unverified` (0.7) |
 |---|---|---|---|---|---|---|
-| A | Quyền thao tác thô (con trỏ, `nullptr`, deref, `reinterpret_cast`) | `hir_builder.ivy:1159` `require_unsafe` (guard `:1160`), 15 call site | ✗ | ✓ | ✓ | ✗ |
-| B1 | 4 diagnostic borrow/lifetime | `check_borrow:1232` (guard `:1233`), `check_assign_borrow:1313` (`:1314`), `check_return:1561` (`:1573`), `check_ref_binding:1669` (`:1670`) | ✓ | tắt (early return) | **chạy** | **suppress thông điệp** |
-| B2 | State borrow (`bsc_`, `ar_`) | `check_borrow:1281/1299`, `register_borrower:1364` (guard `:1365`), `release_borrows_in_scope:1397` | ✓ | tắt | **chạy** | **chạy** |
-| C1 | Guard move-state ở MIR | `mir_builder.ivy:2059`, `:2312`; HIR `hir_builder.ivy:5338` | parity | parity | parity | không đổi |
-| C2 | Bỏ bounds check runtime của array tĩnh | `emitter.ivy:953`, gọi từ `:2489` (nhánh `array_size > 0` ở `:2487`) | ✓ | tắt | tắt (nợ có tên, `I10`) | không tắt |
+| A | Quyền thao tác thô (con trỏ, `nullptr`, deref, `reinterpret_cast`) | `hir_builder.ivy:1185` `require_unsafe` (guard `:1186`), 15 call site | ✗ | ✓ | ✓ | ✗ |
+| B1 | 4 diagnostic borrow/lifetime | `check_borrow:1272` (guard `:1273`), `check_assign_borrow:1368` (`:1369`), `check_return:1631` (`:1643`), `check_ref_binding:1754` (`:1755`) | ✓ | tắt (early return) | **chạy** | **suppress thông điệp** |
+| B2 | State borrow (`bsc_`, `ar_`) | `check_borrow:1300-1357`, `register_borrower:1429` (guard `:1431`), `release_borrows_in_scope:1467` | ✓ | tắt | **chạy** | **chạy** |
+| C1 | Guard move-state ở MIR | `mir_builder.ivy:2149`, `:2411`, `mark_moved_out` `:2436` (HIR có check riêng ở `hir_builder.ivy:5369`) | ✓ | tắt | tắt (`I3b` ghi nhận) | **chạy** |
+| C2 | Bỏ bounds check runtime của array tĩnh | `emitter.ivy:974`, gọi từ `:2515` (nhánh `array_size > 0` ở `:2513`) | ✓ | tắt | tắt (nợ có tên, `I10`) | không tắt |
 
-`check_store` (`mir_builder.ivy:1714`) không tính vào B1: comment tại `:1707-1712` ghi rõ nó
-không có hình dạng chương trình nào chạm tới được (khớp `H52_NOTES.md:556`). Vậy B1 là **4**
-diagnostic sống, không phải 6. `register_borrower:1364` là hook state, không phát `diag`.
+`unsafe` 0.7 vẫn tắt `C1`: "`unsafe` = A + C2" đúng theo nghĩa năng lực được cấp, nhưng
+move guard vẫn là lỗ trong `unsafe` (xem §7.4); `unverified` mới chạy nó.
 
-`st_unsafe` (`mir_builder.ivy:2908`) là nơi `unsafe_depth_` được tăng/giảm; nó chỉ có tác dụng
+`check_store` (`mir_builder.ivy:1804`, guard `:1805`) không tính vào B1: nó bị bypass **trong** `unsafe` có chủ
+đích, và hình dạng chạm tới nó là store `&<local>` của interpreter (`mir/interpreter.ivy`), một
+món nợ `I3b` chứ không phải diagnostic borrow thứ năm. B1 là **4** diagnostic sống;
+`register_borrower:1429` là hook state, không phát `diag`.
+
+`st_unsafe` (`mir_builder.ivy:3017`) là nơi `unsafe_depth_` được tăng/giảm; nó chỉ có tác dụng
 ở MIR — HIR đã chặn move-state độc lập với nó (§2.6).
 
 ### 7.2. Ngữ nghĩa của `unverified { }`
@@ -325,11 +328,13 @@ Cơ chế: **suppress tại `diag()`, không early-return.** Trên nhánh bị t
 - không gọi `diag(line, col, ...)`;
 - `check_borrow` trả `false` (quyết định từ chối được giữ nguyên);
 - **không** tăng `shared_count`, **không** set `has_mutable = 1`, **không** ghi `ar_`;
-- caller tại `mir_builder.ivy:2764` chỉ gọi `register_borrower` khi `allowed` → không đăng ký gì;
+- `add_borrow_state` (`:1294`) chạy trước các check nên vẫn tạo một entry `BorrowState` rỗng (0/0)
+  — vô hại cho các con số, nhưng phải kể để không ai đọc "không đổi state" thành "không tạo entry";
+- caller tại `mir_builder.ivy:2874` chỉ gọi `register_borrower` khi `allowed` → không đăng ký gì;
 - không có diagnostic ⇒ `mb.diag_count()` không tăng ⇒ MIR không fail, chương trình vẫn biên dịch.
 
 Trên nhánh chấp nhận, `unverified` chạy đầy đủ state + registration như safe code, nên
-`release_borrows_in_scope:1397` vẫn cân bằng khi block thoát.
+`release_borrows_in_scope:1467` vẫn cân bằng khi block thoát.
 
 ### 7.3. Vì sao không dùng early-return
 
@@ -338,8 +343,8 @@ flip guard:
 
 | Cách làm | Kết quả |
 |---|---|
-| Giữ `return true` sớm (`:1233`), bỏ guard `:1365` | `ar_` có entry nhưng `bsc_` không tăng → `release_borrows_in_scope` trừ ngược → **accounting âm** |
-| Bỏ `return true` sớm, giữ `:1365` | `bsc_` tăng nhưng không có `ar_` → release không trừ → **state rò lên scope ngoài** |
+| Giữ `return true` sớm (`:1273`), bỏ guard `:1431` | `ar_` có entry nhưng `bsc_` không tăng → `release_borrows_in_scope` trừ ngược → **accounting âm** |
+| Bỏ `return true` sớm, giữ `:1431` | `bsc_` tăng nhưng không có `ar_` → release không trừ → **state rò lên scope ngoài** |
 | Bỏ cả hai | State + registration đều chạy → cân, nhưng đó là "chạy toàn bộ check", không phải suppress |
 
 Thêm một bẫy: `has_mutable` là **boolean**, không phải counter. Nếu cho `check_borrow` chạy đủ
@@ -347,25 +352,49 @@ rồi pass trong `unverified`, nó set `has_mutable = 1` đè lên borrow mutabl
 ngoài; khi block thoát, release set `has_mutable = 0` → borrow ngoài biến mất khỏi tầm kiểm tra
 và một assignment sau block không còn bị bắt.
 
-### 7.4. C1: parity không quan sát được
+### 7.4. C1: guard MIR là bảo vệ thật, `unverified` giữ nó
 
-Ba entry point đều dừng trước MIR khi HIR có diagnostic:
+Ba entry point đều dừng trước MIR khi HIR có diagnostic (trừ `main` khi bật
+`--audit-mir-after-hir-error`, xem dưới):
 
 | Cổng | Entry point | Bằng chứng |
 |---|---|---|
-| `app/main.ivy:614` | CLI hợp nhất (`ivy.exe`) | `if (cg.hir_stage() != 0) { ... return 1; }` trước `mir_stage()` ở `:626` |
-| `app/pipeline.ivy:1118` | `cgdrive` (driver cho IR) | `codegen/cgdrive.ivy:72` gọi `cg.compile(...)` |
+| `app/main.ivy:627` | CLI hợp nhất (`ivy.exe`) | `if (cg.hir_stage() != 0) { ... return 1; }` trước `mir_stage()` ở `:642` |
+| `app/pipeline.ivy:1147` | `cgdrive` (driver cho IR) | `compile()` trả `1` tại `:1147` khi `hir_stage()` lỗi; `codegen/cgdrive.ivy:72` gọi nó |
 | `mir/mirdrive.ivy:133` | driver MIR dump | `if (hd == 0) { ... MirBuilder ... }` |
 
-HIR và MIR cùng chỉ track bare identifier (HIR `:5338` check, `:5954` mark; MIR `:2059`, `:2312`,
-mark `:2328`), nên guard MIR không thể là nơi duy nhất bắt được lỗi. Việc này vẫn phải **đo**:
-chạy MIR vô điều kiện dưới `--audit-mir-after-hir-error` (một dòng ở `mirdrive.ivy:133`) trên
-toàn corpus, kỳ vọng **0 hit**. Nếu khác 0, đây là lỗ hổng thật và C1 phải vào `I3b`.
+HIR kiểm tra move **vô điều kiện**, kể cả trong `unsafe`:
+`int32 x = 1; unsafe { move(x); int32 y = x; }` bị HIR từ chối ở `5:19`. Nhưng HIR dựng phần
+increment của `for` **trước** thân (`hir_builder.ivy:5260` vs `:5267`), nên nó thấy `i` còn
+sống và không xét lại sau khi thân move: `hir/move/39_for_var_out_of_scope.ivy` sau khi thay dòng
+cuối bằng `int32 y = 0;` vẫn in đủ cây HIR (`--hir` chạy tới `dump_hir`), rồi mới chết ở
+`3:34: use of moved-out variable 'i'` — guard MIR (`:2149`, `:2411`) là nơi duy nhất bắt được.
+
+Trong `unsafe`, MIR vừa không track vừa không báo: guard chỉ chạy khi `unsafe_depth_ == 0`, và
+`mark_moved_out` (`:2436`) nằm trong cùng nhánh, nên
+
+```ivy
+void f() {
+    int32 i = 0;
+    for (i = 0; i < 3; i = i + 1) { unsafe { move(i); } }
+}
+```
+
+biên dịch được hôm nay; dưới `--audit-unsafe` nó bị từ chối ở `3:28`. Vậy `unverified` (giữ C1)
+**siết** góc này chứ không nới: chương trình move trong block rồi đọc ở increment sẽ bị từ chối
+sau migrate. `I3b` giữ nguyên hai guard, không coi chúng là parity, và phải kể thay đổi này
+trong ghi chú migrate.
+
+Phép đo 29 lần của `--audit-mir-after-hir-error` (chạy MIR trên unit HIR **đã từ chối**) không
+kết luận được gì về unit HIR chấp nhận: 29 dòng `C1` trên **26** fixture (ba fixture 2 lần:
+`hir/move/09_move_twice.ivy`, `18_assign_rhs_is_checked.ivy`,
+`52_move_for_var_in_body.ivy`), và cả 26 đều đã có diagnostic HIR. Số C1 quan sát được
+**trong** `unsafe` trên corpus là 0; đó là "chưa có site", không phải "guard chết".
 
 ### 7.5. C2: nợ kỹ thuật có tên
 
-`unsafe` đang tắt bounds check runtime của **array tĩnh** (`emitter.ivy:953` trả sớm khi
-`cur_in_unsafe_ != 0`; call site duy nhất `:2489`, trong nhánh `base.type.array_size > 0`).
+`unsafe` đang tắt bounds check runtime của **array tĩnh** (`emitter.ivy:974` khai báo, `:976` trả sớm khi
+`cur_in_unsafe_ != 0`; call site duy nhất `:2515`, trong nhánh `base.type.array_size > 0`).
 Đây là hành vi hiện tại của codegen, **không** phải một phần định nghĩa của `unsafe`, và 0.7.0
 không sửa nó (`I10` mới sửa). Cần một fixture pin hành vi này để lần sửa sau không âm thầm đổi ngữ nghĩa, và
 cần ghi rõ trong tài liệu người dùng rằng không được dựa vào nó.
@@ -379,8 +408,8 @@ chưa có summary, cast, con trỏ: **bỏ note**, không đoán. Nhiều block:
 dataflow, không chọn block gần nhất.
 
 **Không thêm field vào `HExpr`/`HStmt`/`BorrowState`.** Các pool dùng stride viết cứng
-(`hir_builder.ivy:376` `HExpr*152`, `:379` `HStmt*136`, `parser.ivy:383` `AExpr*176`,
-`parser.ivy:384` `AStmt*136`, `mir_builder.ivy:716` `BorrowState*24`, `:721` `ActiveRef*32`),
+(`hir_builder.ivy:380` `HExpr*152`, `:383` `HStmt*136`, `parser.ivy:383` `AExpr*176`,
+`parser.ivy:384` `AStmt*136`, `mir_builder.ivy:722` `BorrowState*24`, `:727` `ActiveRef*32`),
 và `sizeof` không tin được trong bootstrap này (`mir/selfedgeprobe.ivy:49-54`). Golden gate
 (`selfhost/check_golden.ps1`, `golden/manifest.txt`: 1114 fixture, byte-exact) **không** bắt
 được stride lệch: field mới không in ra dump thì golden vẫn xanh trong khi pool ghi lẫn record
@@ -425,9 +454,9 @@ zero-cost thật, đó là một gói 7.x riêng, không phải sửa lén ở I
 
 ### 0.7.0 — I2: đo trước khi sửa
 
-- [ ] `--audit-unsafe`: phân loại từng site theo **các lớp áp dụng** (một site có thể mang nhiều lớp: A, B1, B2, C1, C2) theo **entry point**, không theo caller.
-- [ ] `--audit-mir-after-hir-error`: chạy MIR vô điều kiện ở `mirdrive.ivy:133`, đo C1 trên toàn corpus (kỳ vọng 0 hit).
-- [ ] Fixture pin C2: array tĩnh trong `unsafe` không phát bounds check (`emitter.ivy:953`).
+- [x] `--audit-unsafe`: phân loại từng site theo **các lớp áp dụng** (một site có thể mang nhiều lớp: A, B1, B2, C1, C2) theo **entry point**, không theo caller; đo ở `I_NOTES.md`.
+- [x] `--audit-mir-after-hir-error`: chạy MIR trên unit HIR đã từ chối (qua `main.ivy`, `mirdrive` không nằm trong build): 29 hit trên 26 fixture, **tất cả** trên unit đã bị từ chối — đúng theo cấu trúc, nên chỉ là control; kết luận C1 dựa trên probe `for` increment (§7.4).
+- [x] Fixture pin C2: array tĩnh trong `unsafe` không phát bounds check (`emitter.ivy:974`), đo ở `I2`.
 
 ### 0.7.0 — I3 / I3b: `unverified { }`
 
