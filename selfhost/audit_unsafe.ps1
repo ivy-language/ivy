@@ -16,9 +16,9 @@
 #
 # Nothing here writes to the repository: objects go to a private temp
 # directory.  The script exits 0 only when it saw at least one audit line and
-# at least one input compiled; a corpus fixture with a real diagnostic is not a
-# failure of the audit, but a run that saw nothing (a driver without the flag,
-# an empty corpus, every input failing) is.
+# at least one input compiled and nothing crashed; a corpus fixture with a real
+# diagnostic is not a failure of the audit, but a run that saw nothing (a driver
+# without the flag, an empty corpus, every input failing) or a crash is.
 
 param(
     [Parameter(Mandatory=$true)][string]$Driver,
@@ -55,6 +55,7 @@ New-Item -ItemType Directory -Path $tmp | Out-Null
 $obj = Join-Path $tmp "out.obj"
 $sites = @{}
 $failed = 0
+$crashed = 0
 $files = @(Get-ChildItem -LiteralPath $Corpus -Filter $Filter -Recurse -File)
 if ($Exclude -ne "") {
     $skip = @($Exclude -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
@@ -85,6 +86,8 @@ try {
         $rc = $LASTEXITCODE
         $ErrorActionPreference = "Stop"
         if ($rc -ne 0) { $failed++ }
+        # A diagnostic is exit 1; anything else is a crash, not a rejection.
+        if ($rc -ne 0 -and $rc -ne 1) { $crashed++ }
         foreach ($line in $out) {
             $s = "$line"
             if (-not $s.StartsWith("audit: ")) { continue }
@@ -121,7 +124,7 @@ $summary = ($order | ForEach-Object {
 }) -join " "
 $mode = "audit-unsafe"
 if ($MirAfterHir) { $mode = "mir-after-hir-error" }
-Write-Output ("mode={0} sites={1} files={2} diagnostics={3} {4}" -f $mode, $sites.Count, $files.Count, $failed, $summary)
+Write-Output ("mode={0} sites={1} files={2} diagnostics={3} crashed={4} {5}" -f $mode, $sites.Count, $files.Count, $failed, $crashed, $summary)
 
 if (-not $AllowEmpty) {
     if ($files.Count -eq 0) {
@@ -136,5 +139,9 @@ if (-not $AllowEmpty) {
         Write-Output "FAILED: every input failed to compile"
         exit 1
     }
+}
+if ($crashed -gt 0) {
+    Write-Output ("FAILED: " + $crashed + " input(s) crashed")
+    exit 1
 }
 exit 0

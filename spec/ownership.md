@@ -307,7 +307,10 @@ và chỉ nhóm A là lý do từ khóa này tồn tại.
 | C1 | Guard move-state ở MIR | `mir_builder.ivy:2149`, `:2411`, `mark_moved_out` `:2436` (HIR có check riêng ở `hir_builder.ivy:5369`) | ✓ | tắt | tắt (`I3b` ghi nhận) | **chạy** |
 | C2 | Bỏ bounds check runtime của array tĩnh | `emitter.ivy:974`, gọi từ `:2515` (nhánh `array_size > 0` ở `:2513`) | ✓ | tắt | tắt (nợ có tên, `I10`) | không tắt |
 
-`check_store` (`mir_builder.ivy:1805`) không tính vào B1: nó bị bypass **trong** `unsafe` có chủ
+`unsafe` 0.7 vẫn tắt `C1`: "`unsafe` = A + C2" đúng theo nghĩa năng lực được cấp, nhưng
+move guard vẫn là lỗ trong `unsafe` (xem §7.4); `unverified` mới chạy nó.
+
+`check_store` (`mir_builder.ivy:1804`, guard `:1805`) không tính vào B1: nó bị bypass **trong** `unsafe` có chủ
 đích, và hình dạng chạm tới nó là store `&<local>` của interpreter (`mir/interpreter.ivy`), một
 món nợ `I3b` chứ không phải diagnostic borrow thứ năm. B1 là **4** diagnostic sống;
 `register_borrower:1429` là hook state, không phát `diag`.
@@ -325,6 +328,8 @@ Cơ chế: **suppress tại `diag()`, không early-return.** Trên nhánh bị t
 - không gọi `diag(line, col, ...)`;
 - `check_borrow` trả `false` (quyết định từ chối được giữ nguyên);
 - **không** tăng `shared_count`, **không** set `has_mutable = 1`, **không** ghi `ar_`;
+- `add_borrow_state` (`:1294`) chạy trước các check nên vẫn tạo một entry `BorrowState` rỗng (0/0)
+  — vô hại cho các con số, nhưng phải kể để không ai đọc "không đổi state" thành "không tạo entry";
 - caller tại `mir_builder.ivy:2874` chỉ gọi `register_borrower` khi `allowed` → không đăng ký gì;
 - không có diagnostic ⇒ `mb.diag_count()` không tăng ⇒ MIR không fail, chương trình vẫn biên dịch.
 

@@ -167,6 +167,11 @@ lenient; it does not, and it is not supposed to. The audit itself runs the check
 file can exit non-zero where a plain compile exits zero: the audit reports what migration will
 do, not what the current compiler does.
 
+And a warning about what 0.7 does **not** fix: after the migration, `unsafe` still leaves this
+second move check off. The release takes the borrow/lifetime powers away from `unsafe`, so it
+becomes **A + C2** — raw operations and suppressed bounds checks — but the `for`-increment hole
+above stays compilable inside `unsafe`. Only `unverified` runs the check.
+
 ---
 
 ## 4. The provenance note (not in 0.7.0)

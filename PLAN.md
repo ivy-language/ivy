@@ -117,7 +117,7 @@ Không mục nào dưới đây chuyển sang 0.8: **0.8 chỉ có thư viện.*
 | **C1** | move-state ở MIR | `2149`, `2411`, `mark_moved_out` `2436` — **guard thật**, `unverified` giữ; xem §7.4 |
 | **C2** | bỏ bounds check array tĩnh | `emitter.ivy:974` ← `:2515`; cờ đặt ở `mir_builder.ivy:1852` — **giữ** |
 
-`check_store` (`1805`) là guard thứ 8 trên `unsafe_depth_`: **không tới được ngoài `unsafe`**,
+`check_store` (`1804`, guard `1805`) là guard thứ 8 trên `unsafe_depth_`: **không tới được ngoài `unsafe`**,
 còn trong `unsafe` interpreter dùng nó có chủ đích (comment `1797-1803`); thuộc I4, không I3b.
 
 Tổng cộng **8** chỗ đọc `unsafe_depth_` để chặn kiểm tra. I3b gỡ **5** (B1×4 + B2);
@@ -241,7 +241,7 @@ Theo [spec/ownership.md](file:///d:/project/Ivy/ivyc/spec/ownership.md) §8 mụ
    | `1369` | `check_assign_borrow` (`1368`) | `void` | nhánh reject: không in, không đổi state, `return` |
    | `1643` | `check_return` (`1631`) | `void` | như trên |
    | `1755` | `check_ref_binding` (`1754`) | `void` | như trên |
-   | `1431` | `register_borrower` (`1429`) | state | trong `unverified`: không đăng ký (đi cặp với `release_borrows_in_scope` để không âm, không rò) |
+   | `1431` | `register_borrower` (`1429`) | state | `unverified`: **vẫn đăng ký** (B2 chạy), chỉ suppress thông điệp — khớp `--audit-unsafe`; đi cặp với `release_borrows_in_scope` để không âm, không rò |
 
    Dùng helper `in_unverified()` (đọc `unverified_depth_`) bọc **tại chỗ**; nhánh chấp nhận
    chạy y như cũ, kể cả đăng ký. **Không flip guard `unsafe_depth_` nào** trong I3.

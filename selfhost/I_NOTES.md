@@ -18,7 +18,9 @@ golden gate covers the default path).
 | `--audit-unsafe` | Treat every `unsafe` block as if it were `unverified`: the four borrow/lifetime checks (`check_borrow`, `check_assign_borrow`, `check_return`, `check_ref_binding`) and the bookkeeping `register_borrower` that `unsafe` skips today actually run, and every message they would print is recorded instead.  A rejected borrow returns false, so nothing is registered.  Also records each granted raw-op (`require_unsafe`) and each suppressed bounds check.  The move check (`C1`) also runs, which `unverified` keeps, so an audited file can fail where the plain compile passes. |
 | `--audit-mir-after-hir-error` | Do not stop when the HIR build fails; run the MIR builder on the rejected unit and record every MIR move guard that fires.  The exit code is unchanged, but stderr gains the MIR diagnostics the HIR run never printed.  By construction this run only sees units HIR rejected; it cannot say anything about units HIR accepted. |
 
-Both print one line per site on **stderr**:
+Both print one line per site on **stderr**.  With `--audit-mir-after-hir-error`
+stderr also carries the MIR diagnostics themselves (the HIR run never printed
+them), not just `audit:` lines — the runner tells them apart by the prefix.
 
 ```
 audit: <file>:<line>:<col> | <class> | <entry point> | <what>
@@ -31,11 +33,15 @@ that carries more than one class repeats the column (`A,B1`).  The entry point
 is `main`: the flags live on the `ivy` CLI, and the `cgdrive`/`mirdrive`
 drivers do not arm them.
 
-Under `--audit-unsafe` a rejected borrow is *not* registered (`check_borrow`
-returns false), which is the same state `unverified` will leave behind in
-`I3`; that is why the audit is a simulation, not just a print-out.  A file
-that would fail *outside* an `unsafe` block still fails: the audit records the
-extra messages before the run aborts.
+Under `--audit-unsafe` the borrow bookkeeping runs for real: a rejected borrow
+still returns false, so it is not registered, while an accepted one is —
+`register_borrower` keeps its `ar_` append.  `I3` suppresses only the message,
+not the state, so this matches what `unverified` must leave behind (spec §7.1
+B2 = runs).  A file that would fail *outside* an `unsafe` block still fails:
+the audit records the extra messages before the run aborts.  `check_borrow`
+adds a zeroed `BorrowState` entry (`mir_builder.ivy:1294`) before it decides to
+reject, so a rejected borrow can leave an empty entry behind; harmless for the
+counts, and the same will be true in `I3`.
 
 ### Running it
 
@@ -57,12 +63,14 @@ create it, and the three fixtures that import `math`/`unique_ptr`/`vector` then
 fail (extra `diagnostics`, fewer `A` sites).
 
 The runner prints one line per site sorted by path, then a summary
-`mode=... sites=... files=... diagnostics=... A=... B1=... B2=... C1=... C2=...`.
-`diagnostics` is how many fixtures the compiler rejected; the corpus is a
-diagnostic corpus, so that number is expected to stay well above zero.  The
-runner exits non-zero when it saw no input, no audit line, or only failures (a
-driver that does not know the flag, or an empty corpus, must not look like a
-clean run); `-AllowEmpty` turns those three checks off.
+`mode=... sites=... files=... diagnostics=... crashed=... A=... B1=... B2=... C1=... C2=...`.
+`diagnostics` is how many fixtures exited non-zero, `crashed` how many exited
+with anything other than 0/1 (a real crash must not look like a diagnostic);
+the corpus is a diagnostic corpus, so the first number is expected to stay well
+above zero — the baseline below is `diagnostics=384 crashed=0`.  The
+runner exits non-zero when it saw no input, no audit line, only failures, or a
+crash (a driver that does not know the flag, or an empty corpus, must not look
+like a clean run); `-AllowEmpty` turns those checks off.
 
 `-IvmDir` adds the prebuilt std interfaces when a fixture imports `math`,
 `unique_ptr`, or `vector`.  Build that directory with the same stage 1 that will
@@ -83,6 +91,10 @@ golden `link` mode, where a stale object is worse: a 306-byte `math.obj` passes
 | `C1` — MIR move guard | 0 |
 | `C2` — bounds check suppressed | 4 |
 | total | 328 |
+
+That run is `diagnostics=384 crashed=0`: 384 of the 1116 fixtures fail to
+compile (by design), none crash.  Keep the pair as the baseline to diff future
+runs against.
 
 `A` by operation: raw pointer variable declaration 120, C-style cast 71,
 pointer dereference 38, address-of `&` 38, `nullptr` 23, pointer arithmetic 10,
@@ -161,6 +173,23 @@ build: the `unsafe` version emits `getelementptr` + `store` and no bounds
 check; the same source with `unsafe` removed emits `icmp uge i64 %tmp.1, 3` and
 `call void @__ivy_panic`.  No new fixture and no golden change were needed for
 `I2`.
+
+### Gate (this branch)
+
+`build.ps1` (default args) on the committed tree: BOOTSTRAP PASS, stage1 ==
+stage2, `SHA 326AC15986C89F977CC6B90465EC57EC28EFE123B2FE6C6DD0AB2E2D445CAA1C`,
+27,225,600 bytes; `-SelfLink` gives the same bytes.  Two builds in separate temp
+roots produced the same SHA.  The SHA is **not** a hash of the sources:
+`build.ps1` stamps the checkout's short git hash into the generated
+`selfhost/app/buildinfo.ivy` (`build.ps1:148-164`), so it changes with every commit, even a
+doc-only one — compare builds only at the same commit.
+
+Golden: `check_golden.ps1` on these `.ivy` sources → `1114 fixtures`,
+`13155 checks, failures: 0`.  Every later commit on this branch touches only
+`.md`/`.ps1` (`git diff --name-only 9838acc..HEAD -- '*.ivy'` is empty).
+
+Audit baselines with the same driver: corpus 328 sites / `diagnostics=384`,
+mirror 29 / `diagnostics=384`, selfhost 5558, std 179 — `crashed=0` in all four.
 
 ### The compiler's own sources
 
