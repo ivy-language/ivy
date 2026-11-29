@@ -196,7 +196,7 @@ temp roots gave the same `326AC159…` (and that build's `-SelfLink` matched),
 while `f7ac468` gives `408DE358…` and `a4b8925` gives `DE54CF98…` at the same
 byte size.
 
-Golden: `check_golden.ps1` on these `.ivy` sources → `1114 fixtures`,
+Golden: `build.ps1 -Golden` at `c5b0660` → `GOLDEN CHECK PASS (1114 fixtures)`,
 `13155 checks, failures: 0`.  Every later commit on this branch touches only
 `.md`/`.ps1` (`git diff --name-only 9838acc..HEAD -- '*.ivy'` is empty).
 
