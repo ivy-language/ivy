@@ -386,10 +386,10 @@ sau migrate. `I3b` giữ nguyên hai guard, không coi chúng là parity, và ph
 trong ghi chú migrate.
 
 Phép đo 29 lần của `--audit-mir-after-hir-error` (chạy MIR trên unit HIR **đã từ chối**) không
-kết luận được gì về unit HIR chấp nhận: theo cấu trúc nó chỉ thấy unit bị từ chối, trong đó 28
-lần lặp thông điệp move-out của HIR và 1 lần là lỗi move khác trên unit bị từ chối vì identifier
-chưa khai báo. Số C1 quan sát được **trong** `unsafe` trên corpus là 0; đó là "chưa có site", không phải
-"guard chết".
+kết luận được gì về unit HIR chấp nhận: 29 dòng `C1` trên **26** fixture (ba fixture 2 lần:
+`hir/move/09_move_twice.ivy`, `18_assign_rhs_is_checked.ivy`,
+`52_move_for_var_in_body.ivy`), và cả 26 đều đã có diagnostic HIR. Số C1 quan sát được
+**trong** `unsafe` trên corpus là 0; đó là "chưa có site", không phải "guard chết".
 
 ### 7.5. C2: nợ kỹ thuật có tên
 
@@ -455,7 +455,7 @@ zero-cost thật, đó là một gói 7.x riêng, không phải sửa lén ở I
 ### 0.7.0 — I2: đo trước khi sửa
 
 - [x] `--audit-unsafe`: phân loại từng site theo **các lớp áp dụng** (một site có thể mang nhiều lớp: A, B1, B2, C1, C2) theo **entry point**, không theo caller; đo ở `I_NOTES.md`.
-- [x] `--audit-mir-after-hir-error`: chạy MIR trên unit HIR đã từ chối (qua `main.ivy`, `mirdrive` không nằm trong build): 29 hit trên 25 fixture, **tất cả** trên unit đã bị từ chối — đúng theo cấu trúc, nên chỉ là control; kết luận C1 dựa trên probe `for` increment (§7.4).
+- [x] `--audit-mir-after-hir-error`: chạy MIR trên unit HIR đã từ chối (qua `main.ivy`, `mirdrive` không nằm trong build): 29 hit trên 26 fixture, **tất cả** trên unit đã bị từ chối — đúng theo cấu trúc, nên chỉ là control; kết luận C1 dựa trên probe `for` increment (§7.4).
 - [x] Fixture pin C2: array tĩnh trong `unsafe` không phát bounds check (`emitter.ivy:974`), đo ở `I2`.
 
 ### 0.7.0 — I3 / I3b: `unverified { }`

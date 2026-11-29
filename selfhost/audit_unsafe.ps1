@@ -15,10 +15,13 @@
 # per site.
 #
 # Nothing here writes to the repository: objects go to a private temp
-# directory.  The script exits 0 only when it saw at least one audit line and
-# at least one input compiled and nothing crashed; a corpus fixture with a real
-# diagnostic is not a failure of the audit, but a run that saw nothing (a driver
-# without the flag, an empty corpus, every input failing) or a crash is.
+# directory.  The script exits 0 only when it saw at least one audit line, at
+# least one input compiled, no crash, and no driver error; a corpus fixture with
+# a real diagnostic is not a failure of the audit, but a run that saw nothing (a
+# driver without the flag, an empty corpus, every input failing) is.  Exit 1 is
+# a diagnostic; 2/3 are the driver's own usage/IO errors (`app/main.ivy:481,
+# :557, :599, :733, :744`); anything else is a crash.  `-AllowEmpty` skips the
+# three "saw nothing" checks, never the crash/driver-error ones.
 
 param(
     [Parameter(Mandatory=$true)][string]$Driver,
@@ -55,6 +58,8 @@ New-Item -ItemType Directory -Path $tmp | Out-Null
 $obj = Join-Path $tmp "out.obj"
 $sites = @{}
 $failed = 0
+$diag = 0
+$errors = 0
 $crashed = 0
 $files = @(Get-ChildItem -LiteralPath $Corpus -Filter $Filter -Recurse -File)
 if ($Exclude -ne "") {
@@ -86,8 +91,9 @@ try {
         $rc = $LASTEXITCODE
         $ErrorActionPreference = "Stop"
         if ($rc -ne 0) { $failed++ }
-        # A diagnostic is exit 1; anything else is a crash, not a rejection.
-        if ($rc -ne 0 -and $rc -ne 1) { $crashed++ }
+        if ($rc -eq 1) { $diag++ }
+        elseif ($rc -eq 2 -or $rc -eq 3) { $errors++ }
+        elseif ($rc -ne 0) { $crashed++ }
         foreach ($line in $out) {
             $s = "$line"
             if (-not $s.StartsWith("audit: ")) { continue }
@@ -124,8 +130,16 @@ $summary = ($order | ForEach-Object {
 }) -join " "
 $mode = "audit-unsafe"
 if ($MirAfterHir) { $mode = "mir-after-hir-error" }
-Write-Output ("mode={0} sites={1} files={2} diagnostics={3} crashed={4} {5}" -f $mode, $sites.Count, $files.Count, $failed, $crashed, $summary)
+Write-Output ("mode={0} sites={1} files={2} failed={3} diagnostics={4} errors={5} crashed={6} {7}" -f $mode, $sites.Count, $files.Count, $failed, $diag, $errors, $crashed, $summary)
 
+if ($crashed -gt 0) {
+    Write-Output ("FAILED: " + $crashed + " input(s) crashed")
+    exit 1
+}
+if ($errors -gt 0) {
+    Write-Output ("FAILED: " + $errors + " input(s) hit a driver error (exit 2/3; check -I/-o paths)")
+    exit 1
+}
 if (-not $AllowEmpty) {
     if ($files.Count -eq 0) {
         Write-Output "FAILED: no input file matched"
@@ -139,9 +153,5 @@ if (-not $AllowEmpty) {
         Write-Output "FAILED: every input failed to compile"
         exit 1
     }
-}
-if ($crashed -gt 0) {
-    Write-Output ("FAILED: " + $crashed + " input(s) crashed")
-    exit 1
 }
 exit 0

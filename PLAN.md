@@ -232,8 +232,9 @@ Theo [spec/ownership.md](file:///d:/project/Ivy/ivyc/spec/ownership.md) §8 mụ
    gợi ý 7.1 (`I7`).
 2. **HIR**: block là **stmt kind mới**, không thêm field vào `HStmt` (stride 136,
    `hir_builder.ivy:383`). Không cấp năng lực A: bên trong vẫn `require_unsafe` như thường.
-3. **MIR — đây là chỗ dễ code nhầm nhất.** Suppression nằm ở **đúng 5 site B**, không ở
-   hàm `diag()` dùng chung (sửa `diag()` là tắt sạch mọi diagnostic MIR, vi phạm danh sách đóng 4 mục):
+3. **MIR — đây là chỗ dễ code nhầm nhất.** Suppression nằm ở **đúng 4 site B1** (mỗi site gọi
+   `diag()` tại chỗ), cộng **1 hook B2** không in gì; không sửa `diag()` dùng chung (sửa `diag()`
+   là tắt sạch mọi diagnostic MIR, vi phạm danh sách đóng 4 mục):
 
    | Site | Hàm | Kiểu trả về | Sửa gì |
    |---|---|---|---|
@@ -241,7 +242,7 @@ Theo [spec/ownership.md](file:///d:/project/Ivy/ivyc/spec/ownership.md) §8 mụ
    | `1369` | `check_assign_borrow` (`1368`) | `void` | nhánh reject: không in, không đổi state, `return` |
    | `1643` | `check_return` (`1631`) | `void` | như trên |
    | `1755` | `check_ref_binding` (`1754`) | `void` | như trên |
-   | `1431` | `register_borrower` (`1429`) | state | `unverified`: **vẫn đăng ký** (B2 chạy), chỉ suppress thông điệp — khớp `--audit-unsafe`; đi cặp với `release_borrows_in_scope` để không âm, không rò |
+   | `1431` | `register_borrower` (`1429`) | state | bỏ early-return; **không có `diag()` để suppress** — `unverified` **vẫn đăng ký** (B2 chạy), khớp `--audit-unsafe`; đi cặp với `release_borrows_in_scope` để không âm, không rò |
 
    Dùng helper `in_unverified()` (đọc `unverified_depth_`) bọc **tại chỗ**; nhánh chấp nhận
    chạy y như cũ, kể cả đăng ký. **Không flip guard `unsafe_depth_` nào** trong I3.

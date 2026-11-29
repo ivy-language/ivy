@@ -63,14 +63,17 @@ create it, and the three fixtures that import `math`/`unique_ptr`/`vector` then
 fail (extra `diagnostics`, fewer `A` sites).
 
 The runner prints one line per site sorted by path, then a summary
-`mode=... sites=... files=... diagnostics=... crashed=... A=... B1=... B2=... C1=... C2=...`.
-`diagnostics` is how many fixtures exited non-zero, `crashed` how many exited
-with anything other than 0/1 (a real crash must not look like a diagnostic);
-the corpus is a diagnostic corpus, so the first number is expected to stay well
-above zero — the baseline below is `diagnostics=384 crashed=0`.  The
-runner exits non-zero when it saw no input, no audit line, only failures, or a
-crash (a driver that does not know the flag, or an empty corpus, must not look
-like a clean run); `-AllowEmpty` turns those checks off.
+`mode=... sites=... files=... failed=... diagnostics=... errors=... crashed=... A=... B1=... B2=... C1=... C2=...`.
+`failed` counts every non-zero exit; `diagnostics` only exit 1 (a rejected
+unit); `errors` exit 2/3, which are the driver's own usage/IO errors (`bad -I`
+or `-o` path, fall-through paths in `app/main.ivy`); `crashed` anything else,
+i.e. a real crash.  The corpus is a diagnostic corpus, so `diagnostics` is
+expected to stay well above zero — the baseline below is `failed=384
+diagnostics=384 errors=0 crashed=0`.  The
+The runner exits non-zero when it saw no input, no audit line, or only
+failures (a driver that does not know the flag, or an empty corpus, must not
+look like a clean run); `-AllowEmpty` turns those three checks off.  A crash or
+a driver error always fails, even under `-AllowEmpty`.
 
 `-IvmDir` adds the prebuilt std interfaces when a fixture imports `math`,
 `unique_ptr`, or `vector`.  Build that directory with the same stage 1 that will
@@ -92,9 +95,9 @@ golden `link` mode, where a stale object is worse: a 306-byte `math.obj` passes
 | `C2` — bounds check suppressed | 4 |
 | total | 328 |
 
-That run is `diagnostics=384 crashed=0`: 384 of the 1116 fixtures fail to
-compile (by design), none crash.  Keep the pair as the baseline to diff future
-runs against.
+That run is `failed=384 diagnostics=384 errors=0 crashed=0`: 384 of the 1116
+fixtures are rejected by design, none crash.  Keep the line as the baseline to
+diff future runs against.
 
 `A` by operation: raw pointer variable declaration 120, C-style cast 71,
 pointer dereference 38, address-of `&` 38, `nullptr` 23, pointer arithmetic 10,
@@ -160,10 +163,10 @@ table means "no registered borrow", not "no bookkeeping".
   change.
 
 The second flag only exercises MIR on units HIR rejected, so it cannot speak
-about accepted units: 29 hits on 25 fixtures, 28 with the same `use of
-moved-out variable` message and 1 a different MIR move error on a unit
-rejected for an undeclared identifier.  It is a control, not evidence about
-units HIR accepts.
+about accepted units: 29 `C1` lines on **26** fixtures, three of which hit
+twice (`hir/move/09_move_twice.ivy`, `18_assign_rhs_is_checked.ivy`,
+`52_move_for_var_in_body.ivy`), and all 26 already carry a HIR diagnostic.  It
+is a control, not evidence about units HIR accepts.
 
 ### C2 pin
 
@@ -176,20 +179,23 @@ check; the same source with `unsafe` removed emits `icmp uge i64 %tmp.1, 3` and
 
 ### Gate (this branch)
 
-`build.ps1` (default args) on the committed tree: BOOTSTRAP PASS, stage1 ==
-stage2, `SHA 326AC15986C89F977CC6B90465EC57EC28EFE123B2FE6C6DD0AB2E2D445CAA1C`,
-27,225,600 bytes; `-SelfLink` gives the same bytes.  Two builds in separate temp
-roots produced the same SHA.  The SHA is **not** a hash of the sources:
+`build.ps1` (default args) built at `f7ac468`: BOOTSTRAP PASS, stage1 == stage2 == `-SelfLink`,
+`SHA 408DE358491AA34F0C3822B5F7CC76F45A32FA8B676D6DF38846A1C1BCCC6475`
+(27,225,600 bytes).  The SHA is **not** a hash of the sources:
 `build.ps1` stamps the checkout's short git hash into the generated
 `selfhost/app/buildinfo.ivy` (`build.ps1:148-164`), so it changes with every commit, even a
-doc-only one — compare builds only at the same commit.
+doc-only one — compare builds only at the same commit.  The reproducibility
+evidence is therefore pinned: two builds at `39662a0` in separate temp roots
+gave the same `326AC159…` and that build's `-SelfLink` matched, while a build at
+`f7ac468` gives `408DE358…` at the same byte size.
 
 Golden: `check_golden.ps1` on these `.ivy` sources → `1114 fixtures`,
 `13155 checks, failures: 0`.  Every later commit on this branch touches only
 `.md`/`.ps1` (`git diff --name-only 9838acc..HEAD -- '*.ivy'` is empty).
 
-Audit baselines with the same driver: corpus 328 sites / `diagnostics=384`,
-mirror 29 / `diagnostics=384`, selfhost 5558, std 179 — `crashed=0` in all four.
+Audit baselines with the same driver: corpus 328 sites / `failed=384`,
+mirror 29 / `failed=384`, selfhost 5558 / 0, std 179 / 2 — `errors=0`,
+`crashed=0` in all four.
 
 ### The compiler's own sources
 
