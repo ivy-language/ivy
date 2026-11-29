@@ -15,7 +15,7 @@ golden gate covers the default path).
 
 | flag | what it does |
 | --- | --- |
-| `--audit-unsafe` | Treat every `unsafe` block as if it were `unverified`: the borrow checks and bookkeeping that `unsafe` skips today actually run, and every message they would print is recorded instead.  A rejected borrow returns false, so nothing is registered.  Also records each granted raw-op (`require_unsafe`) and each suppressed bounds check.  The move check (`C1`) also runs, which `unverified` keeps, so an audited file can fail where the plain compile passes. |
+| `--audit-unsafe` | Treat every `unsafe` block as if it were `unverified`: the four borrow/lifetime checks (`check_borrow`, `check_assign_borrow`, `check_return`, `check_ref_binding`) and the bookkeeping `register_borrower` that `unsafe` skips today actually run, and every message they would print is recorded instead.  A rejected borrow returns false, so nothing is registered.  Also records each granted raw-op (`require_unsafe`) and each suppressed bounds check.  The move check (`C1`) also runs, which `unverified` keeps, so an audited file can fail where the plain compile passes. |
 | `--audit-mir-after-hir-error` | Do not stop when the HIR build fails; run the MIR builder on the rejected unit and record every MIR move guard that fires.  The exit code is unchanged, but stderr gains the MIR diagnostics the HIR run never printed.  By construction this run only sees units HIR rejected; it cannot say anything about units HIR accepted. |
 
 Both print one line per site on **stderr**:
@@ -44,7 +44,10 @@ powershell -NoProfile -File selfhost/build.ps1 -Stage1File $env:TEMP\stage1.txt
 $driver = (Get-Content -Raw $env:TEMP\stage1.txt).Trim()
 powershell -NoProfile -File selfhost/audit_unsafe.ps1 -Driver $driver
 powershell -NoProfile -File selfhost/audit_unsafe.ps1 -Driver $driver -MirAfterHir
+$run = Split-Path (Split-Path $driver -Parent) -Parent
 $ivm = Split-Path $driver -Parent
+$std = Join-Path $run "std-ivm"   # built by `build.ps1 -Golden`
+powershell -NoProfile -File selfhost/audit_unsafe.ps1 -Driver $driver -IvmDir $std
 powershell -NoProfile -File selfhost/audit_unsafe.ps1 -Driver $driver -Corpus selfhost -Exclude corpus -IvmDir $ivm
 powershell -NoProfile -File selfhost/audit_unsafe.ps1 -Driver $driver -Corpus std -IvmDir $ivm
 ```
@@ -59,9 +62,12 @@ look like a clean run).
 
 `-IvmDir` adds the prebuilt std interfaces when a fixture imports `math`,
 `unique_ptr`, or `vector`.  Build that directory with the same stage 1 that will
-run the gate (`build.ps1 -Golden` builds a fresh one) and check that `math.obj`
-is a real object (~5 KB): a 306-byte empty stub still passes `lex`..`o` but makes
-`link` fail on `codegen/247_std_math.ivy` with unresolved `math::abs` symbols.
+run the audit (`build.ps1 -Golden` builds a fresh one) and check that the `.ivm`
+files are non-empty: a stale stub makes those fixtures fail, which shows up as
+a higher `diagnostics` count and fewer `A` sites.  The same directory feeds the
+golden `link` mode, where a stale object is worse: a 306-byte `math.obj` passes
+`lex`..`o` and makes `codegen/247_std_math.ivy` fail at `link` with unresolved
+`math::abs` symbols.
 
 ### Measured (stage 1, 1116 corpus fixtures)
 
@@ -77,8 +83,8 @@ is a real object (~5 KB): a 306-byte empty stub still passes `lex`..`o` but make
 `A` by operation: raw pointer variable declaration 120, C-style cast 71,
 pointer dereference 38, address-of `&` 38, `nullptr` 23, pointer arithmetic 10,
 `reinterpret_cast` 7, `const_cast` 4, pointer indexing 4, pointer
-increment/decrement 2.  That is 319 note occurrences on 317 sites: two sites
-carry a second note (they are the two `A,B1` rows below).
+increment/decrement 2.  Sums to 317 sites, one note each; two of them are the
+`A,B1` rows below, which is why the per-class counts add up to 330.
 
 `B1` — the sites where a borrow/lifetime diagnostic fires inside the block,
 i.e. what `unverified` will suppress.  They do not fail the program (the
@@ -116,7 +122,9 @@ table means "no registered borrow", not "no bookkeeping".
   `int32 x = 1; unsafe { move(x); int32 y = x; }` fails at `5:19` before MIR.
   So the MIR branch that records `C1` for a *textual* use inside the block is
   shadowed in practice.
-- HIR does **not** check a `for` increment.  Replace the last line of
+- HIR builds the `for` increment **before** the body (`hir_builder.ivy:5260`
+  vs `:5267`), so it sees `i` as still live and never revisits it after the
+  body's move.  Replace the last line of
   `hir/move/39_for_var_out_of_scope.ivy` with `int32 y = 0;`: the `--hir` run
   prints the complete tree and only then fails at `3:34: use of moved-out
   variable 'i'` — the MIR guard is the only catcher.
@@ -125,19 +133,21 @@ table means "no registered borrow", not "no bookkeeping".
   test), so this compiles today:
 
   ```ivy
-  int32 i = 0;
-  for (i = 0; i < 3; i = i + 1) { unsafe { move(i); } }
+  void f() {
+      int32 i = 0;
+      for (i = 0; i < 3; i = i + 1) { unsafe { move(i); } }
+  }
   ```
 
   and under `--audit-unsafe` it fails at `3:28`.  `unverified` keeps `C1`, so
   migration **tightens** this corner; `I3b` keeps both guards and records the
   change.
 
-The second flag only measures the overlap on rejected units: 29 hits on 25
-fixtures, 28 with the same `use of moved-out variable` message and one on a
-unit rejected for an undeclared identifier.  That is tautological (MIR only
-runs after HIR failed under that flag) and is kept as a control, not as
-evidence about units HIR accepts.
+The second flag only exercises MIR on units HIR rejected, so it cannot speak
+about accepted units: 29 hits on 25 fixtures, 28 with the same `use of
+moved-out variable` message and 1 a different MIR move error on a unit
+rejected for an undeclared identifier.  It is a control, not evidence about
+units HIR accepts.
 
 ### C2 pin
 
@@ -159,8 +169,10 @@ itself.  Two runs, summed (the runner takes one `-Corpus` at a time):
 ```
 
 The `-IvmDir` must be the directory that holds the compiler's own `.ivm`
-modules (the stage 1 output directory); without it every module that imports
-`io` fails and the table collapses to a few hundred sites.
+modules (the stage 1 output directory).  `io` also resolves through the
+`<cwd>/std/io.ivm` fallback (`imports.ivy:221-243`), so without the stage 1
+directory a module that imports `io` only still compiles; the rest fail and the
+table collapses to 472 sites / 25 diagnostics instead of 5558 / 0.
 
 | class | sites |
 | --- | --- |
@@ -182,7 +194,8 @@ blocks become `unverified` (the message is suppressed, so the program still
 compiles): 78 `returned reference has unknown lifetime`, 12 `second mutable
 reference` from `&<local>` out-parameters, 8 `assignment to a mutably borrowed
 variable`, and 4 `returning a reference to a local variable`.  The last four
-are `char*` returns (`module_io.ivy:438`, `:672`, `:692`, `hir_builder.ivy:8332`),
+are pointer returns (`char*` at `module_io.ivy:438`, `:672`, `:692`, `AType*`
+at `hir_builder.ivy:8332`),
 the same conservative shape as the `248` corpus row, so the practical count is
 **98**.  Converting `unsafe` to `unverified` in the compiler does not change
 its behaviour, but it does declare 98 places where the borrow checker is off on

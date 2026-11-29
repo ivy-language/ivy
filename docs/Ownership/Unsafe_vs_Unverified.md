@@ -118,7 +118,7 @@ Before 0.7, `unsafe` switched `B1` and `B2` off with an early return; that is th
 change in `PLAN.md` `I3b`. Code that relied on it must say `unverified { }` — and code that
 relied on the bookkeeping being skipped cannot be converted at all (§6).
 
-`B1`, `B2`, `C1` and `C2` are the labels `--audit-unsafe` prints per site (0.7.0). They are
+`A`, `B1`, `B2`, `C1` and `C2` are the labels `--audit-unsafe` prints per site (0.7.0). They are
 audit labels, not language terms — the table above names what you observe, and only mentions a
 label where the label is the useful handle. Inside `unverified`, drop and destructors are still
 emitted, code generation is unchanged, bounds checks are still emitted, and the use-after-move
@@ -126,14 +126,15 @@ check still fires.
 
 The table row for use-after-move names the first of the two checks, because that is the one you
 normally see: `selfhost/hir/hir_builder.ivy:5369`, which runs on the tree before any lowering
-(`app/main.ivy:627`, `app/pipeline.ivy:1107` used by `codegen/cgdrive.ivy:72`, and
-`mir/mirdrive.ivy:133`) and rejects the program there. The audit label `C1` names a second check
+(`app/main.ivy:627`, `app/pipeline.ivy:1147` — the `compile()` entry that
+`codegen/cgdrive.ivy:72` calls — and `mir/mirdrive.ivy:133`) and rejects the program there. The audit label `C1` names a second check
 that runs later; it is not redundant, and it is not only parity — see below.
 
 ### What the audit calls `C1`
 
 The second move check lives in the lowering stage (`selfhost/mir/mir_builder.ivy:2149`, `:2411`).
-The first check does not visit the increment of a `for` statement. So
+The first check builds the increment before the body (`hir_builder.ivy:5260` vs `:5267`), so a
+move in the body is invisible to it. So
 `selfhost/corpus/hir/move/39_for_var_out_of_scope.ivy` with the trailing
 `int32 y = i;` replaced by `int32 y = 0;` still builds a complete tree (the `--hir` run prints
 the whole thing) and then fails at `3:34: use of moved-out variable 'i'` — the second check is

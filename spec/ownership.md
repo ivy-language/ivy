@@ -304,7 +304,7 @@ và chỉ nhóm A là lý do từ khóa này tồn tại.
 | A | Quyền thao tác thô (con trỏ, `nullptr`, deref, `reinterpret_cast`) | `hir_builder.ivy:1185` `require_unsafe` (guard `:1186`), 15 call site | ✗ | ✓ | ✓ | ✗ |
 | B1 | 4 diagnostic borrow/lifetime | `check_borrow:1272` (guard `:1273`), `check_assign_borrow:1368` (`:1369`), `check_return:1631` (`:1643`), `check_ref_binding:1754` (`:1755`) | ✓ | tắt (early return) | **chạy** | **suppress thông điệp** |
 | B2 | State borrow (`bsc_`, `ar_`) | `check_borrow:1300-1357`, `register_borrower:1429` (guard `:1431`), `release_borrows_in_scope:1467` | ✓ | tắt | **chạy** | **chạy** |
-| C1 | Guard move-state ở MIR | `mir_builder.ivy:2149`, `:2411`, `mark_moved_out` `:2436`; HIR `hir_builder.ivy:5369` | ✓ | tắt | tắt (`I3b` ghi nhận) | **chạy** |
+| C1 | Guard move-state ở MIR | `mir_builder.ivy:2149`, `:2411`, `mark_moved_out` `:2436` (HIR có check riêng ở `hir_builder.ivy:5369`) | ✓ | tắt | tắt (`I3b` ghi nhận) | **chạy** |
 | C2 | Bỏ bounds check runtime của array tĩnh | `emitter.ivy:974`, gọi từ `:2515` (nhánh `array_size > 0` ở `:2513`) | ✓ | tắt | tắt (nợ có tên, `I10`) | không tắt |
 
 `check_store` (`mir_builder.ivy:1805`) không tính vào B1: nó bị bypass **trong** `unsafe` có chủ
@@ -349,17 +349,19 @@ và một assignment sau block không còn bị bắt.
 
 ### 7.4. C1: guard MIR là bảo vệ thật, `unverified` giữ nó
 
-Ba entry point đều dừng trước MIR khi HIR có diagnostic:
+Ba entry point đều dừng trước MIR khi HIR có diagnostic (trừ `main` khi bật
+`--audit-mir-after-hir-error`, xem dưới):
 
 | Cổng | Entry point | Bằng chứng |
 |---|---|---|
 | `app/main.ivy:627` | CLI hợp nhất (`ivy.exe`) | `if (cg.hir_stage() != 0) { ... return 1; }` trước `mir_stage()` ở `:642` |
-| `app/pipeline.ivy:1107` | `cgdrive` (driver cho IR) | `codegen/cgdrive.ivy:72` gọi `cg.compile(...)` |
+| `app/pipeline.ivy:1147` | `cgdrive` (driver cho IR) | `compile()` trả `1` tại `:1147` khi `hir_stage()` lỗi; `codegen/cgdrive.ivy:72` gọi nó |
 | `mir/mirdrive.ivy:133` | driver MIR dump | `if (hd == 0) { ... MirBuilder ... }` |
 
 HIR kiểm tra move **vô điều kiện**, kể cả trong `unsafe`:
-`int32 x = 1; unsafe { move(x); int32 y = x; }` bị HIR từ chối ở `5:19`. Nhưng HIR **không**
-kiểm tra phần increment của `for`: `hir/move/39_for_var_out_of_scope.ivy` sau khi thay dòng
+`int32 x = 1; unsafe { move(x); int32 y = x; }` bị HIR từ chối ở `5:19`. Nhưng HIR dựng phần
+increment của `for` **trước** thân (`hir_builder.ivy:5260` vs `:5267`), nên nó thấy `i` còn
+sống và không xét lại sau khi thân move: `hir/move/39_for_var_out_of_scope.ivy` sau khi thay dòng
 cuối bằng `int32 y = 0;` vẫn in đủ cây HIR (`--hir` chạy tới `dump_hir`), rồi mới chết ở
 `3:34: use of moved-out variable 'i'` — guard MIR (`:2149`, `:2411`) là nơi duy nhất bắt được.
 
@@ -367,8 +369,10 @@ Trong `unsafe`, MIR vừa không track vừa không báo: guard chỉ chạy khi
 `mark_moved_out` (`:2436`) nằm trong cùng nhánh, nên
 
 ```ivy
-int32 i = 0;
-for (i = 0; i < 3; i = i + 1) { unsafe { move(i); } }
+void f() {
+    int32 i = 0;
+    for (i = 0; i < 3; i = i + 1) { unsafe { move(i); } }
+}
 ```
 
 biên dịch được hôm nay; dưới `--audit-unsafe` nó bị từ chối ở `3:28`. Vậy `unverified` (giữ C1)
@@ -377,8 +381,9 @@ sau migrate. `I3b` giữ nguyên hai guard, không coi chúng là parity, và ph
 trong ghi chú migrate.
 
 Phép đo 29 lần của `--audit-mir-after-hir-error` (chạy MIR trên unit HIR **đã từ chối**) không
-kết luận được gì về unit HIR chấp nhận — nó chỉ chứng minh MIR lặp lại lỗi HIR, đúng theo cấu
-trúc. Số C1 quan sát được **trong** `unsafe` trên corpus là 0; đó là "chưa có site", không phải
+kết luận được gì về unit HIR chấp nhận: theo cấu trúc nó chỉ thấy unit bị từ chối, trong đó 28
+lần lặp thông điệp move-out của HIR và 1 lần là lỗi move khác trên unit bị từ chối vì identifier
+chưa khai báo. Số C1 quan sát được **trong** `unsafe` trên corpus là 0; đó là "chưa có site", không phải
 "guard chết".
 
 ### 7.5. C2: nợ kỹ thuật có tên

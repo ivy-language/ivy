@@ -32,8 +32,8 @@ param(
     # I2 second measurement: run the MIR builder on units the HIR builder
     # already rejected, and report every move guard that fires.
     [switch]$MirAfterHir,
-    # Accept a run that produced no audit line (only for an intentionally empty
-    # corpus).
+    # Accept a run that saw no input, no audit line, or only failures (only for
+    # an intentionally empty corpus).
     [switch]$AllowEmpty
 )
 
@@ -123,11 +123,11 @@ $mode = "audit-unsafe"
 if ($MirAfterHir) { $mode = "mir-after-hir-error" }
 Write-Output ("mode={0} sites={1} files={2} diagnostics={3} {4}" -f $mode, $sites.Count, $files.Count, $failed, $summary)
 
-if ($files.Count -eq 0) {
-    Write-Output "FAILED: no input file matched"
-    exit 1
-}
 if (-not $AllowEmpty) {
+    if ($files.Count -eq 0) {
+        Write-Output "FAILED: no input file matched"
+        exit 1
+    }
     if ($sites.Count -eq 0) {
         Write-Output "FAILED: no audit line (driver without the flag?)"
         exit 1
