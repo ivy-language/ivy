@@ -69,7 +69,8 @@ unit); `errors` exit 2/3, which are the driver's own usage/IO errors (`bad -I`
 or `-o` path, fall-through paths in `app/main.ivy`); `crashed` anything else,
 i.e. a real crash.  The corpus is a diagnostic corpus, so `diagnostics` is
 expected to stay well above zero — the baseline below is `failed=384
-diagnostics=384 errors=0 crashed=0`.  The
+diagnostics=384 errors=0 crashed=0`.
+
 The runner exits non-zero when it saw no input, no audit line, or only
 failures (a driver that does not know the flag, or an empty corpus, must not
 look like a clean run); `-AllowEmpty` turns those three checks off.  A crash or
@@ -179,15 +180,17 @@ check; the same source with `unsafe` removed emits `icmp uge i64 %tmp.1, 3` and
 
 ### Gate (this branch)
 
-`build.ps1` (default args) built at `f7ac468`: BOOTSTRAP PASS, stage1 == stage2 == `-SelfLink`,
-`SHA 408DE358491AA34F0C3822B5F7CC76F45A32FA8B676D6DF38846A1C1BCCC6475`
-(27,225,600 bytes).  The SHA is **not** a hash of the sources:
+`build.ps1` (default args) at `a4b8925`: BOOTSTRAP PASS, stage1 == stage2,
+`SHA DE54CF9860F2F9B4B3CEE168214C06760978F7AAB038D63FA5C819B36994E054`
+(27,225,600 bytes); `-SelfLink` matched at `f7ac468` and at `39662a0`.  The SHA
+is **not** a hash of the sources:
 `build.ps1` stamps the checkout's short git hash into the generated
 `selfhost/app/buildinfo.ivy` (`build.ps1:148-164`), so it changes with every commit, even a
 doc-only one — compare builds only at the same commit.  The reproducibility
-evidence is therefore pinned: two builds at `39662a0` in separate temp roots
-gave the same `326AC159…` and that build's `-SelfLink` matched, while a build at
-`f7ac468` gives `408DE358…` at the same byte size.
+evidence is therefore pinned per commit: two builds at `39662a0` in separate
+temp roots gave the same `326AC159…` (and that build's `-SelfLink` matched),
+while `f7ac468` gives `408DE358…` and `a4b8925` gives `DE54CF98…` at the same
+byte size.
 
 Golden: `check_golden.ps1` on these `.ivy` sources → `1114 fixtures`,
 `13155 checks, failures: 0`.  Every later commit on this branch touches only

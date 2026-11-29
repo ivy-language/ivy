@@ -20,7 +20,9 @@
 # a real diagnostic is not a failure of the audit, but a run that saw nothing (a
 # driver without the flag, an empty corpus, every input failing) is.  Exit 1 is
 # a diagnostic; 2/3 are the driver's own usage/IO errors (`app/main.ivy:481,
-# :557, :599, :733, :744`); anything else is a crash.  `-AllowEmpty` skips the
+# :557, :599, :733, :744`); anything else is a crash.  That list is the whole
+# `return 2;`/`return 3;` set today — adding another one there means updating
+# this classification, or a usage error will be reported as a crash.  `-AllowEmpty` skips the
 # three "saw nothing" checks, never the crash/driver-error ones.
 
 param(
@@ -36,7 +38,8 @@ param(
     # already rejected, and report every move guard that fires.
     [switch]$MirAfterHir,
     # Accept a run that saw no input, no audit line, or only failures (only for
-    # an intentionally empty corpus).
+    # an intentionally empty corpus).  A crash or a driver error (exit 2/3) is
+    # never accepted.
     [switch]$AllowEmpty
 )
 
@@ -145,12 +148,12 @@ if (-not $AllowEmpty) {
         Write-Output "FAILED: no input file matched"
         exit 1
     }
-    if ($sites.Count -eq 0) {
-        Write-Output "FAILED: no audit line (driver without the flag?)"
-        exit 1
-    }
     if ($failed -eq $files.Count) {
         Write-Output "FAILED: every input failed to compile"
+        exit 1
+    }
+    if ($sites.Count -eq 0) {
+        Write-Output "FAILED: no audit line (driver without the flag?)"
         exit 1
     }
 }
