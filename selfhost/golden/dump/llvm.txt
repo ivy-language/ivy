@@ -27635,3 +27635,63 @@ define i32 @main() {
   ret i32 %r
 }
 
+@@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 1477 0
+; LLVM IR emitted by vyn
+%struct.Pair = type { ptr, ptr }
+
+define i32 @vyn_main() {
+%p.0 = alloca %struct.Pair
+%p0.1 = alloca ptr
+%d.2 = alloca i64
+%q.3 = alloca ptr
+%e.4 = alloca i64
+br label %bb0
+bb0:
+store %struct.Pair zeroinitializer, ptr %p.0
+store ptr %p.0, ptr %p0.1
+%tmp.0 = load ptr, ptr %p0.1
+%tmp.1 = inttoptr i32 1 to ptr
+%tmp.3 = load ptr, ptr %p0.1
+%tmp.2 = getelementptr %struct.Pair, ptr %tmp.3, i32 1
+%tmp.4 = load ptr, ptr %p0.1
+%tmp.5 = ptrtoint ptr %tmp.2 to i64
+%tmp.6 = ptrtoint ptr %tmp.4 to i64
+%tmp.7 = sub i64 %tmp.5, %tmp.6
+%tmp.8 = sdiv i64 %tmp.7, 16
+store i64 %tmp.8, ptr %d.2
+%tmp.9 = load i64, ptr %d.2
+%tmp.10 = sext i32 1 to i64
+%tmp.11 = icmp ne i64 %tmp.9, %tmp.10
+br i1 %tmp.11, label %bb2, label %bb1
+bb1:
+%tmp.12 = call ptr @__vyn_alloc(i64 16)
+store ptr %tmp.12, ptr %q.3
+%tmp.13 = load ptr, ptr %q.3
+%tmp.14 = inttoptr i32 1 to ptr
+%tmp.16 = load ptr, ptr %q.3
+%tmp.15 = getelementptr %struct.Pair, ptr %tmp.16, i32 1
+%tmp.17 = load ptr, ptr %q.3
+%tmp.18 = ptrtoint ptr %tmp.15 to i64
+%tmp.19 = ptrtoint ptr %tmp.17 to i64
+%tmp.20 = sub i64 %tmp.18, %tmp.19
+%tmp.21 = sdiv i64 %tmp.20, 16
+store i64 %tmp.21, ptr %e.4
+%tmp.22 = load i64, ptr %e.4
+%tmp.23 = sext i32 1 to i64
+%tmp.24 = icmp ne i64 %tmp.22, %tmp.23
+br i1 %tmp.24, label %bb4, label %bb3
+bb2:
+ret i32 9
+bb3:
+ret i32 0
+bb4:
+ret i32 10
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+declare ptr @__vyn_alloc(i64)

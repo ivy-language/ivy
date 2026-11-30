@@ -21521,3 +21521,44 @@ function main
     return
       int 0
 
+@@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 793 0
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl Pair p
+        decl Pair* p0 =
+          prefix '&' : Pair*
+            ident p
+        decl int64_t d =
+          binary '-' : int64_t
+            binary '+' : Pair*
+              ident p0
+              int 1
+            ident p0
+        if
+          binary '!=' : bool
+            ident d
+            int 1
+          block
+            return
+              int 9
+        decl Pair* q =
+          new : Pair*
+        decl int64_t e =
+          binary '-' : int64_t
+            binary '+' : Pair*
+              ident q
+              int 1
+            ident q
+        if
+          binary '!=' : bool
+            ident e
+            int 1
+          block
+            return
+              int 10
+    return
+      int 0
+

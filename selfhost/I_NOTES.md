@@ -57,11 +57,12 @@ culture and therefore put `04_legacy_lt_def_multi.vyn` before
 now append-only (`update_golden.ps1:651`) and an update adds one line instead
 of reordering the file.
 
-Thirteen fixtures were re-baselined with `-Reason I1` — the twelve new ones
+Fourteen fixtures were re-baselined with `-Reason I1` — the thirteen new ones
 plus `e_11_binary_ptr_sub.vyn` — in several invocations of
 `update_golden.ps1 -Driver <stage1> -Reason I1 -Fixture <pattern> -Runtime <run>\rt.obj -VymDir <run>\std-vym`.
-Records and gate checks are counted differently, which is where `+113` and
-`+124` come from:
+Note that `-Fixture` matches the whole file name with `-like`, so a value
+without `.vyn` matches nothing.  Records and gate checks are counted
+differently, which is where `+113` and `+124` come from for the first pass:
 
 - **records: +113** for the first eleven fixtures = 91 `@@` headers (8 each for
   the ten that never link — lex, tokens, ast, hir, mir, llvm, c, o — and 11 for
@@ -70,9 +71,13 @@ Records and gate checks are counted differently, which is where `+113` and
 - **checks: +124** = those 91 records + 33 hash checks: `check_golden.ps1`
   adds `object` + `module interface` (`-c`, lines 448-449) and
   `preprocessed file` (`-o`, line 469) per fixture, i.e. 3 × 11;
-- `golden/manifest.txt`: `fixtures=1125`, `link_fixtures=290` — the old `291`
-  was the stale number: `link_fixtures` counts `corpus/codegen/*`, and 292
-  files minus the two `243/244_import_*` fixtures that never link is 290.
+- each later fixture adds 13 records (the ten non-linking sections plus the
+  three `link/` records) and 14 checks (13 + one `object` hash — a `codegen/`
+  fixture is linked, so `-o` writes no `.i`);
+- `link_fixtures` counts `corpus/codegen/*` fixtures that link, i.e. every one
+  of them: the `243/244_import_*` pair is not in `corpus.txt` at all, so the
+  count is 290 at `0b0498d` (292 files − 2), 291 at `2b688e1` (with `251`) and
+  292 now (with `252`).  The `291` this note carried before I1 was stale.
 
 The `expected:I1` provenance is **self-referential**: the C++ oracle was retired
 at H9.9, so these records say "stage1 of this commit", not "clang agrees".
@@ -82,39 +87,46 @@ at H9.9, so these records say "stage1 of this commit", not "clang agrees".
 `powershell -NoProfile -File selfhost/build.ps1 -TempRoot <scratch> -SelfLink -Golden -Stage1File <file>`
 
 ```
-stage1/stage2/self-link: identical (SHA 8F8094B9...)
-checks: 13293, failures: 0
-GOLDEN CHECK PASS (1126 fixtures)
+stage1/stage2/self-link: identical (SHA 96B25E33...)
+checks: 13307, failures: 0
+GOLDEN CHECK PASS (1127 fixtures)
 BOOTSTRAP PASS
 ```
 
-The pre-I1 baseline is `13155` checks over `1114` fixtures, so the eleven
-fixtures of the first pass account for all of `13279`; `13279 → 13293` is the
-one fixture this review round added (`251_ptr_sub_ptrptr`, +13 records, +14
-checks).  Two TempRoots of the same tree produced the same `8F8094B9...` SHA,
-so the number is reproducible rather than a leftover from another tree.
+The pre-I1 baseline is `13155` checks over `1114` fixtures: the eleven
+fixtures of the first pass take it to `13279`, `251` to `13293`, and `252` to
+`13307`.  The `96B25E33...` SHA was produced by the `-Golden` build itself and
+re-checked by a separate `check_golden.ps1` run over the re-blessed records;
+the earlier `8F8094B9...` was the same tree before the `sizeof_type` change.
 
 ### Review round (PR #2)
 
-Three defects were found by re-measuring the feature, all fixed here:
+Three defects were found by re-measuring the feature; the first one was wider
+than the review measured, so it is fixed at its root:
 
-- **`T** - T**` divided by 4.**  `emitter.vyn:2920` asked `sizeof_type()` for
-  the pointee; that helper never looks at `ptr_depth` (`emitter.vyn:1313`), so
-  a pointer *element* came back as its scalar base.  `int32**` therefore gave
-  `sdiv ..., 4` while `p + n` advanced by 8 (opaque `getelementptr ptr`), so
-  `q - base` was 2 instead of 1 and the program returned 2.  The divisor now
-  asks for 8 when the element is itself a pointer; no existing record moved
-  (`250_ptr_sub.vyn` and `e_11_binary_ptr_sub.vyn` were re-run and kept).
-  Fixture `codegen/251_ptr_sub_ptrptr.vyn`: `int32**` and `void**` must give 1
-  and 2, the `link` record exits 0, and the IR records `sdiv i64 ..., 8`.
+- **elements were sized as their scalar base.**  `sizeof_type()`
+  (`emitter.vyn:1313`) keys its scalar table on `base` and ignored
+  `ptr_depth`, and its struct branch summed fields through the same helper.
+  Two symptoms: `int32** - int32**` divided by 4 (IR `sdiv ..., 4`) while
+  `p + n` advanced by 8, so `q - base` returned 2; and
+  `struct Pair { int32* a; int32* b; }` has a 16-byte stride but divided by 8,
+  while `new Pair()` reserved 8 bytes for a 16-byte object (a heap overflow,
+  `emitter.vyn:4234`).  The helper now returns 8 for any pointer, which fixes
+  the divisor, the struct stride and the allocation at once; the ptr-diff
+  branch simply asks for `sizeof_type(element)`.  No existing record moved
+  (`250_ptr_sub.vyn` and `e_11_binary_ptr_sub.vyn` were re-run and kept), so
+  the `new` under-allocation was latent — no fixture allocated a struct with
+  pointer fields.  Fixtures `codegen/251_ptr_sub_ptrptr.vyn` (`int32**` → 1,
+  `void**` → 2) and `codegen/252_ptr_sub_struct.vyn` (Pair stride 16 and
+  `__vyn_alloc(i64 16)` in the IR record); both `link` records exit 0.
 - **`--ast` dropped the statement.**  `ast.vyn`'s `dump_stmt` had no branch for
-  statement kind 17, so it padded and printed nothing: three `static_assert`s
-  vanished from `--ast` and the neighbouring `return` was pulled onto a
-  space-padded line.  `ast.vyn:812` now prints `static_assert[ "msg"]` plus the
-  condition; `s.sval` is the raw token text (quotes included), so it is printed
-  as-is.  Two records were re-blessed (`63_static_assert_ok`,
-  `e_11_static_assert_false`); `e_12_static_assert_nonconst` has no message and
-  did not change.
+  statement kind 17, so it padded and printed nothing and the neighbouring
+  `return` was pulled onto a space-padded line.  `ast.vyn:812` now prints
+  `static_assert[ "msg"]` plus the condition; `s.sval` is the raw token text
+  (quotes included), so it is printed as-is.  All three records changed
+  (`63_static_assert_ok` 351 B, `e_11_static_assert_false` 299 B,
+  `e_12_static_assert_nonconst` 228 → 286 B — that one has no message, but the
+  statement itself was missing from its record, which is the bug).
 - **docs said kind 14.**  `spec/vyn07.md` §2 and the `parse_static_assert`
   comment named the HIR statement `static_assert` lowers to as kind 14, but
   `hir_builder.vyn:5346` emits `new_stmt(13, ...)` (14 is `switch`).  Both now

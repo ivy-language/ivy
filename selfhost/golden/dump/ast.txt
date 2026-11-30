@@ -17119,3 +17119,32 @@ function
             return
               int 2    return
       int 0
+@@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 735 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl Pair p
+        decl Pair* p0 =
+          prefix &
+            ident p        decl int64_t d =
+          binary -
+            binary +
+              ident p0              int 1            ident p0        if
+          binary !=
+            ident d            int 1          then
+          block
+            return
+              int 9        decl Pair* q =
+          new Pair
+        decl int64_t e =
+          binary -
+            binary +
+              ident q              int 1            ident q        if
+          binary !=
+            ident e            int 1          then
+          block
+            return
+              int 10    return
+      int 0

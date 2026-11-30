@@ -2574,3 +2574,5 @@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn:3:5: error: static
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 31 0
 vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 31 0
+vyn: '<OUT>\out.obj' generated

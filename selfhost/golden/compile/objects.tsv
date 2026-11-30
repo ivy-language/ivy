@@ -1124,3 +1124,4 @@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn	935362E370092D0114B41EDBBD
 selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn	-	0	-	0
 selfhost/corpus/codegen/250_ptr_sub.vyn	2454F0576728FF6E48D219DFA0407E280234B423243F1474A1E90C37CF5A4F75	763	-	0
 selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn	EB9E7FF796D974C9C3168050D8ED240C4F25DD8FF50C0F333031CB787E5B22D9	747	-	0
+selfhost/corpus/codegen/252_ptr_sub_struct.vyn	6D72D9C25ECA5F047E5CD3AAF15F62368CC02A07AA092C4FAD82F4851D7F99B7	771	-	0

@@ -1,0 +1,26 @@
+// I1 review: `p - q` must divide by the element stride for struct pointees too.
+// `Pair` holds two pointers, so its stride is 16, not `sizeof(int32) * 2` = 8.
+// The `new Pair()` line pins the allocation size in the `--llvm` record: the
+// same `sizeof_type` under-allocated here before the fix.
+struct Pair {
+    int32* a;
+    int32* b;
+};
+
+int32 main() {
+    unsafe {
+        Pair p;
+        Pair* p0 = &p;
+        int64 d = (p0 + 1) - p0;
+        if (d != 1) {
+            return 9;
+        }
+
+        Pair* q = new Pair();
+        int64 e = (q + 1) - q;
+        if (e != 1) {
+            return 10;
+        }
+    }
+    return 0;
+}

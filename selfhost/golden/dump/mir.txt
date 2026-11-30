@@ -20827,3 +20827,44 @@ function main
     ret [unsafe]
       int 2
 
+@@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 890 0
+function main
+  return int32_t()
+  block 0
+    alloca Pair p [unsafe]
+    alloca Pair* p0 [unsafe]
+      prefix '&' : Pair* [lt: local]
+        ident p
+    alloca int64_t d [unsafe]
+      binary '-' : int64_t [lt: local]
+        binary '+' : Pair* [lt: local]
+          ident p0 [lt: local]
+          int 1
+        ident p0 [lt: local]
+    condbranch [unsafe]
+      binary '!=' : bool
+        ident d [lt: local]
+        int 1
+  block 1
+    alloca Pair* q [unsafe]
+      new : Pair* [lt: unknown]
+    alloca int64_t e [unsafe]
+      binary '-' : int64_t [lt: unknown]
+        binary '+' : Pair* [lt: unknown]
+          ident q [lt: unknown]
+          int 1
+        ident q [lt: unknown]
+    condbranch [unsafe]
+      binary '!=' : bool
+        ident e [lt: unknown]
+        int 1
+  block 2
+    ret [unsafe]
+      int 9
+  block 3
+    ret
+      int 0
+  block 4
+    ret [unsafe]
+      int 10
+

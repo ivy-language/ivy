@@ -589,3 +589,5 @@ selfhost/corpus/codegen/h10_P7_cstyle_chain_exclusive.vyn:4:5: error: expected f
 vyn: '<OUT>\app.exe' generated
 @@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 31 0
 vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 31 0
+vyn: '<OUT>\app.exe' generated
