@@ -2576,3 +2576,5 @@ vyn: '<OUT>\out.obj' generated
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 31 0
 vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/253_struct_layout.vyn 31 0
+vyn: '<OUT>\out.obj' generated

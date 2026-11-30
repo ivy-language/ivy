@@ -87,17 +87,23 @@ at H9.9, so these records say "stage1 of this commit", not "clang agrees".
 `powershell -NoProfile -File selfhost/build.ps1 -TempRoot <scratch> -SelfLink -Golden -Stage1File <file>`
 
 ```
-stage1/stage2/self-link: identical (SHA 96B25E33...)
-checks: 13307, failures: 0
-GOLDEN CHECK PASS (1127 fixtures)
+stage1/stage2/self-link: identical (SHA 4961EA29...)
+checks: 13321, failures: 0
+GOLDEN CHECK PASS (1128 fixtures)
 BOOTSTRAP PASS
 ```
 
 The pre-I1 baseline is `13155` checks over `1114` fixtures: the eleven
-fixtures of the first pass take it to `13279`, `251` to `13293`, and `252` to
-`13307`.  The `96B25E33...` SHA was produced by the `-Golden` build itself and
-re-checked by a separate `check_golden.ps1` run over the re-blessed records;
-the earlier `8F8094B9...` was the same tree before the `sizeof_type` change.
+fixtures of the first pass take it to `13279`, `251` to `13293`, `252` to
+`13307` and `253` to `13321`.  Every count in this note was measured by the
+`-Golden` build itself and re-checked by a separate `check_golden.ps1` run.
+
+**The SHA is machine-specific.**  It is the hash of a stage-1 executable whose
+`--version` string carries the commit and whose bytes depend on the toolchain
+that linked it: the same commit produced `8F8094B9...` and `96B25E33...` here
+and `6ACA8AC6...` on a reviewer's machine.  Within one machine the number is
+reproducible across TempRoots, which is what the gate uses it for; do not put
+an absolute SHA in a merge checklist.
 
 ### Review round (PR #2)
 
@@ -106,19 +112,12 @@ than the review measured, so it is fixed at its root:
 
 - **elements were sized as their scalar base.**  `sizeof_type()`
   (`emitter.vyn:1313`) keys its scalar table on `base` and ignored
-  `ptr_depth`, and its struct branch summed fields through the same helper.
-  Two symptoms: `int32** - int32**` divided by 4 (IR `sdiv ..., 4`) while
-  `p + n` advanced by 8, so `q - base` returned 2; and
-  `struct Pair { int32* a; int32* b; }` has a 16-byte stride but divided by 8,
-  while `new Pair()` reserved 8 bytes for a 16-byte object (a heap overflow,
-  `emitter.vyn:4234`).  The helper now returns 8 for any pointer, which fixes
-  the divisor, the struct stride and the allocation at once; the ptr-diff
-  branch simply asks for `sizeof_type(element)`.  No existing record moved
-  (`250_ptr_sub.vyn` and `e_11_binary_ptr_sub.vyn` were re-run and kept), so
-  the `new` under-allocation was latent — no fixture allocated a struct with
-  pointer fields.  Fixtures `codegen/251_ptr_sub_ptrptr.vyn` (`int32**` → 1,
-  `void**` → 2) and `codegen/252_ptr_sub_struct.vyn` (Pair stride 16 and
-  `__vyn_alloc(i64 16)` in the IR record); both `link` records exit 0.
+  `ptr_depth`, so `int32** - int32**` divided by 4 (IR `sdiv ..., 4`) while
+  `p + n` advanced by 8 and `q - base` returned 2.  A pointer is now 8 bytes
+  there, and the ptr-diff branch (`emitter.vyn:3038`) just asks for
+  `sizeof_type(element)`.  Fixture `codegen/251_ptr_sub_ptrptr.vyn`
+  (`int32**` → 1, `void**` → 2, `link` record exits 0).  This fix was still
+  incomplete for structs — see round 3 below.
 - **`--ast` dropped the statement.**  `ast.vyn`'s `dump_stmt` had no branch for
   statement kind 17, so it padded and printed nothing and the neighbouring
   `return` was pulled onto a space-padded line.  `ast.vyn:812` now prints
@@ -138,6 +137,35 @@ fall through to the generic parser message (`virtual void f() final`,
 label).  They are compile errors either way; only the message differs, and the
 `i1_*` fixtures pin the forms that do have a hook.
 
+### Review round 3: the size of a struct is its layout
+
+`sizeof_type` still was not the layout the emitter prints: it summed the field
+sizes and rounded the total up to 8, while `layout_struct`
+(`hir_builder.vyn:1550`) and LLVM align every field.  Measured with stage 1 of
+`46979ec` by a reviewer and re-measured here:
+
+| program | `sizeof` / LLVM | IR before | IR after |
+|---|---|---|---|
+| `struct P { int32 x; int32 y; int32 z; }`, `(&p+1)-&p` | 12 | `sdiv ..., 16` → 0 | `sdiv ..., 12` → 1 |
+| `struct N { int8 a; int16 b; }`, `(&n+1)-&n` | 4 | `sdiv ..., 8` → 0 | `sdiv ..., 4` → 1 |
+| `struct Q { int8 a; int32 b; int8 c; }`, `new Q()` | 12 | `__vyn_alloc(i64 8)` | `__vyn_alloc(i64 12)` |
+
+`struct Pair { int32* a; int32* b; }` of `252` is 16 bytes both ways, so that
+fixture could not catch this: the pointer fix and the padding bug cancelled.
+
+`sizeof_type` now delegates to `struct_size` (`emitter.vyn:1447`), a mirror of
+`layout_struct`: the vptr when polymorphic, each base subobject, then the own
+fields (the inherited ones are flattened to the front of `MStruct.fields`, so
+`base_field_count` finds the boundary), every component aligned to
+`sizeof_align` and the total rounded up to the struct alignment.  `new T`
+(`emitter.vyn:4352`) and `p - q` (`:3038`) share it, so the allocation, the
+`getelementptr` stride and the divisor cannot disagree again.
+
+Three existing records moved, all to the smaller correct size:
+`137_new_struct` 8 → 4 (the struct is a single `int32`),
+`151_new_struct_pad` 16 → 12, `153_new_nested_struct` 16 → 12.  Fixture
+`codegen/253_struct_layout.vyn` pins the three shapes above; its `static_assert`s
+also show that `sizeof()` (folded in HIR) and the emitter now agree.
 ### Rename regression fixed here
 
 `app/cli.vyn:250` said `legacy .vyn still accepted` — the rename rewrote both

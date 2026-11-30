@@ -1,0 +1,33 @@
+// I1 review round 3: the size of a struct is its LLVM layout, not the sum of
+// its field sizes rounded up to 8.  `sizeof_type` used the sum, so P (12 B) was
+// treated as 16 and `(p + 1) - p`, which advances 12, divided by 16 and came
+// out 0; `new Q()` reserved 8 bytes for a 12-byte object, so `q->c` wrote past
+// the end.  Both sizes now come from the same aligned layout the emitter
+// prints, so `p + n`, `p - q` and `new T` agree.
+struct P { int32 x; int32 y; int32 z; };
+struct N { int8 a; int16 b; };
+struct Q { int8 a; int32 b; int8 c; };
+
+int32 main() {
+    static_assert(sizeof(P) == 12);
+    static_assert(sizeof(N) == 4);
+    static_assert(sizeof(Q) == 12);
+    unsafe {
+        P p;
+        if ((&p + 1) - &p != 1) {
+            return 1;
+        }
+        N n;
+        if ((&n + 1) - &n != 1) {
+            return 2;
+        }
+        Q* q = new Q();
+        q->a = 1;
+        q->b = 2;
+        q->c = 3;
+        if (q->c != 3) {
+            return 3;
+        }
+    }
+    return 0;
+}

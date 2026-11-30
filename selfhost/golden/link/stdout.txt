@@ -491,3 +491,4 @@ guard 9
 @@ selfhost/corpus/codegen/250_ptr_sub.vyn 0 0
 @@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 0 0
 @@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 0 0
+@@ selfhost/corpus/codegen/253_struct_layout.vyn 0 0

@@ -21562,3 +21562,68 @@ function main
     return
       int 0
 
+@@ selfhost/corpus/codegen/253_struct_layout.vyn 1289 0
+function main
+  return int32_t()
+  block
+    null
+    null
+    null
+    unsafe
+      block
+        decl P p
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : P*
+                prefix '&' : P*
+                  ident p
+                int 1
+              prefix '&' : P*
+                ident p
+            int 1
+          block
+            return
+              int 1
+        decl N n
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : N*
+                prefix '&' : N*
+                  ident n
+                int 1
+              prefix '&' : N*
+                ident n
+            int 1
+          block
+            return
+              int 2
+        decl Q* q =
+          new : Q*
+        expr
+          assign '=' : int8_t
+            member -> a
+              ident q
+            int 1
+        expr
+          assign '=' : int32_t
+            member -> b
+              ident q
+            int 2
+        expr
+          assign '=' : int8_t
+            member -> c
+              ident q
+            int 3
+        if
+          binary '!=' : bool
+            member -> c
+              ident q
+            int 3
+          block
+            return
+              int 3
+    return
+      int 0
+

@@ -17148,3 +17148,57 @@ function
             return
               int 10    return
       int 0
+@@ selfhost/corpus/codegen/253_struct_layout.vyn 1355 0
+function 
+  return int32_t main()
+  block
+    static_assert
+      binary ==
+        sizeof(P)
+        int 12    static_assert
+      binary ==
+        sizeof(N)
+        int 4    static_assert
+      binary ==
+        sizeof(Q)
+        int 12    unsafe
+      block
+        decl P p
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident p                int 1              prefix &
+                ident p            int 1          then
+          block
+            return
+              int 1        decl N n
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident n                int 1              prefix &
+                ident n            int 1          then
+          block
+            return
+              int 2        decl Q* q =
+          new Q
+        expr
+          assign =
+            member -> a
+              ident q            int 1        expr
+          assign =
+            member -> b
+              ident q            int 2        expr
+          assign =
+            member -> c
+              ident q            int 3        if
+          binary !=
+            member -> c
+              ident q            int 3          then
+          block
+            return
+              int 3    return
+      int 0

@@ -178,8 +178,8 @@ I3 **phải** trước I3b: tước B1/B2 khỏi `unsafe` chỉ an toàn khi đ�
 
 | Cấu trúc | Site | Quyết định | Ghi chú |
 |---|---|---|---|
-| `static_assert` | `parser.vyn:3617`, `hir_builder.vyn:5317` | **implement** | kiểm tra biểu thức hằng ở HIR; không đụng MIR/codegen |
-| trừ con trỏ | `hir_builder.vyn:6970`, `emitter.vyn:3005` | **implement** | năng lực **A**: chỉ trong `unsafe`, kết quả theo phần tử |
+| `static_assert` | `parser.vyn:3617`, `hir_builder.vyn:5346` | **implement** | kiểm tra biểu thức hằng ở HIR; không đụng MIR/codegen |
+| trừ con trỏ | `hir_builder.vyn:6970`, `emitter.vyn:3038` | **implement** | năng lực **A**: chỉ trong `unsafe`, kết quả theo phần tử |
 | `union` | `parser.vyn:3439`, `:3382` | **drop** | struct có tag + `switch`; mở lại sau 1.0 nếu cần ABI |
 | `constinit` | `parser.vyn:3445`, `:3390` | **drop** | `const` + khởi tạo bằng hằng |
 | `try`/`catch`/`throw` | `parser.vyn:3560`, `:3407` | **drop** | `expected<T,E>` (`std/expected.vyn`), `optional<T>` |

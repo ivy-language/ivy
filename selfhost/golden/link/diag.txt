@@ -591,3 +591,5 @@ vyn: '<OUT>\app.exe' generated
 vyn: '<OUT>\app.exe' generated
 @@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 31 0
 vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/253_struct_layout.vyn 31 0
+vyn: '<OUT>\app.exe' generated

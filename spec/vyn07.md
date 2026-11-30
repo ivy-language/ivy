@@ -71,9 +71,11 @@ Ngữ nghĩa:
 - Kết quả `int64`, **đơn vị phần tử**: `(ptrtoint p - ptrtoint q) / sizeof(*p)`
   (emitter `lower_binary`, nhánh hai con trỏ).
 - Đơn vị là `sizeof(*p)` thật của phần tử: con trỏ (`T**`) là 8, struct là
-  tổng các field làm tròn 8 — đúng bước nhảy mà `p + n` dùng qua
-  `getelementptr` (`sizeof_type`, `emitter.vyn:1313`; nhánh `p - q` ở
-  `:2920`).  `new T` gọi cùng helper, nên cấp phát và phép trừ không lệch
+  **layout có căn chỉnh** như LLVM in ra (`{int32,int32,int32}` = 12,
+  `{int8,int32,int8}` = 12) — đúng bước nhảy mà `p + n` dùng qua
+  `getelementptr`.  `sizeof_type`/`struct_size` (`emitter.vyn:1313`,
+  `:1447`) mirror `layout_struct` của HIR; nhánh `p - q` (`emitter.vyn:3038`)
+  và `new T` (`:4352`) gọi cùng helper, nên cấp phát và phép trừ không lệch
   nhau.
 - `p + q` (cộng hai con trỏ) vẫn bị từ chối: `adding two pointers is not
   supported in the Vyn subset` — C++ cũng cấm, không có gì để thay thế.
@@ -86,6 +88,7 @@ Site: `hir_builder.vyn` `build_binary` (nhánh `+`/`-`), `emitter.vyn` `lower_bi
 | `selfhost/corpus/codegen/250_ptr_sub.vyn` | link + chạy: exit 0 (`d == 3`, `e == 2`, `z == 0`) |
 | `selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn` | link + chạy: exit 0 (`int32**`: `d == 1`, `void**`: `e == 2`) |
 | `selfhost/corpus/codegen/252_ptr_sub_struct.vyn` | link + chạy: exit 0 (struct 16 byte: `d == 1`; `new Pair()` cấp 16) |
+| `selfhost/corpus/codegen/253_struct_layout.vyn` | link + chạy: exit 0 (`{int32×3}` 12 B và `{int8,int16}` 4 B: `d == 1`; `new Q()` cấp 12) |
 | `selfhost/corpus/hir/type/e_55_ptr_add.vyn` | `adding two pointers ...` |
 
 ---
