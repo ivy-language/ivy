@@ -2914,7 +2914,10 @@ export struct Emitter {
             if (elem.ptr_depth == 0 && this.streq(elem.base, "void")) {
                 elem.base = "char";
             }
-            long sz = this.sizeof_type(elem);
+            // `sizeof_type` ignores `ptr_depth`, so a `T**` pointee would be
+            // sized as its scalar base (4) instead of the 8-byte pointer
+            // it is; ask for the pointer size directly.
+            long sz = elem.ptr_depth > 0 ? 8 : this.sizeof_type(elem);
             if (sz <= 1) {
                 return diff;
             }

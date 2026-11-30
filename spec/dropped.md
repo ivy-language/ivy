@@ -146,6 +146,23 @@ phải chỉ đúng một khai báo nhìn thấy được trong chính file đó
 **Site**: `parser.vyn:4703`.
 **Fixture**: `selfhost/corpus/parser/err/i1_using_namespace.vyn`.
 
+### 2.7. Giới hạn đã biết: dạng viết chưa có hook riêng
+
+Sáu cấu trúc ở bảng trên được nhận diện và báo đúng câu. Bốn dạng *viết* khác
+của cùng cấu trúc chưa có nhánh riêng, nên người dùng vẫn bị chặn nhưng bằng
+câu lỗi chung của parser (đo bằng stage1 của commit này, `-c` từng file):
+
+| Viết | Câu hiện tại | Ghi chú |
+|---|---|---|
+| `virtual void f() final { }` | `expected '{' for method body or ';' for a declaration` | hook `final` chỉ chạy sau tên class/struct, không chạy sau tên method |
+| `using namespace std;` trong thân hàm | `unexpected token in expression` | hook `parser.vyn:4703` chỉ ở file scope |
+| `union { ... };` trong thân struct | `expected field or method declaration in struct body` | `parse_struct_body` chưa gọi `dropped_decl_keyword()` |
+| nhãn `x:` (không có `goto`) | `expected ';' after expression` | `goto` có hook, nhãn đứng một mình thì không |
+
+Cả bốn vẫn là **lỗi compile**, không phải cú pháp được nhận: khác biệt nằm ở
+chất lượng thông điệp, không ở quyết định loại bỏ. Mở rộng hook là việc của
+7.x; fixture `i1_*` pin những dạng đã có hook.
+
 ---
 
 ## 3. Đã chốt, chưa thi hành: `T a(x)` (direct-initialization)

@@ -1123,3 +1123,4 @@ selfhost/corpus/pp/predef/redef_line.vyn
 selfhost/corpus/pp/predef/undef_line.vyn
 selfhost/corpus/pp/predef/undef_vyn.vyn
 selfhost/corpus/pp/predef/vyn.vyn
+selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn

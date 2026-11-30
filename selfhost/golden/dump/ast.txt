@@ -16990,11 +16990,14 @@ selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected a type (void, bool,
 selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected ',' between parameters
 @@ selfhost/corpus/parser/err/i1_using_namespace.vyn 145 1
 selfhost/corpus/parser/err/i1_using_namespace.vyn:1:7: error: 'using namespace' is not supported in the Vyn subset; import the module explicitly
-@@ selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn 187 1
+@@ selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn 299 1
 function 
   return int32_t main()
   block
-        return
+    static_assert "one plus one is two"
+      binary ==
+        binary +
+          int 1          int 1        int 3    return
       int 0
 selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn:2:5: error: static assertion failed: "one plus one is two"
 @@ selfhost/corpus/hir/type/e_55_ptr_add.vyn 580 1
@@ -17014,18 +17017,30 @@ function
       int 0
 selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:22: error: adding two pointers is not supported in the Vyn subset
 selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:9: error: cannot initialize variable 'r' of type 'int32_t*' with a value of type 'int'
-@@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn 77 0
+@@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn 351 0
 function 
   return int32_t main()
   block
-                return
+    static_assert
+      binary ==
+        sizeof(int32_t)
+        int 4    static_assert "one plus one"
+      binary ==
+        binary +
+          int 1          int 1        int 2    static_assert
+      binary ==
+        binary *
+          sizeof(int64_t)
+          int 2        int 16    return
       int 0
-@@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn 228 1
+@@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn 286 1
 function 
   return int32_t main()
   block
     decl int32_t n =
-      int 1        return
+      int 1    static_assert
+      binary ==
+        ident n        int 1    return
       int 0
 selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn:3:5: error: static_assert condition is not a constant expression
 @@ selfhost/corpus/codegen/250_ptr_sub.vyn 1097 0
@@ -17066,4 +17081,41 @@ function
           block
             return
               int 3    return
+      int 0
+@@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 1039 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl int32_t v =
+          int 7        decl int32_t* cell =
+          prefix &
+            ident v        decl int32_t** base =
+          prefix &
+            ident cell        decl int32_t** q =
+          binary +
+            ident base            int 1        decl int64_t d =
+          binary -
+            ident q            ident base        if
+          binary !=
+            ident d            int 1          then
+          block
+            return
+              int 1        decl void* vp =
+          C-cast<void>(
+            prefix &
+              ident v          )
+        decl void** vb =
+          prefix &
+            ident vp        decl void** vq =
+          binary +
+            ident vb            int 2        decl int64_t e =
+          binary -
+            ident vq            ident vb        if
+          binary !=
+            ident e            int 2          then
+          block
+            return
+              int 2    return
       int 0

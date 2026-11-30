@@ -50,38 +50,81 @@ as a missing type.  `parse_top` is hooked before the `extern` branch, so
 
 `update_golden.ps1` only accepted `H10.x` provenance, so a post-oracle step
 could not be recorded without mislabelling it; `update_golden.ps1:74` now
-accepts `H10.<n>` or `I<n>` (`I1`).
+accepts `H10.<n>` or `I<n>` (`I1`).  The same script rewrote
+`golden/corpus.txt` with `Sort-Object -Unique`, which sorts by the current
+culture and therefore put `04_legacy_lt_def_multi.vyn` before
+`04_legacy_lt_def.vyn`; the list is a *set* for `check_golden.ps1`, so it is
+now append-only (`update_golden.ps1:651`) and an update adds one line instead
+of reordering the file.
 
-Twelve fixtures were re-baselined with full modes and
-`-Reason I1` — the eleven new ones plus `e_11_binary_ptr_sub.vyn` — in six
-invocations of
-`update_golden.ps1 -Driver <stage1> -Reason I1 -Fixture <pattern> -Runtime <run>\rt.obj -VymDir <run>\std-vym`:
+Thirteen fixtures were re-baselined with `-Reason I1` — the twelve new ones
+plus `e_11_binary_ptr_sub.vyn` — in several invocations of
+`update_golden.ps1 -Driver <stage1> -Reason I1 -Fixture <pattern> -Runtime <run>\rt.obj -VymDir <run>\std-vym`.
+Records and gate checks are counted differently, which is where `+113` and
+`+124` come from:
 
-- records: **+113** (60 for the six `i1_*` drop fixtures, 10 each for
-  `e_11_static_assert_false`, `e_55_ptr_add`, `63_static_assert_ok`,
-  `e_12_static_assert_nonconst`, 13 for `250_ptr_sub`), plus 8 replaced records
-  in `e_11_binary_ptr_sub.vyn`;
-- `golden/corpus.txt`: +11 lines, `golden/manifest.txt`: `fixtures=1125`,
-  `provenance=...|expected:I1` for those fixtures;
-- the 11 added fixtures also added one line each to
-  `golden/compile/{objects,preproc}.tsv`.
+- **records: +113** for the first eleven fixtures = 91 `@@` headers (8 each for
+  the ten that never link — lex, tokens, ast, hir, mir, llvm, c, o — and 11 for
+  `250_ptr_sub`, which also gets `link/{diag,stdout,stderr}`) + 22 rows in
+  `compile/{objects,preproc}.tsv`;
+- **checks: +124** = those 91 records + 33 hash checks: `check_golden.ps1`
+  adds `object` + `module interface` (`-c`, lines 448-449) and
+  `preprocessed file` (`-o`, line 469) per fixture, i.e. 3 × 11;
+- `golden/manifest.txt`: `fixtures=1125`, `link_fixtures=290` — the old `291`
+  was the stale number: `link_fixtures` counts `corpus/codegen/*`, and 292
+  files minus the two `243/244_import_*` fixtures that never link is 290.
 
 The `expected:I1` provenance is **self-referential**: the C++ oracle was retired
 at H9.9, so these records say "stage1 of this commit", not "clang agrees".
 
 ### Gate
 
-`powershell -NoProfile -File selfhost/build.ps1 -TempRoot $env:TEMP\vyn_i1f -SelfLink -Golden -Stage1File $env:TEMP\vyn_i1f_stage1.txt`
+`powershell -NoProfile -File selfhost/build.ps1 -TempRoot <scratch> -SelfLink -Golden -Stage1File <file>`
 
 ```
-stage1/stage2/self-link: identical (SHA 10AF8A43...)
-checks: 13279, failures: 0
-GOLDEN CHECK PASS (1125 fixtures)
+stage1/stage2/self-link: identical (SHA 8F8094B9...)
+checks: 13293, failures: 0
+GOLDEN CHECK PASS (1126 fixtures)
 BOOTSTRAP PASS
 ```
 
-`13279` is `13155` + the records the eleven new fixtures contribute; the
-eleven fixtures are the whole difference, so no other behaviour moved.
+The pre-I1 baseline is `13155` checks over `1114` fixtures, so the eleven
+fixtures of the first pass account for all of `13279`; `13279 → 13293` is the
+one fixture this review round added (`251_ptr_sub_ptrptr`, +13 records, +14
+checks).  Two TempRoots of the same tree produced the same `8F8094B9...` SHA,
+so the number is reproducible rather than a leftover from another tree.
+
+### Review round (PR #2)
+
+Three defects were found by re-measuring the feature, all fixed here:
+
+- **`T** - T**` divided by 4.**  `emitter.vyn:2920` asked `sizeof_type()` for
+  the pointee; that helper never looks at `ptr_depth` (`emitter.vyn:1313`), so
+  a pointer *element* came back as its scalar base.  `int32**` therefore gave
+  `sdiv ..., 4` while `p + n` advanced by 8 (opaque `getelementptr ptr`), so
+  `q - base` was 2 instead of 1 and the program returned 2.  The divisor now
+  asks for 8 when the element is itself a pointer; no existing record moved
+  (`250_ptr_sub.vyn` and `e_11_binary_ptr_sub.vyn` were re-run and kept).
+  Fixture `codegen/251_ptr_sub_ptrptr.vyn`: `int32**` and `void**` must give 1
+  and 2, the `link` record exits 0, and the IR records `sdiv i64 ..., 8`.
+- **`--ast` dropped the statement.**  `ast.vyn`'s `dump_stmt` had no branch for
+  statement kind 17, so it padded and printed nothing: three `static_assert`s
+  vanished from `--ast` and the neighbouring `return` was pulled onto a
+  space-padded line.  `ast.vyn:812` now prints `static_assert[ "msg"]` plus the
+  condition; `s.sval` is the raw token text (quotes included), so it is printed
+  as-is.  Two records were re-blessed (`63_static_assert_ok`,
+  `e_11_static_assert_false`); `e_12_static_assert_nonconst` has no message and
+  did not change.
+- **docs said kind 14.**  `spec/vyn07.md` §2 and the `parse_static_assert`
+  comment named the HIR statement `static_assert` lowers to as kind 14, but
+  `hir_builder.vyn:5346` emits `new_stmt(13, ...)` (14 is `switch`).  Both now
+  say 13.
+
+`spec/dropped.md` gained §2.7: four spellings of the dropped structures still
+fall through to the generic parser message (`virtual void f() final`,
+`using namespace` inside a function, `union` inside a struct body, a bare
+label).  They are compile errors either way; only the message differs, and the
+`i1_*` fixtures pin the forms that do have a hook.
 
 ### Rename regression fixed here
 

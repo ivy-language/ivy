@@ -42,7 +42,7 @@ Ngữ nghĩa:
   (`hir_builder.vyn` `eval_const_expr`).
 - `false` → `error: static assertion failed` (kèm `: "msg"` nếu có chuỗi).
 - Không phải hằng → `error: static_assert condition is not a constant expression`.
-- Câu lệnh **không sinh code**: HIR hạ nó thành câu lệnh rỗng (kind 14), nên MIR
+- Câu lệnh **không sinh code**: HIR hạ nó thành câu lệnh rỗng (kind 13), nên MIR
   và codegen không có nhánh nào cho `static_assert`.
 - Vị trí: trong thân hàm (block scope). Namespace scope **chưa** hỗ trợ ở 0.7 —
   parser báo `expected a type`; đây là giới hạn đã biết, không phải drop.
@@ -70,6 +70,9 @@ Ngữ nghĩa:
   `error: '-' between incompatible types`.
 - Kết quả `int64`, **đơn vị phần tử**: `(ptrtoint p - ptrtoint q) / sizeof(*p)`
   (emitter `lower_binary`, nhánh hai con trỏ).
+- Phần tử là con trỏ (`T**`): đơn vị là 8 (`sizeof(ptr)`), không phải kích
+  thước kiểu cơ sở — `sizeof_type` không đọc `ptr_depth`, nên nhánh này tự
+  chọn 8 (`emitter.vyn:2920`).
 - `p + q` (cộng hai con trỏ) vẫn bị từ chối: `adding two pointers is not
   supported in the Vyn subset` — C++ cũng cấm, không có gì để thay thế.
 - `p ± n` (con trỏ ± số nguyên) giữ nguyên hành vi cũ (GEP).
@@ -79,6 +82,7 @@ Site: `hir_builder.vyn` `build_binary` (nhánh `+`/`-`), `emitter.vyn` `lower_bi
 | Fixture | Kỳ vọng |
 |---|---|
 | `selfhost/corpus/codegen/250_ptr_sub.vyn` | link + chạy: exit 0 (`d == 3`, `e == 2`, `z == 0`) |
+| `selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn` | link + chạy: exit 0 (`int32**`: `d == 1`, `void**`: `e == 2`) |
 | `selfhost/corpus/hir/type/e_55_ptr_add.vyn` | `adding two pointers ...` |
 
 ---

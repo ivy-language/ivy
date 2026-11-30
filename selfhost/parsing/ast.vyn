@@ -809,6 +809,16 @@ export struct AstDumper {
             }
             return;
         }
+        if (s.kind == 17) {
+            io::print("static_assert");
+            if (this.slen(s.sval) > 0) {
+                // s.sval is the raw token text, quotes included.
+                io::print(" {}", s.sval);
+            }
+            io::println("");
+            this.dump_expr(s.a, depth + 1);
+            return;
+        }
         if (s.kind == 16) {
             io::print("structured-binding [");
             long k = 0;

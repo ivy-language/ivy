@@ -3613,7 +3613,7 @@ export struct Parser {
     // A7 (I1): `static_assert(cond[, "message"]);` - a compile-time check.
     // The condition must be a constant expression; the HIR builder evaluates
     // it and reports a false result there, and the statement itself emits no
-    // code (HIR stmt kind 14, the empty statement).
+    // code (HIR stmt kind 13, the empty statement).
     long parse_static_assert() {
         Token start = this.peek(0);
         this.next();  // static_assert

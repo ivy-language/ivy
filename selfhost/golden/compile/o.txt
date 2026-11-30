@@ -1182,3 +1182,4 @@ selfhost/corpus/pp/predef/undef_line.vyn:1:8: error: cannot #undef predefined ma
 @@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn 0 0
 @@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn 0 0
 @@ selfhost/corpus/codegen/250_ptr_sub.vyn 0 0
+@@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 0 0

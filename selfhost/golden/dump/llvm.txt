@@ -27569,3 +27569,69 @@ define i32 @main() {
   ret i32 %r
 }
 
+@@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 1583 0
+; LLVM IR emitted by vyn
+define i32 @vyn_main() {
+%v.0 = alloca i32
+%cell.1 = alloca ptr
+%base.2 = alloca ptr
+%q.3 = alloca ptr
+%d.4 = alloca i64
+%vp.5 = alloca ptr
+%vb.6 = alloca ptr
+%vq.7 = alloca ptr
+%e.8 = alloca i64
+br label %bb0
+bb0:
+store i32 7, ptr %v.0
+store ptr %v.0, ptr %cell.1
+store ptr %cell.1, ptr %base.2
+%tmp.0 = load ptr, ptr %base.2
+%tmp.1 = inttoptr i32 1 to ptr
+%tmp.3 = load ptr, ptr %base.2
+%tmp.2 = getelementptr ptr, ptr %tmp.3, i32 1
+store ptr %tmp.2, ptr %q.3
+%tmp.4 = load ptr, ptr %q.3
+%tmp.5 = load ptr, ptr %base.2
+%tmp.6 = ptrtoint ptr %tmp.4 to i64
+%tmp.7 = ptrtoint ptr %tmp.5 to i64
+%tmp.8 = sub i64 %tmp.6, %tmp.7
+%tmp.9 = sdiv i64 %tmp.8, 8
+store i64 %tmp.9, ptr %d.4
+%tmp.10 = load i64, ptr %d.4
+%tmp.11 = sext i32 1 to i64
+%tmp.12 = icmp ne i64 %tmp.10, %tmp.11
+br i1 %tmp.12, label %bb2, label %bb1
+bb1:
+store ptr %v.0, ptr %vp.5
+store ptr %vp.5, ptr %vb.6
+%tmp.13 = load ptr, ptr %vb.6
+%tmp.14 = inttoptr i32 2 to ptr
+%tmp.16 = load ptr, ptr %vb.6
+%tmp.15 = getelementptr ptr, ptr %tmp.16, i32 2
+store ptr %tmp.15, ptr %vq.7
+%tmp.17 = load ptr, ptr %vq.7
+%tmp.18 = load ptr, ptr %vb.6
+%tmp.19 = ptrtoint ptr %tmp.17 to i64
+%tmp.20 = ptrtoint ptr %tmp.18 to i64
+%tmp.21 = sub i64 %tmp.19, %tmp.20
+%tmp.22 = sdiv i64 %tmp.21, 8
+store i64 %tmp.22, ptr %e.8
+%tmp.23 = load i64, ptr %e.8
+%tmp.24 = sext i32 2 to i64
+%tmp.25 = icmp ne i64 %tmp.23, %tmp.24
+br i1 %tmp.25, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+ret i32 0
+bb4:
+ret i32 2
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+

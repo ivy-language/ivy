@@ -650,7 +650,10 @@ foreach ($file in ($script:TsvUpdates.Keys | Sort-Object)) {
 
 $newCorpus = @($corpus)
 foreach ($rel in $newFixtures) { $newCorpus += $rel }
-$newCorpus = @($newCorpus | Sort-Object -Unique)
+# Append-only: keep the existing order.  The old `Sort-Object -Unique` used
+# the current culture, so `04_legacy_lt_def_multi.vyn` sorted before
+# `04_legacy_lt_def.vyn` and every update rewrote the whole file; the list
+# is a set for check_golden.ps1, so its order carries no meaning.
 $corpusChanged = ($newFixtures.Count -gt 0)
 
 $nondetText = ""

@@ -2572,3 +2572,5 @@ vyn: '<OUT>\out.obj' generated
 selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn:3:5: error: static_assert condition is not a constant expression
 @@ selfhost/corpus/codegen/250_ptr_sub.vyn 31 0
 vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 31 0
+vyn: '<OUT>\out.obj' generated

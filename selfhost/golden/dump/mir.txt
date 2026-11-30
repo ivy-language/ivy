@@ -20773,3 +20773,57 @@ function main
     ret [unsafe]
       int 3
 
+@@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 1286 0
+function main
+  return int32_t()
+  block 0
+    alloca int32_t v [unsafe]
+      int 7
+    alloca int32_t* cell [unsafe]
+      prefix '&' : int32_t* [lt: local]
+        ident v
+    alloca int32_t** base [unsafe]
+      prefix '&' : int32_t** [lt: local]
+        ident cell [lt: local]
+    alloca int32_t** q [unsafe]
+      binary '+' : int32_t** [lt: local]
+        ident base [lt: local]
+        int 1
+    alloca int64_t d [unsafe]
+      binary '-' : int64_t [lt: local]
+        ident q [lt: local]
+        ident base [lt: local]
+    condbranch [unsafe]
+      binary '!=' : bool
+        ident d [lt: local]
+        int 1
+  block 1
+    alloca void* vp [unsafe]
+      C-cast : void* [lt: local]
+        prefix '&' : int32_t* [lt: local]
+          ident v
+    alloca void** vb [unsafe]
+      prefix '&' : void** [lt: local]
+        ident vp [lt: local]
+    alloca void** vq [unsafe]
+      binary '+' : void** [lt: local]
+        ident vb [lt: local]
+        int 2
+    alloca int64_t e [unsafe]
+      binary '-' : int64_t [lt: local]
+        ident vq [lt: local]
+        ident vb [lt: local]
+    condbranch [unsafe]
+      binary '!=' : bool
+        ident e [lt: local]
+        int 2
+  block 2
+    ret [unsafe]
+      int 1
+  block 3
+    ret
+      int 0
+  block 4
+    ret [unsafe]
+      int 2
+

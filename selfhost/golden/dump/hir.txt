@@ -21467,3 +21467,57 @@ function main
     return
       int 0
 
+@@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 1127 0
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl int32_t v =
+          int 7
+        decl int32_t* cell =
+          prefix '&' : int32_t*
+            ident v
+        decl int32_t** base =
+          prefix '&' : int32_t**
+            ident cell
+        decl int32_t** q =
+          binary '+' : int32_t**
+            ident base
+            int 1
+        decl int64_t d =
+          binary '-' : int64_t
+            ident q
+            ident base
+        if
+          binary '!=' : bool
+            ident d
+            int 1
+          block
+            return
+              int 1
+        decl void* vp =
+          C-cast
+            prefix '&' : int32_t*
+              ident v
+        decl void** vb =
+          prefix '&' : void**
+            ident vp
+        decl void** vq =
+          binary '+' : void**
+            ident vb
+            int 2
+        decl int64_t e =
+          binary '-' : int64_t
+            ident vq
+            ident vb
+        if
+          binary '!=' : bool
+            ident e
+            int 2
+          block
+            return
+              int 2
+    return
+      int 0
+
