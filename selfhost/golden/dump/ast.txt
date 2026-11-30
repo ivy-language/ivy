@@ -12135,7 +12135,7 @@ function
       binary %
         float 1.5        int 2
 selfhost/corpus/hir/type/e_10_binary_mod_float.vyn:3:18: error: '%' expects integer operands
-@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 424 1
+@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 420 1
 function 
   return void f()
   block
@@ -12144,12 +12144,13 @@ function
         decl int32_t x =
           int 1        decl int32_t* p =
           prefix &
-            ident x        decl int32_t* q =
-          prefix &
-            ident x        decl auto a =
+            ident x        decl int64_t* q =
+          C-cast<int64_t>(
+            ident p          )
+        decl auto a =
           binary -
             ident p            ident q
-selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: pointer subtraction is not supported in the Vyn subset
+selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: '-' between incompatible types
 @@ selfhost/corpus/hir/type/e_12_binary_ptr_add_struct.vyn 314 1
 function 
   return void f()
@@ -16964,4 +16965,105 @@ function
       block
         return
           int 1    return
+      int 0
+@@ selfhost/corpus/parser/err/i1_constinit.vyn 142 1
+selfhost/corpus/parser/err/i1_constinit.vyn:1:1: error: constinit is not supported in the Vyn subset; use 'const' with a constant initializer
+@@ selfhost/corpus/parser/err/i1_exceptions.vyn 871 1
+selfhost/corpus/parser/err/i1_exceptions.vyn:2:15: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:3:5: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:5:7: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:7:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:8:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:9:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+@@ selfhost/corpus/parser/err/i1_final.vyn 132 1
+selfhost/corpus/parser/err/i1_final.vyn:1:13: error: 'final' is not supported in the Vyn subset; 0.7 has no devirtualization policy
+@@ selfhost/corpus/parser/err/i1_goto.vyn 340 1
+selfhost/corpus/parser/err/i1_goto.vyn:2:15: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:3:5: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:4:5: error: expected ';' after expression
+@@ selfhost/corpus/parser/err/i1_union.vyn 683 1
+selfhost/corpus/parser/err/i1_union.vyn:1:1: error: unions are not supported in the Vyn subset; use a struct with a tag field and a switch
+selfhost/corpus/parser/err/i1_union.vyn:3:14: error: expected '(' after function name 'f'
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected ',' between parameters
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected ',' between parameters
+@@ selfhost/corpus/parser/err/i1_using_namespace.vyn 145 1
+selfhost/corpus/parser/err/i1_using_namespace.vyn:1:7: error: 'using namespace' is not supported in the Vyn subset; import the module explicitly
+@@ selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn 187 1
+function 
+  return int32_t main()
+  block
+        return
+      int 0
+selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn:2:5: error: static assertion failed: "one plus one is two"
+@@ selfhost/corpus/hir/type/e_55_ptr_add.vyn 580 1
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl int32_t v =
+          int 1        decl int32_t* p =
+          prefix &
+            ident v        decl int32_t* q =
+          prefix &
+            ident v        decl int32_t* r =
+          binary +
+            ident p            ident q    return
+      int 0
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:22: error: adding two pointers is not supported in the Vyn subset
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:9: error: cannot initialize variable 'r' of type 'int32_t*' with a value of type 'int'
+@@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn 77 0
+function 
+  return int32_t main()
+  block
+                return
+      int 0
+@@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn 228 1
+function 
+  return int32_t main()
+  block
+    decl int32_t n =
+      int 1        return
+      int 0
+selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn:3:5: error: static_assert condition is not a constant expression
+@@ selfhost/corpus/codegen/250_ptr_sub.vyn 1097 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl int32_t v =
+          int 7        decl int32_t* p =
+          prefix &
+            ident v        decl int32_t* q =
+          binary +
+            ident p            int 3        decl int64_t d =
+          binary -
+            ident q            ident p        if
+          binary !=
+            ident d            int 3          then
+          block
+            return
+              int 1        decl int64_t* lp =
+          C-cast<int64_t>(
+            ident p          )
+        decl int64_t* lq =
+          binary +
+            ident lp            int 2        decl int64_t e =
+          binary -
+            ident lq            ident lp        if
+          binary !=
+            ident e            int 2          then
+          block
+            return
+              int 2        decl int64_t z =
+          binary -
+            ident p            ident p        if
+          binary !=
+            ident z            int 0          then
+          block
+            return
+              int 3    return
       int 0

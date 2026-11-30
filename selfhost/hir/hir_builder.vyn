@@ -5314,6 +5314,38 @@ export struct HirBuilder {
         if (a.kind == 16) {
             return this.build_structbind(a);
         }
+        if (a.kind == 17) {
+            // A7 (I1): static_assert - the condition must be a constant
+            // expression.  A non-constant one is a diagnostic, and a false
+            // result is a diagnostic too; the statement itself lowers to
+            // nothing (the empty statement), so MIR and codegen are untouched.
+            long cond = this.build_expr(a.a);
+            if (cond >= 0) {
+                this.cst_reset();
+                if (this.eval_const_expr(cond) == 0) {
+                    this.diag(a.line, a.col,
+                              "static_assert condition is not a constant expression");
+                } else {
+                    long ok = 0;
+                    if (this.cst_is_int_ != 0) {
+                        ok = this.cst_i_ != 0 ? 1 : 0;
+                    } else {
+                        ok = this.cst_f_ != 0.0 ? 1 : 0;
+                    }
+                    if (ok == 0) {
+                        this.db_start_ = this.db_n_;
+                        this.db_put("static assertion failed");
+                        if (this.slen(a.sval) > 0) {
+                            this.db_put(": ");
+                            this.db_put(a.sval);
+                        }
+                        this.diag(a.line, a.col, this.db_end());
+                    }
+                }
+            }
+            HStmt s = this.new_stmt(13, a.line, a.col);
+            return this.push_stmt(s);
+        }
         HStmt s = this.new_stmt(13, a.line, a.col);
         return this.push_stmt(s);
     }
@@ -6933,9 +6965,20 @@ export struct HirBuilder {
             if (lptr || rptr) {
                 this.require_unsafe(a.line, a.col, "pointer arithmetic");
                 if (lptr && rptr) {
-                    this.diag(a.line, a.col,
-                        "pointer subtraction is not supported in the Vyn subset");
-                    e.type = this.ty_dummy();
+                    if (this.seq(a.sval, "+")) {
+                        this.diag(a.line, a.col,
+                            "adding two pointers is not supported in the Vyn subset");
+                        e.type = this.ty_dummy();
+                        return this.push_expr(e);
+                    }
+                    if (this.same_type(lt, rt) == 0) {
+                        this.err_binary_incompatible(a.line, a.col, a.sval);
+                        e.type = this.ty_dummy();
+                        return this.push_expr(e);
+                    }
+                    // A7 (I1): `p - q` is capability A (only inside `unsafe`)
+                    // and yields the distance in elements, i.e. an int64.
+                    e.type = this.ty_int64();
                     return this.push_expr(e);
                 }
                 if (lptr && rnum == 0) {

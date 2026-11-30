@@ -1,0 +1,22 @@
+int32 main() {
+    unsafe {
+        int32 v = 7;
+        int32* p = &v;
+        int32* q = p + 3;
+        int64 d = q - p;
+        if (d != 3) {
+            return 1;
+        }
+        int64* lp = (int64*)p;
+        int64* lq = lp + 2;
+        int64 e = lq - lp;
+        if (e != 2) {
+            return 2;
+        }
+        int64 z = p - p;
+        if (z != 0) {
+            return 3;
+        }
+    }
+    return 0;
+}

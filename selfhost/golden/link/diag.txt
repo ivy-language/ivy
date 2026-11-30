@@ -585,3 +585,5 @@ vyn: '<OUT>\app.exe' generated
 selfhost/corpus/codegen/h10_P5_removed_t.vyn:3:1: error: _t-suffixed type 'int32_t' is removed — use 'int32' instead
 @@ selfhost/corpus/codegen/h10_P7_cstyle_chain_exclusive.vyn 93 1
 selfhost/corpus/codegen/h10_P7_cstyle_chain_exclusive.vyn:4:5: error: expected function name
+@@ selfhost/corpus/codegen/250_ptr_sub.vyn 31 0
+vyn: '<OUT>\app.exe' generated

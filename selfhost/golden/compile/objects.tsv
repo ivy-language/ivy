@@ -1112,3 +1112,14 @@ selfhost/corpus/hir/template/h10_T13_nontype_param.vyn	9EA8CF569003A95E1B85A52E9
 selfhost/corpus/hir/template/e_nontype_type_arg.vyn	-	0	-	0
 selfhost/corpus/parser/module/17_export_long_long.vyn	8D1B42C706BCDB9AEE7ADD8E202DAD588ED5E7862DE6DA364CEA2F42120725A9	668	7CD0C5EF2BDCDD5F3875FE69D159F378D19A84313B4CF6F26861128E58A6D77E	135
 selfhost/corpus/interp/h10_I1_selfedge.vyn	BEA8DBB815D91FBE3163EE19E6CF0F0E2B5215EDFAD0F33D577BB83D98597EA5	1167	-	0
+selfhost/corpus/parser/err/i1_constinit.vyn	-	0	-	0
+selfhost/corpus/parser/err/i1_exceptions.vyn	-	0	-	0
+selfhost/corpus/parser/err/i1_final.vyn	-	0	-	0
+selfhost/corpus/parser/err/i1_goto.vyn	-	0	-	0
+selfhost/corpus/parser/err/i1_union.vyn	-	0	-	0
+selfhost/corpus/parser/err/i1_using_namespace.vyn	-	0	-	0
+selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn	-	0	-	0
+selfhost/corpus/hir/type/e_55_ptr_add.vyn	-	0	-	0
+selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn	935362E370092D0114B41EDBBDBAE4FBC5B5034213D921B9BC33144CC3F8AFAA	585	-	0
+selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn	-	0	-	0
+selfhost/corpus/codegen/250_ptr_sub.vyn	2454F0576728FF6E48D219DFA0407E280234B423243F1474A1E90C37CF5A4F75	763	-	0

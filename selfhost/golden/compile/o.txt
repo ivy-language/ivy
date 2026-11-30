@@ -1171,3 +1171,14 @@ selfhost/corpus/pp/predef/undef_line.vyn:1:8: error: cannot #undef predefined ma
 @@ selfhost/corpus/hir/template/e_nontype_type_arg.vyn 0 0
 @@ selfhost/corpus/parser/module/17_export_long_long.vyn 0 0
 @@ selfhost/corpus/interp/h10_I1_selfedge.vyn 0 0
+@@ selfhost/corpus/parser/err/i1_constinit.vyn 0 0
+@@ selfhost/corpus/parser/err/i1_exceptions.vyn 0 0
+@@ selfhost/corpus/parser/err/i1_final.vyn 0 0
+@@ selfhost/corpus/parser/err/i1_goto.vyn 0 0
+@@ selfhost/corpus/parser/err/i1_union.vyn 0 0
+@@ selfhost/corpus/parser/err/i1_using_namespace.vyn 0 0
+@@ selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn 0 0
+@@ selfhost/corpus/hir/type/e_55_ptr_add.vyn 0 0
+@@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn 0 0
+@@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn 0 0
+@@ selfhost/corpus/codegen/250_ptr_sub.vyn 0 0

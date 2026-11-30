@@ -1,0 +1,100 @@
+# Vyn 0.7 — Hợp đồng ngôn ngữ
+
+- **Trạng thái**: Accepted (I1) — chốt ở mức tài liệu; các bước còn lại của 0.7
+  là I3 (`unverified { }`) và I3b (tước B1/B2 khỏi `unsafe`), xem [PLAN.md](../PLAN.md).
+- **Ngày**: 2026-12-01
+- **Phiên bản ngôn ngữ**: chưa đổi (`0.6` → `0.7` chỉ ở I6); tài liệu này ghi
+  phần *ngôn ngữ* mà 0.7 thêm vào.
+- **Danh sách drop**: [dropped.md](dropped.md) là nguồn duy nhất; tài liệu này
+  không chép lại lý do/thay thế của từng cấu trúc bị loại.
+
+---
+
+## 1. Bảng quyết định
+
+| Cấu trúc | Quyết định 0.7 | Ở đâu |
+|---|---|---|
+| `static_assert(cond[, "msg"]);` | **implement** | §2 |
+| `p - q` hai con trỏ | **implement** (năng lực A) | §3 |
+| `union` | drop | [dropped.md](dropped.md) §2.1 |
+| `constinit` | drop | [dropped.md](dropped.md) §2.2 |
+| `try` / `catch` / `throw` | drop | [dropped.md](dropped.md) §2.3 |
+| `goto` / label | drop | [dropped.md](dropped.md) §2.4 |
+| `final` | drop | [dropped.md](dropped.md) §2.5 |
+| `using namespace` | drop | [dropped.md](dropped.md) §2.6 |
+| `T a(x)` (direct-init) | đã chốt drop, **chưa thi hành** | [dropped.md](dropped.md) §3 |
+
+`lambda`/closure và function pointer **không** nằm trong bảng: chúng chưa từng
+được thiết kế, ghi ở [deferred.md](deferred.md), quyết định thuộc 7.x.
+
+---
+
+## 2. `static_assert`
+
+```ebnf
+static_assert_stmt = "static_assert" "(" expression [ "," string_literal ] ")" ";" ;
+```
+
+Ngữ nghĩa:
+
+- `expression` phải gấp được thành **hằng tại HIR** (literal, `sizeof`/`alignof`,
+  toán tử số học/so sánh/logic, ternary) — cùng bộ gấp hằng dùng cho `if constexpr`
+  (`hir_builder.vyn` `eval_const_expr`).
+- `false` → `error: static assertion failed` (kèm `: "msg"` nếu có chuỗi).
+- Không phải hằng → `error: static_assert condition is not a constant expression`.
+- Câu lệnh **không sinh code**: HIR hạ nó thành câu lệnh rỗng (kind 14), nên MIR
+  và codegen không có nhánh nào cho `static_assert`.
+- Vị trí: trong thân hàm (block scope). Namespace scope **chưa** hỗ trợ ở 0.7 —
+  parser báo `expected a type`; đây là giới hạn đã biết, không phải drop.
+
+Site: `parser.vyn` `parse_static_assert`, `hir_builder.vyn` `build_stmt` kind 17.
+
+| Fixture | Kỳ vọng |
+|---|---|
+| `selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn` | exit 0, không chẩn đoán |
+| `selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn` | `static assertion failed: "..."` |
+| `selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn` | `... is not a constant expression` |
+
+---
+
+## 3. Trừ con trỏ
+
+```ebnf
+pointer_difference = pointer_expression "-" pointer_expression ;
+```
+
+Ngữ nghĩa:
+
+- Chỉ trong `unsafe { }` — đây là **năng lực A**, không phải cú pháp mới.
+- Hai toán hạng phải cùng kiểu con trỏ (`same_type`); khác kiểu →
+  `error: '-' between incompatible types`.
+- Kết quả `int64`, **đơn vị phần tử**: `(ptrtoint p - ptrtoint q) / sizeof(*p)`
+  (emitter `lower_binary`, nhánh hai con trỏ).
+- `p + q` (cộng hai con trỏ) vẫn bị từ chối: `adding two pointers is not
+  supported in the Vyn subset` — C++ cũng cấm, không có gì để thay thế.
+- `p ± n` (con trỏ ± số nguyên) giữ nguyên hành vi cũ (GEP).
+
+Site: `hir_builder.vyn` `build_binary` (nhánh `+`/`-`), `emitter.vyn` `lower_binary`.
+
+| Fixture | Kỳ vọng |
+|---|---|
+| `selfhost/corpus/codegen/250_ptr_sub.vyn` | link + chạy: exit 0 (`d == 3`, `e == 2`, `z == 0`) |
+| `selfhost/corpus/hir/type/e_55_ptr_add.vyn` | `adding two pointers ...` |
+
+---
+
+## 4. Ngoài phạm vi 0.7
+
+- `T a(x)`: đã chốt drop nhưng **chưa** thi hành — parser vẫn nhận dạng này như
+  call constructor cho struct; xem [dropped.md](dropped.md) §3. Đây là thay đổi
+  breaking, không nằm trong bảng 8 cấu trúc của I1.
+- `unverified { }`: I3. `unsafe` mất B1/B2: I3b. Cả hai đổi ngữ nghĩa, không
+  đổi cú pháp đã có.
+
+---
+
+## 5. Kiểm chứng
+
+Golden ghi bằng `selfhost/update_golden.ps1 -Reason I1` (provenance
+`expected:I1`), sau đó `selfhost/build.ps1 -SelfLink -Golden` phải xanh. Số đo
+cụ thể ở [../selfhost/I_NOTES.md](../selfhost/I_NOTES.md) mục I1.

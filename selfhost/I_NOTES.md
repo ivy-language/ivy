@@ -4,6 +4,90 @@ Running notes for the `I` series in [PLAN.md](../PLAN.md).  One section per
 package.  Every number below names the command that produced it, and nothing
 here changes the language.
 
+## I1 — dropped structures and the two implementations
+
+`spec/vyn07.md` is the link-only 0.7 contract: it names the two features 0.7
+implements and points at `spec/dropped.md` for every reason and replacement
+instead of copying them.  `spec/dropped.md` is now **Accepted** and is the only
+place the drop list lives.
+
+### Implemented
+
+| feature | site | fixtures | measured |
+| --- | --- | --- | --- |
+| `static_assert(cond[, "msg"]);` | `parser.vyn:3617` (`parse_static_assert`, statement kind 17) → `hir_builder.vyn:5317` (folds with `eval_const_expr`, returns the empty statement `new_stmt(13, ...)`) | `hir/constexpr/63_static_assert_ok.vyn`, `e_11_static_assert_false.vyn`, `e_12_static_assert_nonconst.vyn` | true: `--hir` exit 0 and no MIR/codegen branch sees the statement, so `--llvm` emits nothing for it; false: `static assertion failed: "one plus one is two"`; non-constant: `static_assert condition is not a constant expression`; both exit 1 |
+| `p - q` | `hir_builder.vyn:6979` (result type `int64`) → `emitter.vyn:2905` (`sub` on the two `ptrtoint`s, then `sdiv` by `sizeof(*p)`) | `codegen/250_ptr_sub.vyn`, `hir/type/e_55_ptr_add.vyn`, `hir/type/e_11_binary_ptr_sub.vyn` | `250_ptr_sub.vyn` exits 0 through the `link` section (`d == 3`, `e == 2`, `z == 0`); `p + q` is still rejected; different pointee types give `'-' between incompatible types` |
+
+`static_assert` is **block scope only**: outside a function body the parser does
+not treat it as a statement, so 0.7 documents that limit (`vyn07.md` §2) rather
+than pretending namespace scope works.
+
+`e_11_binary_ptr_sub.vyn` changed meaning: it used to pin `pointer subtraction
+is not supported`; it now pins the mixed-pointee diagnostic.  It is the only
+pre-existing fixture whose records changed.
+
+### Dropped (11 sites, 6 structures)
+
+| structure | sites | fixture |
+| --- | --- | --- |
+| `union` | `parser.vyn:3439` (declaration), `:3382` (expression) | `parser/err/i1_union.vyn` |
+| `constinit` | `parser.vyn:3445`, `:3390` | `parser/err/i1_constinit.vyn` |
+| `try` / `catch` / `throw` | `parser.vyn:3560`, `:3407` | `parser/err/i1_exceptions.vyn` |
+| `goto` / label | `parser.vyn:3552`, `:3415` | `parser/err/i1_goto.vyn` |
+| `final` | `parser.vyn:4577` | `parser/err/i1_final.vyn` |
+| `using namespace` | `parser.vyn:4703` | `parser/err/i1_using_namespace.vyn` |
+| `p + q` | `hir_builder.vyn:6970` | `hir/type/e_55_ptr_add.vyn` |
+
+Every message names the feature **and** the replacement, and none contains
+`yet`.  `union` and `constinit` used to fall through to the generic
+`expected a type` at namespace scope, so I1 added `dropped_decl_keyword()`
+(`parser.vyn:3436`) and hooked it into `parse_top` and `parse_statement`: a
+dropped keyword where a declaration is expected is reported as the feature, not
+as a missing type.  `parse_top` is hooked before the `extern` branch, so
+`union`/`constinit` never reach the type parser at file scope.
+
+### Golden
+
+`update_golden.ps1` only accepted `H10.x` provenance, so a post-oracle step
+could not be recorded without mislabelling it; `update_golden.ps1:74` now
+accepts `H10.<n>` or `I<n>` (`I1`).
+
+Twelve fixtures were re-baselined with full modes and
+`-Reason I1` — the eleven new ones plus `e_11_binary_ptr_sub.vyn` — in six
+invocations of
+`update_golden.ps1 -Driver <stage1> -Reason I1 -Fixture <pattern> -Runtime <run>\rt.obj -VymDir <run>\std-vym`:
+
+- records: **+113** (60 for the six `i1_*` drop fixtures, 10 each for
+  `e_11_static_assert_false`, `e_55_ptr_add`, `63_static_assert_ok`,
+  `e_12_static_assert_nonconst`, 13 for `250_ptr_sub`), plus 8 replaced records
+  in `e_11_binary_ptr_sub.vyn`;
+- `golden/corpus.txt`: +11 lines, `golden/manifest.txt`: `fixtures=1125`,
+  `provenance=...|expected:I1` for those fixtures;
+- the 11 added fixtures also added one line each to
+  `golden/compile/{objects,preproc}.tsv`.
+
+The `expected:I1` provenance is **self-referential**: the C++ oracle was retired
+at H9.9, so these records say "stage1 of this commit", not "clang agrees".
+
+### Gate
+
+`powershell -NoProfile -File selfhost/build.ps1 -TempRoot $env:TEMP\vyn_i1f -SelfLink -Golden -Stage1File $env:TEMP\vyn_i1f_stage1.txt`
+
+```
+stage1/stage2/self-link: identical (SHA 10AF8A43...)
+checks: 13279, failures: 0
+GOLDEN CHECK PASS (1125 fixtures)
+BOOTSTRAP PASS
+```
+
+`13279` is `13155` + the records the eleven new fixtures contribute; the
+eleven fixtures are the whole difference, so no other behaviour moved.
+
+### Rename regression fixed here
+
+`app/cli.vyn:250` said `legacy .vyn still accepted` — the rename rewrote both
+sides of the sentence.  `.ivy` is the legacy extension; the help text now says
+so.  The string is not in golden, which is why the rename gate did not catch it.
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

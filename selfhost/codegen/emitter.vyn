@@ -2902,6 +2902,26 @@ export struct Emitter {
                                  rhs.type.is_unsigned != 0 ? 1 : 0,
                                  e.line, e.col);
 
+        // A7 (I1): `p - q` (both operands pointers) is the distance in
+        // elements: (ptrtoint p - ptrtoint q) / sizeof(*p).  The casts above
+        // already produced the two i64 addresses.
+        if (is_ptr != 0 && this.streq(e.sval, "-") &&
+            lhs.type.ptr_depth > 0 && rhs.type.ptr_depth > 0) {
+            VRef diff = this.emit_binop("sub", "i64", lc, rc);
+            AType elem = lhs.type;
+            elem.ptr_depth = elem.ptr_depth - 1;
+            elem.array_size = 0;
+            if (elem.ptr_depth == 0 && this.streq(elem.base, "void")) {
+                elem.base = "char";
+            }
+            long sz = this.sizeof_type(elem);
+            if (sz <= 1) {
+                return diff;
+            }
+            VRef szv = this.imm(sz);
+            return this.emit_binop("sdiv", "i64", diff, szv);
+        }
+
         if (is_ptr != 0 &&
             (this.streq(e.sval, "+") || this.streq(e.sval, "-"))) {
             return this.lower_ptr_arith(e, lhs, rhs);

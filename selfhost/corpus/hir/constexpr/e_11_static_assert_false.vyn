@@ -1,0 +1,4 @@
+int32 main() {
+    static_assert(1 + 1 == 3, "one plus one is two");
+    return 0;
+}

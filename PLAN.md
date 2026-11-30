@@ -178,14 +178,14 @@ I3 **phải** trước I3b: tước B1/B2 khỏi `unsafe` chỉ an toàn khi đ�
 
 | Cấu trúc | Site | Quyết định | Ghi chú |
 |---|---|---|---|
-| `static_assert` | `parser.vyn:3405` | **implement** | kiểm tra biểu thức hằng ở HIR; không đụng MIR/codegen |
-| trừ con trỏ | `hir_builder.vyn:6907` | **implement** | năng lực **A**: chỉ trong `unsafe`, kết quả theo phần tử |
-| `union` | `parser.vyn:3381` | **drop** | tag-union + `switch`; mở lại sau 1.0 nếu cần ABI |
-| `constinit` | `parser.vyn:3389` (còn chữ `yet`) | **drop** | `const` + khởi tạo bằng hằng |
-| `try`/`catch`/`throw` | `parser.vyn:3414`, `:3539` | **drop** | `expected<T,E>` (`std/expected.vyn`), `optional<T>` |
-| `goto` / label | `parser.vyn:3422`, `:3531` | **drop** | vòng lặp có nhãn; `break`/`continue` đã đủ |
-| `final` | `parser.vyn:4527` | **drop** | chưa từng tồn tại trong ngôn ngữ ⇒ không có gì để đo; không có devirtualize tường minh ở 0.7 |
-| `using namespace` | `parser.vyn:4653` | **drop** | `import` tường minh; `using X = ...` vẫn giữ |
+| `static_assert` | `parser.vyn:3617`, `hir_builder.vyn:5317` | **implement** | kiểm tra biểu thức hằng ở HIR; không đụng MIR/codegen |
+| trừ con trỏ | `hir_builder.vyn:6970`, `emitter.vyn:3005` | **implement** | năng lực **A**: chỉ trong `unsafe`, kết quả theo phần tử |
+| `union` | `parser.vyn:3439`, `:3382` | **drop** | struct có tag + `switch`; mở lại sau 1.0 nếu cần ABI |
+| `constinit` | `parser.vyn:3445`, `:3390` | **drop** | `const` + khởi tạo bằng hằng |
+| `try`/`catch`/`throw` | `parser.vyn:3560`, `:3407` | **drop** | `expected<T,E>` (`std/expected.vyn`), `optional<T>` |
+| `goto` / label | `parser.vyn:3552`, `:3415` | **drop** | tách vòng lặp thành hàm; `break`/`continue`/`return` đã đủ |
+| `final` | `parser.vyn:4577` | **drop** | chưa từng tồn tại trong ngôn ngữ ⇒ không có gì để đo; không có devirtualize tường minh ở 0.7 |
+| `using namespace` | `parser.vyn:4703` | **drop** | `import` tường minh; `using X = ...` vẫn giữ |
 
 `final` và `constinit` **không** còn dòng *đo trước khi quyết*: chúng bị parser từ chối,
 nên "đo" là vô nghĩa — chỉ có drop hoặc implement, và cả hai đã chốt ở trên.
@@ -200,10 +200,16 @@ và `int32 (*fp)(int32)` đều dừng ở parse). Cả hai **không phải bị
 nên bị bỏ qua, chưa ai thiết kế. Chúng ghi ở [spec/deferred.md](file:///d:/project/Vyn/ivyc/spec/deferred.md),
 tài liệu là *chờ thiết kế*, và quyết định implement thuộc 7.x (§8) — không thêm vào bảng 8 cấu trúc.
 
-**Gate**: 10 site `not supported in the Vyn subset` (9 trong `parser.vyn`, 1 ở
-`hir_builder.vyn:6907`) đều có dòng trong bảng **và** fixture; `dropped.md` là nguồn
-duy nhất (grep tên tính năng chỉ ra một chỗ); không còn câu nào chứa `yet`.
-**Không làm**: không implement cả 8; không đổi cú pháp đang chạy.
+**Gate**: mọi site `not supported` còn lại — 11 site cho 6 cấu trúc drop (10 trong
+`parser.vyn`: `union`/`constinit` mỗi cấu trúc hai chỗ khai báo + biểu thức, exceptions
+và goto mỗi cấu trúc hai chỗ câu lệnh + biểu thức, `final`, `using namespace`; 1 ở
+`hir_builder.vyn:6970` cho `p + q`) — đều có dòng trong bảng **và** fixture; hai dòng
+*implement* có fixture dương + âm (`static_assert`, `p - q`); `dropped.md` là nguồn duy
+nhất; không còn câu nào chứa `yet`.
+**Không làm**: không implement cả 8; không đổi cú pháp đang chạy (vì vậy `T a(x)` vẫn
+chỉ là mục *chưa thi hành* của `dropped.md` §3).
+
+**Trạng thái (2026-12-01)**: xong — số đo và golden ở [selfhost/I_NOTES.md](file:///d:/project/Vyn/ivyc/selfhost/I_NOTES.md) §I1.
 
 ### I2 — Đo trước khi sửa
 

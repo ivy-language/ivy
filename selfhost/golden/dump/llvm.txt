@@ -20552,8 +20552,8 @@ selfhost/corpus/hir/type/e_08_binary_logical_struct.vyn:8:16: error: '&&' expect
 selfhost/corpus/hir/type/e_09_binary_shift_string.vyn:4:25: error: '<<' expects integer operands
 @@ selfhost/corpus/hir/type/e_10_binary_mod_float.vyn 93 1
 selfhost/corpus/hir/type/e_10_binary_mod_float.vyn:3:18: error: '%' expects integer operands
-@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 117 1
-selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: pointer subtraction is not supported in the Vyn subset
+@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 93 1
+selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: '-' between incompatible types
 @@ selfhost/corpus/hir/type/e_12_binary_ptr_add_struct.vyn 111 1
 selfhost/corpus/hir/type/e_12_binary_ptr_add_struct.vyn:10:20: error: '+' with pointer and non-numeric operand
 @@ selfhost/corpus/hir/type/e_13_assign_const.vyn 91 1
@@ -27446,3 +27446,126 @@ declare ptr @__vyn_fmt_bool(i1)
 declare void @__vyn_write_newline(i32)
 @.str.0 = private unnamed_addr constant [18 x i8] c"loop_clause(2)={}\00"
 @.str.1 = private unnamed_addr constant [16 x i8] c"loop_clause(2)=\00"
+@@ selfhost/corpus/parser/err/i1_constinit.vyn 142 1
+selfhost/corpus/parser/err/i1_constinit.vyn:1:1: error: constinit is not supported in the Vyn subset; use 'const' with a constant initializer
+@@ selfhost/corpus/parser/err/i1_exceptions.vyn 871 1
+selfhost/corpus/parser/err/i1_exceptions.vyn:2:15: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:3:5: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:5:7: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:7:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:8:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:9:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+@@ selfhost/corpus/parser/err/i1_final.vyn 132 1
+selfhost/corpus/parser/err/i1_final.vyn:1:13: error: 'final' is not supported in the Vyn subset; 0.7 has no devirtualization policy
+@@ selfhost/corpus/parser/err/i1_goto.vyn 340 1
+selfhost/corpus/parser/err/i1_goto.vyn:2:15: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:3:5: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:4:5: error: expected ';' after expression
+@@ selfhost/corpus/parser/err/i1_union.vyn 683 1
+selfhost/corpus/parser/err/i1_union.vyn:1:1: error: unions are not supported in the Vyn subset; use a struct with a tag field and a switch
+selfhost/corpus/parser/err/i1_union.vyn:3:14: error: expected '(' after function name 'f'
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected ',' between parameters
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected ',' between parameters
+@@ selfhost/corpus/parser/err/i1_using_namespace.vyn 145 1
+selfhost/corpus/parser/err/i1_using_namespace.vyn:1:7: error: 'using namespace' is not supported in the Vyn subset; import the module explicitly
+@@ selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn 118 1
+selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn:2:5: error: static assertion failed: "one plus one is two"
+@@ selfhost/corpus/hir/type/e_55_ptr_add.vyn 241 1
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:22: error: adding two pointers is not supported in the Vyn subset
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:9: error: cannot initialize variable 'r' of type 'int32_t*' with a value of type 'int'
+@@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn 188 0
+; LLVM IR emitted by vyn
+define i32 @vyn_main() {
+br label %bb0
+bb0:
+ret i32 0
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+@@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn 127 1
+selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn:3:5: error: static_assert condition is not a constant expression
+@@ selfhost/corpus/codegen/250_ptr_sub.vyn 1901 0
+; LLVM IR emitted by vyn
+define i32 @vyn_main() {
+%v.0 = alloca i32
+%p.1 = alloca ptr
+%q.2 = alloca ptr
+%d.3 = alloca i64
+%lp.4 = alloca ptr
+%lq.5 = alloca ptr
+%e.6 = alloca i64
+%z.7 = alloca i64
+br label %bb0
+bb0:
+store i32 7, ptr %v.0
+store ptr %v.0, ptr %p.1
+%tmp.0 = load ptr, ptr %p.1
+%tmp.1 = inttoptr i32 3 to ptr
+%tmp.3 = load ptr, ptr %p.1
+%tmp.2 = getelementptr i32, ptr %tmp.3, i32 3
+store ptr %tmp.2, ptr %q.2
+%tmp.4 = load ptr, ptr %q.2
+%tmp.5 = load ptr, ptr %p.1
+%tmp.6 = ptrtoint ptr %tmp.4 to i64
+%tmp.7 = ptrtoint ptr %tmp.5 to i64
+%tmp.8 = sub i64 %tmp.6, %tmp.7
+%tmp.9 = sdiv i64 %tmp.8, 4
+store i64 %tmp.9, ptr %d.3
+%tmp.10 = load i64, ptr %d.3
+%tmp.11 = sext i32 3 to i64
+%tmp.12 = icmp ne i64 %tmp.10, %tmp.11
+br i1 %tmp.12, label %bb2, label %bb1
+bb1:
+%tmp.13 = load ptr, ptr %p.1
+store ptr %tmp.13, ptr %lp.4
+%tmp.14 = load ptr, ptr %lp.4
+%tmp.15 = inttoptr i32 2 to ptr
+%tmp.17 = load ptr, ptr %lp.4
+%tmp.16 = getelementptr i64, ptr %tmp.17, i32 2
+store ptr %tmp.16, ptr %lq.5
+%tmp.18 = load ptr, ptr %lq.5
+%tmp.19 = load ptr, ptr %lp.4
+%tmp.20 = ptrtoint ptr %tmp.18 to i64
+%tmp.21 = ptrtoint ptr %tmp.19 to i64
+%tmp.22 = sub i64 %tmp.20, %tmp.21
+%tmp.23 = sdiv i64 %tmp.22, 8
+store i64 %tmp.23, ptr %e.6
+%tmp.24 = load i64, ptr %e.6
+%tmp.25 = sext i32 2 to i64
+%tmp.26 = icmp ne i64 %tmp.24, %tmp.25
+br i1 %tmp.26, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.27 = load ptr, ptr %p.1
+%tmp.28 = load ptr, ptr %p.1
+%tmp.29 = ptrtoint ptr %tmp.27 to i64
+%tmp.30 = ptrtoint ptr %tmp.28 to i64
+%tmp.31 = sub i64 %tmp.29, %tmp.30
+%tmp.32 = sdiv i64 %tmp.31, 4
+store i64 %tmp.32, ptr %z.7
+%tmp.33 = load i64, ptr %z.7
+%tmp.34 = sext i32 0 to i64
+%tmp.35 = icmp ne i64 %tmp.33, %tmp.34
+br i1 %tmp.35, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+ret i32 0
+bb6:
+ret i32 3
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+

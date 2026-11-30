@@ -1,9 +1,9 @@
-// Pointer subtraction is not supported.
+// Pointer subtraction requires both operands to point at the same type.
 void f() {
     unsafe {
         int32 x = 1;
         int32* p = &x;
-        int32* q = &x;
+        int64* q = (int64*)p;
         auto a = p - q;
     }
 }

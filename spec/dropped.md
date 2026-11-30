@@ -1,7 +1,8 @@
 # Cấu trúc C++ bị Vyn từ bỏ
 
-- **Trạng thái**: Draft — cần review
-- **Ngày**: 2026-08-20
+- **Trạng thái**: Accepted (I1) — nguồn duy nhất cho danh sách drop của 0.7
+- **Ngày**: 2026-08-20 (Accepted: 2026-12-01)
+- **Hợp đồng 0.7**: [vyn07.md](vyn07.md)
 
 ---
 
@@ -16,115 +17,176 @@ nên ai thực sự cần cấu trúc đã loại thì compile file đó bằng 
 mất khả năng nào, chỉ mất sự tiện.
 
 Tính năng **chưa thiết kế** — chưa từng bị loại, chỉ là self-host không cần nên bị bỏ qua —
-ghi ở [spec/deferred.md](file:///d:/project/Vyn/ivyc/spec/deferred.md), không ghi ở đây.
+ghi ở [deferred.md](deferred.md), không ghi ở đây.
 
 ---
 
-## 2. Danh sách loại bỏ
+## 2. Danh sách loại bỏ đã thi hành
 
-### 2.1. `T a(x)` — Direct-initialization bằng ngoặc tròn
+| # | Cấu trúc | Site | Fixture |
+|---|---|---|---|
+| 2.1 | `union` | `parser.vyn:3439` (khai báo), `:3382` (biểu thức) | `parser/err/i1_union.vyn` |
+| 2.2 | `constinit` | `parser.vyn:3445` (khai báo), `:3390` (biểu thức) | `parser/err/i1_constinit.vyn` |
+| 2.3 | `try` / `catch` / `throw` | `parser.vyn:3560` (câu lệnh), `:3407` (biểu thức) | `parser/err/i1_exceptions.vyn` |
+| 2.4 | `goto` / label | `parser.vyn:3552` (câu lệnh), `:3415` (biểu thức) | `parser/err/i1_goto.vyn` |
+| 2.5 | `final` | `parser.vyn:4577` | `parser/err/i1_final.vyn` |
+| 2.6 | `using namespace` | `parser.vyn:4703` | `parser/err/i1_using_namespace.vyn` |
 
-**Loại bỏ hoàn toàn — kể cả trong `[[vyn::unsafe]]`.** Dạng khởi tạo biến bằng
-ngoặc tròn không được phép ở bất kỳ đâu. Không giống con trỏ thô hay C-style
-cast (chỉ cấm ngoài unsafe), cấu trúc này không có ngoại lệ nào cả:
+Mỗi dòng có **một** câu báo lỗi nêu tên cấu trúc và cách thay thế; fixture
+pin đúng chuỗi đó trong golden. Câu báo lỗi là hợp đồng: đổi chữ phải đổi
+fixture trong cùng commit.
 
-```cpp
-int a(0);              // ❌ error
-int b(a);              // ❌ error
-std::vector<int> v(10, 5);  // ❌ error (khi nào Vyn có template)
+### 2.1. `union`
+
+**Quyết định**: loại hoàn toàn, kể cả trong `unsafe`.
+
+**Lý do**:
+
+1. Vyn phân tích lifetime/move theo từng field; union không có khái niệm field
+   "đang sống", nên không thể quyết định field nào cần chạy destructor hay
+   field nào đang bị move.
+2. Type-punning (`int` ↔ `float` qua cùng vùng nhớ) phá giả định của C2; muốn
+   đọc byte thô thì đã có `reinterpret_cast` trong `unsafe`.
+3. ABI cần layout chồng lấn thì viết bằng C và `import cpp`, không cần union
+   trong ngôn ngữ.
+
+**Thay thế**: struct có tag + `switch`; hoặc unsafe cast khi thật sự cần ABI.
+
+```vyn
+struct Value {
+    int32 tag;      // 0 = i, 1 = f
+    int32 i;
+    float32 f;
+}
 ```
 
-**Thay thế:**
+**Site**: `parser.vyn:3439` (`dropped_decl_keyword`, namespace/block scope),
+`:3382` (vị trí biểu thức).
+**Fixture**: `selfhost/corpus/parser/err/i1_union.vyn`.
 
-```cpp
-int a = 0;             // ✅ copy-init
-int a{0};              // ✅ list-init (không narrowing)
-int b = a;             // ✅
-std::vector<int> v{};  // ✅ tạo rỗng
-v.assign(10, 5);       // ✅ thay cho v(10, 5)
-std::vector<int> v = make_filled(10, 5);  // ✅ builder/factory
+### 2.2. `constinit`
+
+**Quyết định**: loại; `const` + khởi tạo bằng hằng đã đủ.
+
+**Lý do**: `constinit` chỉ khác `const` ở chỗ bắt buộc khởi tạo tĩnh và cấm
+khởi tạo động. Vyn không có global mutable state (mọi biến toàn cục là `const`
+hoặc hằng), nên khác biệt đó không tồn tại — giữ lại chỉ là cú pháp thừa.
+
+**Thay thế**: `const int32 answer = 42;`
+
+**Site**: `parser.vyn:3445`, `:3390`.
+**Fixture**: `selfhost/corpus/parser/err/i1_constinit.vyn`.
+
+### 2.3. `try` / `catch` / `throw`
+
+**Quyết định**: loại; lỗi là giá trị, không phải luồng điều khiển ẩn.
+
+**Lý do**:
+
+1. Unwinding cần runtime (bảng landing-pad, personality routine) — Vyn không
+   có runtime ngoài `std/rt.vyn`.
+2. `throw` đi xuyên qua khung hình mà compiler không thấy, nên borrow/lifetime
+   đã chứng minh trước đó có thể sai tại điểm `catch`.
+3. Lỗi phải hiện trong chữ ký hàm; `expected<T, E>` làm điều đó, `throw` thì không.
+
+**Thay thế**: `expected<T, E>` ([std/expected.vyn](../std/expected.vyn)),
+`optional<T>`; hàm trả mã lỗi + `switch`.
+
+```vyn
+fn parse(text: str) -> expected<int32, ParseError> {
+    // return ParseError::BadDigit;
+}
 ```
 
-#### Lý do loại bỏ
+**Site**: `parser.vyn:3560` (câu lệnh `try`/`throw`), `:3407` (biểu thức).
+**Fixture**: `selfhost/corpus/parser/err/i1_exceptions.vyn`.
 
-1. **Most vexing parse.** Trong C++, `T x();` là khai báo hàm, không phải biến —
-   một trong những cạm bẫy kinh điển nhất của ngôn ngữ. `T x{}` luôn khai báo
-   biến. Bỏ dạng ngoặc tròn loại toàn bộ lớp ambiguity này → đúng triết lý
-   "safe by construction".
+### 2.4. `goto` / label
 
-2. **Narrowing.** `int a{0.5}` bị báo lỗi lúc compile; `int a(0.5)` truncate
-   im lặng. List-init nghiêm hơn, bắt lỗi mất dữ liệu từ lúc biên dịch.
+**Quyết định**: loại; không có label trong grammar.
 
-3. **Thừa với scalar type.** `T x = e` và `T x{e}` bao phủ mọi trường hợp khởi
-   tạo giá trị vô hướng. Không có tình huống nào chỉ paren-init mới làm được.
+**Lý do**:
 
-4. **Ambiguity với container (tương lai).** `std::vector<int> v(10, 5)` (10 phần
-   tử giá trị 5) vs `v{10, 5}` (2 phần tử 10 và 5) chọn constructor khác nhau.
-   Khi Vyn có template, hai cách thay thế, không cần paren-init:
+1. `goto` nhảy qua khởi tạo biến → đối tượng chưa được dựng đã bị dùng, đúng
+   loại lỗi mà borrow checker phải chứng minh là không xảy ra.
+2. Self-host không cần: mọi chỗ dùng `goto` trong C++ cũ đều viết lại được
+   bằng vòng lặp + hàm phụ (đã làm khi port).
 
-   ```cpp
-   std::vector<int> v{};   // tạo rỗng rồi gán
-   v.assign(10, 5);        // assign() — tiện ích kế thừa, Vyn không cần giữ
-   ```
+**Thay thế**: tách vòng lặp thành hàm, dùng `break`/`continue`/`return`;
+cleanup bằng destructor/`defer`-style scope.
 
-   ```cpp
-   std::vector<int> v = make_filled(10, 5);  // factory
-   ```
+**Site**: `parser.vyn:3552` (câu lệnh), `:3415` (biểu thức).
+**Fixture**: `selfhost/corpus/parser/err/i1_goto.vyn`.
 
-   Guaranteed copy elision (C++17) / move semantics đảm bảo không mất hiệu năng
-   so với `v(10, 5)`. Không cần constexpr/consteval — một hàm thường là đủ.
-   Cả hai pattern đều không yêu cầu thêm cú pháp nào vào grammar.
+### 2.5. `final`
 
-5. **Escape hatch luôn tồn tại.** Ai cần đúng ngữ nghĩa paren-init thì compile
-   bằng C++ compiler thật. Vyn không cần giữ lại cú pháp chỉ để vừa một thiểu số.
+**Quyết định**: loại; 0.7 không có devirtualize tường minh.
 
-#### Vì sao không có ngoại lệ `unsafe`?
+**Lý do**: `final` chưa từng tồn tại trong ngôn ngữ, nên không có hành vi nào
+để đo. Nhận `final` bây giờ là hứa rằng compiler sẽ dùng nó để bỏ dispatch ảo —
+việc chưa có trong codegen. Không hứa thì đừng nhận cú pháp.
 
-`[[vyn::unsafe]]` tồn tại để cấp **năng lực** mà Vyn không thể kiểm chứng nhưng
-đôi khi người dùng cần mua bằng trách nhiệm của họ:
+**Thay thế**: không cần — `virtual` + dispatch thường; devirtualize tự động
+thuộc 7.x nếu có số đo.
 
-- C-style cast — bỏ qua kiểm tra, tăng hiệu năng khi người dùng biết chắc không lỗi
-- `malloc` / `free`, con trỏ thô, pointer cast — raw memory, giao tiếp C API
-- Trong unsafe, cast vẫn có tác dụng thật: `(uint64_t)&buf` để đọc byte...
+**Site**: `parser.vyn:4577`.
+**Fixture**: `selfhost/corpus/parser/err/i1_final.vyn`.
 
-`T a(x)` thì ngược lại — **không bán năng lực nào**: `T a = e` / `T a{e}` cho
-cùng kết quả, cùng hiệu năng, không mất gì để viết. Nó chỉ đơn giản là thừa:
+### 2.6. `using namespace`
 
-- Không bỏ qua kiểm tra nào (không narrowing check — đây là khuyết điểm, không
-  phải ưu điểm như cast)
-- Không làm được việc gì mà `=` / `{}` không làm được
-- Còn mang theo most vexing parse — cạm bẫy, không phải công cụ
+**Quyết định**: loại; `using X = ...` (alias) vẫn giữ.
 
-Cấu trúc thừa → loại **vô điều kiện**; unsafe không hồi sinh nó. Nguyên tắc:
-*unsafe chỉ cấp năng lực, không hồi sinh cú pháp.*
+**Lý do**: name lookup phụ thuộc thứ tự `#include`/`import` của file khác —
+đúng thứ "hành vi phụ thuộc môi trường" mà Vyn loại bỏ. Một cái tên trong file
+phải chỉ đúng một khai báo nhìn thấy được trong chính file đó.
 
-#### Phạm vi
+**Thay thế**: `import math;` + gọi `math::sqrt`; hoặc alias tường minh
+`using Vec = math::Vec;`.
 
-- Chỉ áp dụng cho **declaration**: `T name(args)`.
-- **Không** áp dụng cho functional cast trong expression: `int(x)`, `double(y)`
-  — đây là cấu trúc khác, quyết định riêng (xem [cast.md](cast.md), tạm thời
-  chỉ trong `[[vyn::unsafe]]`).
-
-#### Triển khai
-
-- Parser hiện tại chỉ nhận `=` làm initializer ([parseDeclarator](file:///d:/project/Vyn/ivyc/src/parser.cpp#L585-L598));
-  `T a(0)` lẫn `T a{0}` đều chưa được hỗ trợ. Quyết định này chốt: **không thêm
-  dạng ngoặc tròn, kể cả bên trong `[[vyn::unsafe]]`** — unsafe chỉ thay đổi
-  *năng lực* được phép, không thay đổi *cú pháp* được phép.
-- Cải thiện error message khi gặp `(` sau declarator name:
-
-  ```
-  error: direct-initialization `T a(x)` is not supported in Vyn;
-         use `=` or `{ }` instead
-  ```
+**Site**: `parser.vyn:4703`.
+**Fixture**: `selfhost/corpus/parser/err/i1_using_namespace.vyn`.
 
 ---
 
-## 3. Các mục tiếp theo
+## 3. Đã chốt, chưa thi hành: `T a(x)` (direct-initialization)
 
-Danh sách sẽ mở rộng. Ứng viên tiếp theo:
+**Quyết định**: loại hoàn toàn — kể cả trong `unsafe`. **Chưa thi hành** ở 0.7:
+parser vẫn nhận `T a(args)` như call constructor cho struct; với kiểu vô hướng
+nó rơi vào nhánh gọi hàm và báo `undeclared function`. Đây là thay đổi breaking
+(mọi fixture dùng constructor dạng ngoặc tròn sẽ đổi), nằm ngoài bảng 8 cấu
+trúc của I1, nên dời sang 7.x.
 
-- [ ] `new` / `delete` ngoài `[[vyn::unsafe]]` (đã cấm — README)
-- [ ] C-style cast ngoài `[[vyn::unsafe]]` (đã cấm — [cast.md](cast.md))
-- [ ] Templates / exceptions (decide per feature)
-- [ ] C++ compatibility types (`int`, `float`, `double`) — chỉ khi `#pragma vyn cnumber` ([types.md](types.md))
+**Lý do**:
+
+1. **Most vexing parse**: `T x();` là khai báo hàm, không phải biến. `T x{}` luôn
+   là biến — bỏ dạng ngoặc tròn loại cả lớp ambiguity này.
+2. **Narrowing**: `int a{0.5}` báo lỗi lúc compile; `int a(0.5)` truncate im lặng.
+3. **Thừa với scalar**: `T x = e` và `T x{e}` bao phủ mọi trường hợp.
+4. **Không bán năng lực nào**: khác cast/`malloc`, `T a(x)` không mở khoá gì mà
+   `=`/`{}` không làm được — nên `unsafe` không hồi sinh nó (*unsafe chỉ cấp
+   năng lực, không hồi sinh cú pháp*).
+
+**Thay thế**:
+
+```vyn
+int32 a = 0;        // copy-init
+int32 a{0};         // list-init (không narrowing)
+Widget w = Widget{1, 2};   // builder/factory
+```
+
+**Khi thi hành** (7.x): cải thiện câu báo lỗi tại chỗ gặp `(` sau tên biến:
+
+```
+error: direct-initialization `T a(x)` is not supported in Vyn;
+       use `=` or `{ }` instead
+```
+
+---
+
+## 4. Các mục tiếp theo
+
+- [ ] `T a(x)` — thi hành như mô tả §3 (breaking, 7.x).
+- [ ] `new` / `delete` ngoài `unsafe` — đã cấm, thông điệp nằm ở HIR chứ không
+      phải danh sách drop này.
+- [ ] C++ compatibility types (`int`, `float`, `double`) — chỉ khi
+      `#pragma vyn cnumber` ([types.md](types.md)).

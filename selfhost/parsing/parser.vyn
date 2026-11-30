@@ -3379,7 +3379,7 @@ export struct Parser {
         // message (the kUnsupported table of parser.cpp).
         if (this.kind_eq(t, "keyword")) {
             if (this.lexeme_eq(t.off, t.len, "union")) {
-                this.error_at(t, "unions are not supported in the Vyn subset");
+                this.error_at(t, "unions are not supported in the Vyn subset; use a struct with a tag field and a switch");
                 this.next();
                 AExpr eu = this.fresh(6);
                 eu.line = t.line;
@@ -3387,7 +3387,7 @@ export struct Parser {
                 return this.push_expr(eu);
             }
             if (this.lexeme_eq(t.off, t.len, "constinit")) {
-                this.error_at(t, "constinit is not supported in the Vyn subset yet");
+                this.error_at(t, "constinit is not supported in the Vyn subset; use 'const' with a constant initializer");
                 this.next();
                 AExpr ec = this.fresh(6);
                 ec.line = t.line;
@@ -3402,17 +3402,9 @@ export struct Parser {
                 et.col = t.col;
                 return this.push_expr(et);
             }
-            if (this.lexeme_eq(t.off, t.len, "static_assert")) {
-                this.error_at(t, "static_assert is not supported in the Vyn subset");
-                this.next();
-                AExpr es = this.fresh(6);
-                es.line = t.line;
-                es.col = t.col;
-                return this.push_expr(es);
-            }
             if (this.lexeme_eq(t.off, t.len, "try") || this.lexeme_eq(t.off, t.len, "catch") ||
                 this.lexeme_eq(t.off, t.len, "throw")) {
-                this.error_at(t, "exceptions are not supported in the Vyn subset");
+                this.error_at(t, "exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>");
                 this.next();
                 AExpr ex = this.fresh(6);
                 ex.line = t.line;
@@ -3420,7 +3412,7 @@ export struct Parser {
                 return this.push_expr(ex);
             }
             if (this.lexeme_eq(t.off, t.len, "goto")) {
-                this.error_at(t, "goto is not supported in the Vyn subset");
+                this.error_at(t, "goto is not supported in the Vyn subset; restructure with loops and functions");
                 this.next();
                 AExpr eg = this.fresh(6);
                 eg.line = t.line;
@@ -3438,8 +3430,33 @@ export struct Parser {
 
     // --- statements -------------------------------------------------------
 
+    // I1: a dropped declaration keyword used where a declaration is expected
+    // (namespace scope or block scope) gets the targeted message of
+    // spec/dropped.md instead of the generic "expected a type".
+    bool dropped_decl_keyword() {
+        if (this.kw("union")) {
+            this.error_at(this.peek(0),
+                "unions are not supported in the Vyn subset; use a struct with a tag field and a switch");
+            this.synchronize();
+            return true;
+        }
+        if (this.kw("constinit")) {
+            this.error_at(this.peek(0),
+                "constinit is not supported in the Vyn subset; use 'const' with a constant initializer");
+            this.synchronize();
+            return true;
+        }
+        return false;
+    }
+
     long parse_statement() {
         Token start = this.peek(0);
+        if (this.dropped_decl_keyword()) {
+            AStmt sd = this.fresh_stmt(14);
+            sd.line = start.line;
+            sd.col = start.col;
+            return this.push_stmt(sd);
+        }
         // A2: `unsafe { ... }` keyword block (preferred form)
         if (this.kw("unsafe")) {
             this.next();
@@ -3507,6 +3524,9 @@ export struct Parser {
             s.col = start.col;
             return this.push_stmt(s);
         }
+        if (this.kw("static_assert")) {
+            return this.parse_static_assert();
+        }
         if (this.kw("nextcase")) {
             this.next();
             AStmt s = this.fresh_stmt(11);
@@ -3529,7 +3549,7 @@ export struct Parser {
             return this.parse_switch();
         }
         if (this.kw("goto")) {
-            this.error_at(this.peek(0), "goto is not supported in the Vyn subset");
+            this.error_at(this.peek(0), "goto is not supported in the Vyn subset; restructure with loops and functions");
             this.synchronize();
             AStmt s = this.fresh_stmt(14);
             s.line = start.line;
@@ -3537,7 +3557,7 @@ export struct Parser {
             return this.push_stmt(s);
         }
         if (this.kw("try") || this.kw("throw")) {
-            this.error_at(this.peek(0), "exceptions are not supported in the Vyn subset");
+            this.error_at(this.peek(0), "exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>");
             this.synchronize();
             AStmt s = this.fresh_stmt(14);
             s.line = start.line;
@@ -3585,6 +3605,35 @@ export struct Parser {
         this.expect(";", "expected ';' after return statement");
         AStmt s = this.fresh_stmt(8);
         s.a = value;
+        s.line = start.line;
+        s.col = start.col;
+        return this.push_stmt(s);
+    }
+
+    // A7 (I1): `static_assert(cond[, "message"]);` - a compile-time check.
+    // The condition must be a constant expression; the HIR builder evaluates
+    // it and reports a false result there, and the statement itself emits no
+    // code (HIR stmt kind 14, the empty statement).
+    long parse_static_assert() {
+        Token start = this.peek(0);
+        this.next();  // static_assert
+        this.expect("(", "expected '(' after 'static_assert'");
+        long cond = this.parse_expr();
+        AStmt s = this.fresh_stmt(17);
+        if (this.at(",")) {
+            this.next();
+            if (!this.at("string")) {
+                this.error_at(this.peek(0), "expected a string literal after ',' in static_assert");
+            } else {
+                unsafe {
+                    s.sval = this.intern_tok(this.peek(0));
+                }
+                this.next();
+            }
+        }
+        this.expect(")", "expected ')' after static_assert condition");
+        this.expect(";", "expected ';' after static_assert");
+        s.a = cond;
         s.line = start.line;
         s.col = start.col;
         return this.push_stmt(s);
@@ -4525,7 +4574,7 @@ export struct Parser {
             specN = sl.n;
         }
         if (this.kw("final")) {
-            this.error_at(this.peek(0), "'final' is not supported in the Vyn subset");
+            this.error_at(this.peek(0), "'final' is not supported in the Vyn subset; 0.7 has no devirtualization policy");
             this.next();
         }
         long bstart = this.b_n_;
@@ -4651,7 +4700,7 @@ export struct Parser {
       unsafe {
         this.next();  // 'using'
         if (this.kw("namespace")) {
-            this.error_at(this.peek(0), "'using namespace' is not supported in the Vyn subset");
+            this.error_at(this.peek(0), "'using namespace' is not supported in the Vyn subset; import the module explicitly");
             this.synchronize();
             return;
         }
@@ -5300,6 +5349,9 @@ export struct Parser {
 
     void parse_top() {
         while (!this.at("eof")) {
+            if (this.dropped_decl_keyword()) {
+                continue;
+            }
             if (this.at("#")) {
                 this.error_at(this.peek(0), "unsupported preprocessor directive");
                 this.synchronize();

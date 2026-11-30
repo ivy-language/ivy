@@ -1,0 +1,9 @@
+int32 main() {
+    int32 e = try;
+    try {
+        throw 1;
+    } catch {
+        return 1;
+    }
+    return 0;
+}

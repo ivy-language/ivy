@@ -247,7 +247,7 @@ export struct CliArgs {
         __vyn_write_str(fd, "usage: vyn [options] <file.vyn>\n");
         __vyn_write_str(fd, "\n");
         __vyn_write_str(fd, "Source files:\n");
-        __vyn_write_str(fd, "  .vyn        Vyn source (legacy .vyn still accepted)\n");
+        __vyn_write_str(fd, "  .vyn        Vyn source (legacy .ivy still accepted)\n");
         __vyn_write_str(fd, "\n");
         __vyn_write_str(fd, "options:\n");
         __vyn_write_str(fd, "  --tokens   print the token stream after preprocessing (debug)\n");
