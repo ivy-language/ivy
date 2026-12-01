@@ -144,6 +144,7 @@ lồng import. Thêm field mà quên literal → ghi lẫn record kế tiếp, *
 |---|---|---|---|---|
 | **I0** | Đóng dấu 0.6 + baseline | bump `0.6.0` (`buildinfo.vyn:19` + `build.ps1:52`), tag `0.6.0`, mở `I_NOTES.md` | — | không sửa code |
 | **I1** | Hợp đồng ngôn ngữ 0.7 | `spec/vyn07.md` (link) + `spec/dropped.md` nâng *Accepted* (nguồn duy nhất) | có (bind mới) | không implement cả 8 cấu trúc |
+| **I1b** | Bốn lỗi layout lộ ra khi làm I1 | `lower_new` (vptr), guard đệ quy, `layout_struct`, `max_align_t`; 4 fixture | có (`sizeof` của struct kế thừa đổi) | không mở lại base-walk `MStruct.bnames` |
 | **I2** | Đo trước khi sửa | `--audit-unsafe`, `--audit-mir-after-hir-error`, `audit_unsafe.ps1`, 3 số trong `I_NOTES.md` | — | không đổi ngôn ngữ, không sửa guard |
 | **I3** | `unverified { }` | keyword + block + suppress tại 5 site B | — (thêm mới) | không đổi codegen, không đụng C1/C2 |
 | **I3b** | Tước B1/B2 khỏi `unsafe` | gỡ 5 guard + migrate selfhost/std | **có, lớn** | không đụng C1/C2, không đổi `unverified` |
@@ -151,7 +152,9 @@ lồng import. Thêm field mà quên literal → ghi lẫn record kế tiếp, *
 | **I5** | Std ↔ docs khớp | bảng 13 module ↔ trang; cập nhật 2 trang ownership | không | không viết module mới |
 | **I6** | Phát hành 0.7.0 | bump `0.7.0`, `CHANGELOG.md`, README, tag | — | không đổi ngôn ngữ sau I3b |
 
-**Thứ tự**: I0 → I1 → I2 → I3 → I3b → I4 → I5 → I6.
+**Thứ tự**: I0 → I1 → I1b → I2 → I3 → I3b → I4 → I5 → I6.
+I1b chen vào ngay sau I1 vì nó sửa đúng đường mà I1 vừa thống nhất; nó độc lập với
+I2/I3 nên có thể hoãn, nhưng **phải** xong trước I6.
 I2 **phải** trước I3b: không có số đo thì không biết wave migrate lớn cỡ nào.
 I3 **phải** trước I3b: tước B1/B2 khỏi `unsafe` chỉ an toàn khi đã có chỗ để migrate sang.
 
@@ -210,6 +213,37 @@ nhất; không còn câu nào chứa `yet`.
 chỉ là mục *chưa thi hành* của `dropped.md` §3).
 
 **Trạng thái (2026-12-01)**: xong — số đo và golden ở [selfhost/I_NOTES.md](file:///d:/project/Vyn/ivyc/selfhost/I_NOTES.md) §I1.
+
+### I1b — Bốn lỗi layout lộ ra khi làm I1
+
+I1 chốt "kích thước struct là layout emitter in ra". Đo lại chính đường đó thì lộ bốn lỗi
+**có trước I1** — cùng một số đo trên stage1 của `46979ec` (trước I1) và của `185a495`,
+nên không phải regression, nhưng cả bốn nằm đúng trên đường vừa thống nhất (kích thước,
+`new`, `sizeof`, `p - q`) và phải đóng trước `I6`.
+
+| # | Lỗi | Mức | Đo được | Gốc | Cách sửa |
+|---|---|---|---|---|---|
+| 1 | `new T(args)` ghi tham số đầu vào **slot vptr**, object trên heap không có vtable | **BLOCKER** | `new P(5); p->f()` → `-1073741819`; IR: `getelementptr %struct.P, ..., i32 0, i32 0` rồi `store i32 5` | `lower_new` (`emitter.vyn:4337-4360`) lặp index theo `MStruct.fields`, vốn **không có** vptr, còn kiểu in ra thì có; `init_vptr` chỉ chạy ở nhánh `alloca` | cộng 1 vào index khi `sd.is_poly` + `store ptr @_ZTV...` sau `zeroinitializer` |
+| 2 | field **by-value tự tham chiếu** làm compiler tràn stack | MAJOR | `struct S { S s; int32 x; }; new S()` → compile `-1073741571` (`0xC00000FD`), IR dở dang `{ %struct.S, i32 }` | `sizeof_type` → `struct_size` (`emitter.vyn:1419`) ↔ `sizeof_align`/`struct_align` (`:1370`/`:1389`) đệ quy không guard, không visited set; HIR thoát được vì đọc mảng đã tính sẵn | chặn ở front end (kiểu chứa chính nó by-value), như C++ — gọn hơn guard trong emitter |
+| 3 | `sizeof()` fold vẫn tính **base subobject** | MAJOR | `sizeof(PolyD)` = 32, trong khi `%struct.PolyD` = `{ ptr, i32, i32 }` = 16 | `layout_struct` (`hir_builder.vyn:1550`) cộng dồn base + vptr từng tầng, ngược với kiểu đã flatten | dùng danh sách field đã flatten, cùng nguồn với `%struct` |
+| 4 | `max_align_t` in `i8` nhưng sized 8 | MINOR | `struct S { max_align_t m; int8 b; }` → `(&s + 1) - &s` = 0: GEP stride 2, `sdiv i64 ..., 16` | `llvm_type` (`emitter.vyn:1288`) hard-code `i8`, `sizeof_type`/`sizeof_align` coi là 8 | in kiểu thật và cho `sizeof` khớp kiểu đó |
+
+Thứ tự nên làm: **1 → 3 → 4 → 2**. #1 là crash runtime duy nhất trong bốn; #3 là chỗ
+duy nhất còn `sizeof` ≠ layout in ra, nên sửa cùng lúc với #4 (cùng một nguồn kích thước);
+#2 chỉ là chẩn đoán, không ảnh hưởng layout hợp lệ.
+
+**Gate**: mỗi lỗi một fixture riêng (`codegen/256`…`259`) — #1, #3, #4 là fixture dương
+(chạy đúng), #2 là fixture âm (lỗi sạch, đúng dòng/cột); `build.ps1 -SelfLink -Golden` xanh,
+mỗi fixture `codegen/` liên kết thêm 13 record và 14 check. #3 bless lại các fixture có
+`static_assert(sizeof(...))` trên struct kế thừa; #4 bless lại record của fixture duy nhất
+nhắc `max_align_t` và `std-vym` nếu kiểu đổi.
+**Không làm**: không mở lại `MStruct.bnames` (base không phải subobject của kiểu in ra —
+I1 round 4 đã chốt); không đổi layout của struct **không** kế thừa; không đụng `unsafe`/borrow
+(I3b).
+
+**Trạng thái (2026-12-01): chưa** — bốn lỗi đã ghi ở
+[selfhost/I_NOTES.md](file:///d:/project/Vyn/ivyc/selfhost/I_NOTES.md) §I1 (round 5) và mục
+*Caveats* của PR #2.
 
 ### I2 — Đo trước khi sửa
 
@@ -331,13 +365,14 @@ ownership link hai chiều; không trang nào còn hứa provenance trong 0.7.
 
 1. `buildinfo.vyn:19` → `0.7.0`, `build.ps1:52` → `0.7.0`, comment `:23`/`:40`,
    ví dụ ở `bootstrap/README.md:46`.
-2. `CHANGELOG.md` mục `0.7.0`: mọi breaking (I1 drops, I3b) theo dạng *cũ → mới*, kèm
+2. `CHANGELOG.md` mục `0.7.0`: mọi breaking (I1 drops, I1b `sizeof` của struct kế thừa
+   và `new` trên struct đa hình, I3b) theo dạng *cũ → mới*, kèm
    hướng migrate; mọi tính năng mới (`static_assert`, trừ con trỏ trong `unsafe`,
    `unverified { }`).
 3. README + `docs/` index: bỏ mọi câu *chưa có*; ghi rõ lộ trình 7.x (§8).
 4. Chạy 7 cổng §6; tag `0.7.0` (khi user yêu cầu).
 
-**Gate**: 7/7 cổng xanh, `I_NOTES.md` đủ 8 mục.
+**Gate**: 7/7 cổng xanh, `I_NOTES.md` đủ 9 mục (I0, I1, I1b, I2, I3, I3b, I4, I5, I6).
 **Không làm**: không đổi ngôn ngữ sau I3b; không nhét việc của `I7`+ vào 0.7.0.
 
 ---
