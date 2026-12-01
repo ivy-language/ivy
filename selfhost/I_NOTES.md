@@ -87,15 +87,15 @@ at H9.9, so these records say "stage1 of this commit", not "clang agrees".
 `powershell -NoProfile -File selfhost/build.ps1 -TempRoot <scratch> -SelfLink -Golden -Stage1File <file>`
 
 ```
-stage1/stage2/self-link: identical (SHA 4961EA29...)
-checks: 13321, failures: 0
-GOLDEN CHECK PASS (1128 fixtures)
+stage1/stage2/self-link: identical (SHA 1891FF78...)
+checks: 13335, failures: 0
+GOLDEN CHECK PASS (1129 fixtures)
 BOOTSTRAP PASS
 ```
 
 The pre-I1 baseline is `13155` checks over `1114` fixtures: the eleven
 fixtures of the first pass take it to `13279`, `251` to `13293`, `252` to
-`13307` and `253` to `13321`.  Every count in this note was measured by the
+`13307`, `253` to `13321` and `254` to `13335`.  Every count in this note was measured by the
 `-Golden` build itself and re-checked by a separate `check_golden.ps1` run.
 
 **The SHA is machine-specific.**  It is the hash of a stage-1 executable whose
@@ -128,8 +128,8 @@ than the review measured, so it is fixed at its root:
   statement itself was missing from its record, which is the bug).
 - **docs said kind 14.**  `spec/vyn07.md` §2 and the `parse_static_assert`
   comment named the HIR statement `static_assert` lowers to as kind 14, but
-  `hir_builder.vyn:5346` emits `new_stmt(13, ...)` (14 is `switch`).  Both now
-  say 13.
+  `hir_builder.vyn:5317` (`build_stmt`, `a.kind == 17`) emits
+  `new_stmt(13, ...)` (14 is `switch`).  Both now say 13.
 
 `spec/dropped.md` gained §2.7: four spellings of the dropped structures still
 fall through to the generic parser message (`virtual void f() final`,
@@ -153,19 +153,61 @@ sizes and rounded the total up to 8, while `layout_struct`
 `struct Pair { int32* a; int32* b; }` of `252` is 16 bytes both ways, so that
 fixture could not catch this: the pointer fix and the padding bug cancelled.
 
-`sizeof_type` now delegates to `struct_size` (`emitter.vyn:1447`), a mirror of
-`layout_struct`: the vptr when polymorphic, each base subobject, then the own
-fields (the inherited ones are flattened to the front of `MStruct.fields`, so
-`base_field_count` finds the boundary), every component aligned to
-`sizeof_align` and the total rounded up to the struct alignment.  `new T`
-(`emitter.vyn:4352`) and `p - q` (`:3038`) share it, so the allocation, the
-`getelementptr` stride and the divisor cannot disagree again.
+`sizeof_type` now delegates to `struct_size` (`emitter.vyn:1420`), which
+describes the layout the emitter prints — see round 4 for why it is the
+printed one and not `layout_struct`.  `new T` (`emitter.vyn:4315`) and `p - q`
+(`:3001`) share it, so the allocation, the `getelementptr` stride and the
+divisor cannot disagree.
 
 Three existing records moved, all to the smaller correct size:
 `137_new_struct` 8 → 4 (the struct is a single `int32`),
 `151_new_struct_pad` 16 → 12, `153_new_nested_struct` 16 → 12.  Fixture
 `codegen/253_struct_layout.vyn` pins the three shapes above; its `static_assert`s
 also show that `sizeof()` (folded in HIR) and the emitter now agree.
+
+### Review round 4: a struct with a base class crashed the compiler
+
+The round-3 `struct_size` walked the base subobjects — `find_struct` on
+`MStruct.bnames`, then `align_up(off, struct_align(base)) + struct_size(base)`
+— and recursed into itself.  Any struct with a base class (an empty base is
+enough) reached through `sizeof_type` by `p - q` or `new T` then aborted the
+compiler with an access violation:
+
+```vyn
+struct E { };
+struct C : public E { int8 c; };
+int32 main() { unsafe { C c; if ((&c + 1) - &c != 1) { return 1; } } return 0; }
+```
+
+`8e85ba6`: exit `-1073741819` (`0xC0000005`); stage 1 of `46979ec`: exit 0.
+Golden stayed green because no fixture used `new` or `p - q` on a derived
+struct (`239`–`240` only build one on the stack).
+
+The base walk is also **wrong in principle**: `%struct.Name` is printed with
+the inherited fields flattened (`C : E { int8 c; }` prints `type { i8 }`),
+there is no base subobject, so a size that adds one describes a layout the
+emitter never emits — and `p + n` (opaque `getelementptr` over the printed
+type) would keep a different stride from `p - q`.  `struct_size` now walks
+`MStruct.fields` only — the vptr when polymorphic, then every field (inherited
+ones are already at the front), each aligned with `sizeof_align`, the total
+rounded up to the struct alignment.  `base_field_count` and the whole
+`bnames` path are gone, which removes the crash and the second layout with it.
+
+`254_struct_inherit.vyn` pins the shapes that used to abort: empty base, two
+bases, three levels, a polymorphic base, each with `(&x + 1) - &x` and, where
+an object is allocated, `new` plus field writes.  Gate after the rewrite:
+`checks: 13335, failures: 0`, `GOLDEN CHECK PASS (1129 fixtures)`,
+`BOOTSTRAP PASS` — and the three round-3 records did **not** move again, which
+is the check that the printed layout agrees with `layout_struct` for a struct
+without bases.
+
+Not fixed here, and older than I1: `sizeof(T)` folds in HIR from
+`layout_struct`, which still counts base subobjects, so for an inherited
+struct it reports more than the printed type (`sizeof(PolyD)` 32 vs
+`{ptr, i32, i32}` = 16); and multi-level flattening drops the grandparent's
+fields (`L3 : L2 : L1` prints `{i16, i8}`, `x.v` on `L3` is not found).  Both
+are inheritance bugs, not I1 ones; the fixture only pins the printed stride.
+
 ### Rename regression fixed here
 
 `app/cli.vyn:250` said `legacy .vyn still accepted` — the rename rewrote both

@@ -20928,3 +20928,143 @@ function main
     ret [unsafe]
       int 3
 
+@@ selfhost/corpus/codegen/254_struct_inherit.vyn 3140 0
+function Poly::f
+  return void(Poly& this)
+  block 0
+
+function main
+  return int32_t()
+  block 0
+    alloca C1 c1 [unsafe]
+    condbranch [unsafe]
+      binary '!=' : bool
+        binary '-' : int64_t [lt: local]
+          binary '+' : C1* [lt: local]
+            prefix '&' : C1* [lt: local]
+              ident c1
+            int 1
+          prefix '&' : C1* [lt: local]
+            ident c1
+        int 1
+  block 1
+    alloca C2 c2 [unsafe]
+    condbranch [unsafe]
+      binary '!=' : bool
+        binary '-' : int64_t [lt: local]
+          binary '+' : C2* [lt: local]
+            prefix '&' : C2* [lt: local]
+              ident c2
+            int 1
+          prefix '&' : C2* [lt: local]
+            ident c2
+        int 1
+  block 2
+    ret [unsafe]
+      int 1
+  block 3
+    alloca L3 l3 [unsafe]
+    condbranch [unsafe]
+      binary '!=' : bool
+        binary '-' : int64_t [lt: local]
+          binary '+' : L3* [lt: local]
+            prefix '&' : L3* [lt: local]
+              ident l3
+            int 1
+          prefix '&' : L3* [lt: local]
+            ident l3
+        int 1
+  block 4
+    ret [unsafe]
+      int 2
+  block 5
+    alloca PolyD pd [unsafe]
+    condbranch [unsafe]
+      binary '!=' : bool
+        binary '-' : int64_t [lt: local]
+          binary '+' : PolyD* [lt: local]
+            prefix '&' : PolyD* [lt: local]
+              ident pd
+            int 1
+          prefix '&' : PolyD* [lt: local]
+            ident pd
+        int 1
+  block 6
+    ret [unsafe]
+      int 3
+  block 7
+    alloca C2* q [unsafe]
+      new : C2* [lt: unknown]
+    store [unsafe]
+      member ->a : int32_t [lt: unknown]
+        ident q [lt: unknown]
+      int 1
+    store [unsafe]
+      member ->b : int16_t [lt: unknown]
+        ident q [lt: unknown]
+      int 2
+    store [unsafe]
+      member ->c : int8_t [lt: unknown]
+        ident q [lt: unknown]
+      int 3
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->a : int32_t [lt: unknown]
+          ident q [lt: unknown]
+        int 1
+  block 8
+    ret [unsafe]
+      int 4
+  block 9
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->b : int16_t [lt: unknown]
+          ident q [lt: unknown]
+        int 2
+  block 10
+    ret [unsafe]
+      int 5
+  block 11
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->c : int8_t [lt: unknown]
+          ident q [lt: unknown]
+        int 3
+  block 12
+    ret [unsafe]
+      int 6
+  block 13
+    alloca PolyD* p [unsafe]
+      new : PolyD* [lt: unknown]
+    store [unsafe]
+      member ->x : int32_t [lt: unknown]
+        ident p [lt: unknown]
+      int 8
+    store [unsafe]
+      member ->y : int32_t [lt: unknown]
+        ident p [lt: unknown]
+      int 9
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->x : int32_t [lt: unknown]
+          ident p [lt: unknown]
+        int 8
+  block 14
+    ret [unsafe]
+      int 7
+  block 15
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->y : int32_t [lt: unknown]
+          ident p [lt: unknown]
+        int 9
+  block 16
+    ret [unsafe]
+      int 8
+  block 17
+    ret
+      int 0
+  block 18
+    ret [unsafe]
+      int 9
+

@@ -17202,3 +17202,100 @@ function
             return
               int 3    return
       int 0
+@@ selfhost/corpus/codegen/254_struct_inherit.vyn 2649 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl C1 c1
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident c1                int 1              prefix &
+                ident c1            int 1          then
+          block
+            return
+              int 1        decl C2 c2
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident c2                int 1              prefix &
+                ident c2            int 1          then
+          block
+            return
+              int 2        decl L3 l3
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident l3                int 1              prefix &
+                ident l3            int 1          then
+          block
+            return
+              int 3        decl PolyD pd
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident pd                int 1              prefix &
+                ident pd            int 1          then
+          block
+            return
+              int 4        decl C2* q =
+          new C2
+        expr
+          assign =
+            member -> a
+              ident q            int 1        expr
+          assign =
+            member -> b
+              ident q            int 2        expr
+          assign =
+            member -> c
+              ident q            int 3        if
+          binary !=
+            member -> a
+              ident q            int 1          then
+          block
+            return
+              int 5        if
+          binary !=
+            member -> b
+              ident q            int 2          then
+          block
+            return
+              int 6        if
+          binary !=
+            member -> c
+              ident q            int 3          then
+          block
+            return
+              int 7        decl PolyD* p =
+          new PolyD
+        expr
+          assign =
+            member -> x
+              ident p            int 8        expr
+          assign =
+            member -> y
+              ident p            int 9        if
+          binary !=
+            member -> x
+              ident p            int 8          then
+          block
+            return
+              int 8        if
+          binary !=
+            member -> y
+              ident p            int 9          then
+          block
+            return
+              int 9    return
+      int 0

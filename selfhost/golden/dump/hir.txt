@@ -21627,3 +21627,141 @@ function main
     return
       int 0
 
+@@ selfhost/corpus/codegen/254_struct_inherit.vyn 2910 0
+function Poly::f
+  return void(Poly& this)
+  block
+
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl C1 c1
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : C1*
+                prefix '&' : C1*
+                  ident c1
+                int 1
+              prefix '&' : C1*
+                ident c1
+            int 1
+          block
+            return
+              int 1
+        decl C2 c2
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : C2*
+                prefix '&' : C2*
+                  ident c2
+                int 1
+              prefix '&' : C2*
+                ident c2
+            int 1
+          block
+            return
+              int 2
+        decl L3 l3
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : L3*
+                prefix '&' : L3*
+                  ident l3
+                int 1
+              prefix '&' : L3*
+                ident l3
+            int 1
+          block
+            return
+              int 3
+        decl PolyD pd
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : PolyD*
+                prefix '&' : PolyD*
+                  ident pd
+                int 1
+              prefix '&' : PolyD*
+                ident pd
+            int 1
+          block
+            return
+              int 4
+        decl C2* q =
+          new : C2*
+        expr
+          assign '=' : int32_t
+            member -> a
+              ident q
+            int 1
+        expr
+          assign '=' : int16_t
+            member -> b
+              ident q
+            int 2
+        expr
+          assign '=' : int8_t
+            member -> c
+              ident q
+            int 3
+        if
+          binary '!=' : bool
+            member -> a
+              ident q
+            int 1
+          block
+            return
+              int 5
+        if
+          binary '!=' : bool
+            member -> b
+              ident q
+            int 2
+          block
+            return
+              int 6
+        if
+          binary '!=' : bool
+            member -> c
+              ident q
+            int 3
+          block
+            return
+              int 7
+        decl PolyD* p =
+          new : PolyD*
+        expr
+          assign '=' : int32_t
+            member -> x
+              ident p
+            int 8
+        expr
+          assign '=' : int32_t
+            member -> y
+              ident p
+            int 9
+        if
+          binary '!=' : bool
+            member -> x
+              ident p
+            int 8
+          block
+            return
+              int 8
+        if
+          binary '!=' : bool
+            member -> y
+              ident p
+            int 9
+          block
+            return
+              int 9
+    return
+      int 0
+

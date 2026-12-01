@@ -1,0 +1,46 @@
+// I1 review round 4: struct sizes must follow the printed layout.  The first
+// version of `struct_size` walked the base subobjects through
+// `MStruct.bnames` and recursed into itself, which crashed the compiler on
+// every struct with a base class (empty base included).  The emitter prints
+// inherited fields flattened into `%struct.Name`, so the size is the field
+// run aligned, with no separate base component; `p + n`, `p - q` and `new T`
+// then read the same stride.
+struct E { };
+struct C1 : public E { int8 c; };
+struct A { int32 a; };
+struct B { int16 b; };
+struct C2 : public A, public B { int8 c; };
+struct L1 { int32 v; };
+struct L2 : public L1 { int16 w; };
+struct L3 : public L2 { int8 z; };
+struct Poly {
+    virtual void f() { }
+    int32 x;
+};
+struct PolyD : public Poly { int32 y; };
+
+int32 main() {
+    unsafe {
+        C1 c1;
+        if ((&c1 + 1) - &c1 != 1) { return 1; }
+        C2 c2;
+        if ((&c2 + 1) - &c2 != 1) { return 2; }
+        L3 l3;
+        if ((&l3 + 1) - &l3 != 1) { return 3; }
+        PolyD pd;
+        if ((&pd + 1) - &pd != 1) { return 4; }
+        C2* q = new C2();
+        q->a = 1;
+        q->b = 2;
+        q->c = 3;
+        if (q->a != 1) { return 5; }
+        if (q->b != 2) { return 6; }
+        if (q->c != 3) { return 7; }
+        PolyD* p = new PolyD();
+        p->x = 8;
+        p->y = 9;
+        if (p->x != 8) { return 8; }
+        if (p->y != 9) { return 9; }
+    }
+    return 0;
+}

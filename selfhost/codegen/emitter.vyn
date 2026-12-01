@@ -1383,29 +1383,10 @@ export struct Emitter {
         return this.sizeof_type(t);
     }
 
-    // H6.2y: the inherited fields are flattened to the front of
-    // `MStruct.fields`, so a struct's own fields start after every base's.
-    long base_field_count(long si) {
-        MStruct s;
-        unsafe {
-            s = this.mu->structs[si];
-        }
-        long n = 0;
-        long k = 0;
-        unsafe {
-            while (k < s.nbases) {
-                long bi = this.find_struct(
-                    reinterpret_cast<const char*>(this.mu->bnames[s.bstart + k]));
-                if (bi >= 0) {
-                    n = n + this.mu->structs[bi].nfields;
-                }
-                k = k + 1;
-            }
-        }
-        return n;
-    }
 
-    // The alignment of a struct: the vptr, every base, then every own field.
+    // The alignment of a struct as the emitter prints it: the vptr when
+    // polymorphic, then every field (the inherited ones are already flattened
+    // to the front of `MStruct.fields`, so no base walk is needed).
     long struct_align(long si) {
         MStruct s;
         unsafe {
@@ -1415,20 +1396,8 @@ export struct Emitter {
         if (s.is_poly != 0) {
             a = 8;
         }
-        long k = 0;
+        long j = 0;
         unsafe {
-            while (k < s.nbases) {
-                long bi = this.find_struct(
-                    reinterpret_cast<const char*>(this.mu->bnames[s.bstart + k]));
-                if (bi >= 0) {
-                    long ba = this.struct_align(bi);
-                    if (ba > a) {
-                        a = ba;
-                    }
-                }
-                k = k + 1;
-            }
-            long j = this.base_field_count(si);
             while (j < s.nfields) {
                 long fa = this.sizeof_align(s.fields[j].type);
                 if (fa > a) {
@@ -1440,10 +1409,14 @@ export struct Emitter {
         return a;
     }
 
-    // The laid-out size of a struct, mirroring `layout_struct`
-    // (hir_builder.vyn:1550): the vptr, the base subobjects, then the own
-    // fields, every component aligned to its natural alignment and the total
-    // rounded up to the struct alignment.  `{i8, i32, i8}` is 12, not 8.
+    // The size of a struct as `%struct.Name` is printed: the vptr when
+    // polymorphic, then every field in `MStruct.fields` order, each aligned to
+    // its natural alignment, the total rounded up to the struct alignment.
+    // This is the stride the opaque `getelementptr` applies to `p + n`, so
+    // `p + n`, `p - q` and `new T` cannot disagree.  A base subobject is not a
+    // separate component: the emitter prints inherited fields flattened, so
+    // walking `MStruct.bnames` here would describe a layout that is never
+    // emitted.  `{i8, i32, i8}` is 12, not 8.
     long struct_size(long si) {
         MStruct s;
         unsafe {
@@ -1453,18 +1426,8 @@ export struct Emitter {
         if (s.is_poly != 0) {
             off = 8;
         }
-        long k = 0;
+        long j = 0;
         unsafe {
-            while (k < s.nbases) {
-                long bi = this.find_struct(
-                    reinterpret_cast<const char*>(this.mu->bnames[s.bstart + k]));
-                if (bi >= 0) {
-                    off = this.align_up(off, this.struct_align(bi));
-                    off = off + this.struct_size(bi);
-                }
-                k = k + 1;
-            }
-            long j = this.base_field_count(si);
             while (j < s.nfields) {
                 AType ft = s.fields[j].type;
                 off = this.align_up(off, this.sizeof_align(ft));

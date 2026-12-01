@@ -71,12 +71,18 @@ Ngữ nghĩa:
 - Kết quả `int64`, **đơn vị phần tử**: `(ptrtoint p - ptrtoint q) / sizeof(*p)`
   (emitter `lower_binary`, nhánh hai con trỏ).
 - Đơn vị là `sizeof(*p)` thật của phần tử: con trỏ (`T**`) là 8, struct là
-  **layout có căn chỉnh** như LLVM in ra (`{int32,int32,int32}` = 12,
-  `{int8,int32,int8}` = 12) — đúng bước nhảy mà `p + n` dùng qua
-  `getelementptr`.  `sizeof_type`/`struct_size` (`emitter.vyn:1313`,
-  `:1447`) mirror `layout_struct` của HIR; nhánh `p - q` (`emitter.vyn:3038`)
-  và `new T` (`:4352`) gọi cùng helper, nên cấp phát và phép trừ không lệch
-  nhau.
+  **layout mà emitter in ra** (`%struct.Name`: field kế thừa đã flatten, mỗi
+  field căn chỉnh theo alignment tự nhiên, tổng làm tròn lên alignment của
+  struct) — `{int32,int32,int32}` = 12, `{int8,int32,int8}` = 12, đúng bước
+  nhảy mà `p + n` dùng qua `getelementptr`.  `sizeof_type`
+  (`emitter.vyn:1313`) gọi `struct_size` (`:1420`); nhánh `p - q`
+  (`emitter.vyn:3001`, `lower_binary`) và `new T` (`:4315`, `lower_new`) dùng
+  cùng helper, nên cấp phát và phép trừ không lệch nhau.  Kích thước **không**
+  đi qua `MStruct.bnames`: base không phải subobject trong kiểu in ra, nên
+  cộng thêm base sẽ mô tả một layout không hề được emit.
+  `sizeof()` fold ở HIR theo `layout_struct` (`hir_builder.vyn:1550`) nên với
+  struct **có base** vẫn lớn hơn kiểu in ra; đó là lỗi cũ của `layout_struct`,
+  ngoài phạm vi I1.
 - `p + q` (cộng hai con trỏ) vẫn bị từ chối: `adding two pointers is not
   supported in the Vyn subset` — C++ cũng cấm, không có gì để thay thế.
 - `p ± n` (con trỏ ± số nguyên) giữ nguyên hành vi cũ (GEP).
@@ -89,6 +95,7 @@ Site: `hir_builder.vyn` `build_binary` (nhánh `+`/`-`), `emitter.vyn` `lower_bi
 | `selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn` | link + chạy: exit 0 (`int32**`: `d == 1`, `void**`: `e == 2`) |
 | `selfhost/corpus/codegen/252_ptr_sub_struct.vyn` | link + chạy: exit 0 (struct 16 byte: `d == 1`; `new Pair()` cấp 16) |
 | `selfhost/corpus/codegen/253_struct_layout.vyn` | link + chạy: exit 0 (`{int32×3}` 12 B và `{int8,int16}` 4 B: `d == 1`; `new Q()` cấp 12) |
+| `selfhost/corpus/codegen/254_struct_inherit.vyn` | link + chạy: exit 0 (base rỗng, đa base, 3 tầng, base đa hình: `(&x+1)-&x == 1`; `new` + ghi field) |
 | `selfhost/corpus/hir/type/e_55_ptr_add.vyn` | `adding two pointers ...` |
 
 ---
