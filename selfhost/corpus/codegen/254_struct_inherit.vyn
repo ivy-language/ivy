@@ -1,10 +1,10 @@
-// I1 review round 4: struct sizes must follow the printed layout.  The first
-// version of `struct_size` walked the base subobjects through
-// `MStruct.bnames` and recursed into itself, which crashed the compiler on
-// every struct with a base class (empty base included).  The emitter prints
-// inherited fields flattened into `%struct.Name`, so the size is the field
-// run aligned, with no separate base component; `p + n`, `p - q` and `new T`
-// then read the same stride.
+// A struct's size is the layout the emitter prints, bases included:
+// `%struct.Name` holds the inherited fields flattened, so the size is the
+// field run aligned with no separate base component.  Sizing it by walking
+// the base subobjects instead both disagreed with the `getelementptr`
+// stride and crashed the compiler here (empty base included); these shapes
+// pin that `p + n`, `p - q` and `new T` read the same stride, and the
+// golden IR pins the `__vyn_alloc` size on the `new` paths.
 struct E { };
 struct C1 : public E { int8 c; };
 struct A { int32 a; };

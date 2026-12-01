@@ -1383,7 +1383,6 @@ export struct Emitter {
         return this.sizeof_type(t);
     }
 
-
     // The alignment of a struct as the emitter prints it: the vptr when
     // polymorphic, then every field (the inherited ones are already flattened
     // to the front of `MStruct.fields`, so no base walk is needed).

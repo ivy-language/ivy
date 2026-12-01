@@ -16,7 +16,7 @@ place the drop list lives.
 | feature | site | fixtures | measured |
 | --- | --- | --- | --- |
 | `static_assert(cond[, "msg"]);` | `parser.vyn:3617` (`parse_static_assert`, statement kind 17) → `hir_builder.vyn:5317` (folds with `eval_const_expr`, returns the empty statement `new_stmt(13, ...)`) | `hir/constexpr/63_static_assert_ok.vyn`, `e_11_static_assert_false.vyn`, `e_12_static_assert_nonconst.vyn` | true: `--hir` exit 0 and no MIR/codegen branch sees the statement, so `--llvm` emits nothing for it; false: `static assertion failed: "one plus one is two"`; non-constant: `static_assert condition is not a constant expression`; both exit 1 |
-| `p - q` | `hir_builder.vyn:6979` (result type `int64`) → `emitter.vyn:2905` (`sub` on the two `ptrtoint`s, then `sdiv` by `sizeof(*p)`) | `codegen/250_ptr_sub.vyn`, `hir/type/e_55_ptr_add.vyn`, `hir/type/e_11_binary_ptr_sub.vyn` | `250_ptr_sub.vyn` exits 0 through the `link` section (`d == 3`, `e == 2`, `z == 0`); `p + q` is still rejected; different pointee types give `'-' between incompatible types` |
+| `p - q` | `hir_builder.vyn:6979` (result type `int64`) → `emitter.vyn` `lower_binary` (`sub` on the two `ptrtoint`s, then `sdiv` by `sizeof(*p)`; `:3001` at this commit) | `codegen/250_ptr_sub.vyn`, `hir/type/e_55_ptr_add.vyn`, `hir/type/e_11_binary_ptr_sub.vyn` | `250_ptr_sub.vyn` exits 0 through the `link` section (`d == 3`, `e == 2`, `z == 0`); `p + q` is still rejected; different pointee types give `'-' between incompatible types` |
 
 `static_assert` is **block scope only**: outside a function body the parser does
 not treat it as a statement, so 0.7 documents that limit (`vyn07.md` §2) rather
@@ -76,8 +76,9 @@ differently, which is where `+113` and `+124` come from for the first pass:
   fixture is linked, so `-o` writes no `.i`);
 - `link_fixtures` counts `corpus/codegen/*` fixtures that link, i.e. every one
   of them: the `243/244_import_*` pair is not in `corpus.txt` at all, so the
-  count is 290 at `0b0498d` (292 files − 2), 291 at `2b688e1` (with `251`) and
-  292 now (with `252`).  The `291` this note carried before I1 was stale.
+  count is 290 at `0b0498d` (292 files − 2), 291 at `2b688e1` (with `251`),
+  292 with `252`, 293 with `253` and 294 with `254`.  The `291` this note
+  carried before I1 was stale.
 
 The `expected:I1` provenance is **self-referential**: the C++ oracle was retired
 at H9.9, so these records say "stage1 of this commit", not "clang agrees".
@@ -114,7 +115,7 @@ than the review measured, so it is fixed at its root:
   (`emitter.vyn:1313`) keys its scalar table on `base` and ignored
   `ptr_depth`, so `int32** - int32**` divided by 4 (IR `sdiv ..., 4`) while
   `p + n` advanced by 8 and `q - base` returned 2.  A pointer is now 8 bytes
-  there, and the ptr-diff branch (`emitter.vyn:3038`) just asks for
+  there, and the ptr-diff branch (`emitter.vyn:3001`) just asks for
   `sizeof_type(element)`.  Fixture `codegen/251_ptr_sub_ptrptr.vyn`
   (`int32**` → 1, `void**` → 2, `link` record exits 0).  This fix was still
   incomplete for structs — see round 3 below.
@@ -207,6 +208,10 @@ struct it reports more than the printed type (`sizeof(PolyD)` 32 vs
 `{ptr, i32, i32}` = 16); and multi-level flattening drops the grandparent's
 fields (`L3 : L2 : L1` prints `{i16, i8}`, `x.v` on `L3` is not found).  Both
 are inheritance bugs, not I1 ones; the fixture only pins the printed stride.
+`max_align_t` is a third: `llvm_type` prints it `i8` (`emitter.vyn:1288`) while
+`sizeof_type` sizes it 8, so `struct S { max_align_t m; int8 b; }` prints
+`{ i8, i8 }` (stride 2) and is still sized 16 - the divisor and the
+`__vyn_alloc` disagree for that one field type, before and after this commit.
 
 ### Rename regression fixed here
 
