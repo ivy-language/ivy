@@ -88,7 +88,7 @@ at H9.9, so these records say "stage1 of this commit", not "clang agrees".
 `powershell -NoProfile -File selfhost/build.ps1 -TempRoot <scratch> -SelfLink -Golden -Stage1File <file>`
 
 ```
-stage1/stage2/self-link: identical (SHA 4E64CBC0...)
+stage1/stage2/self-link: identical (SHA 17B064DE..., measured at 185a495)
 checks: 13349, failures: 0
 GOLDEN CHECK PASS (1130 fixtures)
 BOOTSTRAP PASS
