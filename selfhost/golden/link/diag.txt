@@ -595,3 +595,5 @@ vyn: '<OUT>\app.exe' generated
 vyn: '<OUT>\app.exe' generated
 @@ selfhost/corpus/codegen/254_struct_inherit.vyn 31 0
 vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 31 0
+vyn: '<OUT>\app.exe' generated

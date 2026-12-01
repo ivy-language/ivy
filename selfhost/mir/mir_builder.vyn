@@ -3835,6 +3835,52 @@ export struct MirBuilder {
         }
         return -1;
     }
+    // The fields of a struct as the emitter prints them: every base's fields
+    // first, recursively (a grandparent's run before its child's), then the
+    // struct's own.  Copying one level only dropped anything deeper, so
+    // `find_field` missed the field, the member access fell back to index 0
+    // and wrote into another field's slot - at a width the printed size does
+    // not reserve.
+    void push_hfields(long hsi, long mi) {
+        HStruct s;
+        unsafe {
+            s = this.hu.structs[hsi];
+        }
+        long bk = 0;
+        while (bk < s.nbases) {
+            long bp = 0;
+            unsafe {
+                bp = this.hu.bnames[s.bstart + bk];
+            }
+            long bi = -1;
+            unsafe {
+                const char* bnm = reinterpret_cast<const char*>(bp);
+                bi = this.find_hstruct(bnm);
+            }
+            if (bi >= 0) {
+                this.push_hfields(bi, mi);
+            }
+            bk = bk + 1;
+        }
+        long fj = 0;
+        while (fj < s.nfields) {
+            HField f;
+            unsafe {
+                f = s.fields[fj];
+            }
+            long mf = this.mu.fld_n;
+            if (mf < this.mu.fld_cap) {
+                unsafe {
+                    this.mu.fields[mf].name = f.name;
+                    this.mu.fields[mf].type = f.type;
+                    this.mu.structs[mi].nfields =
+                        this.mu.structs[mi].nfields + 1;
+                }
+                this.mu.fld_n = mf + 1;
+            }
+            fj = fj + 1;
+        }
+    }
 
     // H6.2y: the index of the MIR struct named `name`, or -1.
     long find_mstruct(const char* name) {
@@ -3984,62 +4030,11 @@ export struct MirBuilder {
                     }
                     bk = bk + 1;
                 }
-                // Inherited fields come first (after the vptr).
-                bk = 0;
-                while (bk < hs.nbases) {
-                    long bp = 0;
-                    unsafe {
-                        bp = this.hu.bnames[hs.bstart + bk];
-                    }
-                    long bi = -1;
-                    unsafe {
-                        const char* bnm = reinterpret_cast<const char*>(bp);
-                        bi = this.find_hstruct(bnm);
-                    }
-                    if (bi >= 0) {
-                        HStruct bs;
-                        unsafe {
-                            bs = this.hu.structs[bi];
-                        }
-                        long bfj = 0;
-                        while (bfj < bs.nfields) {
-                            HField bf;
-                            unsafe {
-                                bf = bs.fields[bfj];
-                            }
-                            long mf = this.mu.fld_n;
-                            if (mf < this.mu.fld_cap) {
-                                unsafe {
-                                    this.mu.fields[mf].name = bf.name;
-                                    this.mu.fields[mf].type = bf.type;
-                                    this.mu.structs[mi].nfields =
-                                        this.mu.structs[mi].nfields + 1;
-                                }
-                                this.mu.fld_n = mf + 1;
-                            }
-                            bfj = bfj + 1;
-                        }
-                    }
-                    bk = bk + 1;
-                }
-                long fj = 0;
-                while (fj < hs.nfields) {
-                    HField hf;
-                    unsafe {
-                        hf = hs.fields[fj];
-                    }
-                    long mf = this.mu.fld_n;
-                    if (mf < this.mu.fld_cap) {
-                        unsafe {
-                            this.mu.fields[mf].name = hf.name;
-                            this.mu.fields[mf].type = hf.type;
-                            this.mu.structs[mi].nfields =
-                                this.mu.structs[mi].nfields + 1;
-                        }
-                        this.mu.fld_n = mf + 1;
-                    }
-                    fj = fj + 1;
-                }
+                // Inherited fields come first (after the vptr), depth first:
+                // a grandparent's run before its child's, so the flattened
+                // list matches what `%struct.Name` prints.
+                // `push_hfields` copies this struct's own fields too.
+                this.push_hfields(si, mi);
                 // Vtable: the base entries first, then this struct's own
                 // virtual methods (an override replaces the base slot).
                 if (hs.is_poly != 0) {

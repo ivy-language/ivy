@@ -21765,3 +21765,163 @@ function main
     return
       int 0
 
+@@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 3238 0
+function P::f
+  return void(P& this)
+  block
+
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl L l
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : L*
+                prefix '&' : L*
+                  ident l
+                int 1
+              prefix '&' : L*
+                ident l
+            int 1
+          block
+            return
+              int 1
+        expr
+          assign '=' : int32_t
+            member . g
+              ident l
+            int 111
+        expr
+          assign '=' : int16_t
+            member . m
+              ident l
+            int 222
+        expr
+          assign '=' : int8_t
+            member . l
+              ident l
+            int 33
+        if
+          binary '!=' : bool
+            member . g
+              ident l
+            int 111
+          block
+            return
+              int 2
+        if
+          binary '!=' : bool
+            member . m
+              ident l
+            int 222
+          block
+            return
+              int 3
+        if
+          binary '!=' : bool
+            member . l
+              ident l
+            int 33
+          block
+            return
+              int 4
+        decl L* p =
+          new : L*
+        expr
+          assign '=' : int32_t
+            member -> g
+              ident p
+            int 111
+        expr
+          assign '=' : int16_t
+            member -> m
+              ident p
+            int 222
+        expr
+          assign '=' : int8_t
+            member -> l
+              ident p
+            int 33
+        if
+          binary '!=' : bool
+            member -> g
+              ident p
+            int 111
+          block
+            return
+              int 5
+        if
+          binary '!=' : bool
+            member -> m
+              ident p
+            int 222
+          block
+            return
+              int 6
+        if
+          binary '!=' : bool
+            member -> l
+              ident p
+            int 33
+          block
+            return
+              int 7
+        decl R r
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : R*
+                prefix '&' : R*
+                  ident r
+                int 1
+              prefix '&' : R*
+                ident r
+            int 1
+          block
+            return
+              int 8
+        expr
+          assign '=' : int32_t
+            member . x
+              ident r
+            int 1
+        expr
+          assign '=' : int32_t
+            member . y
+              ident r
+            int 2
+        expr
+          assign '=' : int32_t
+            member . z
+              ident r
+            int 3
+        if
+          binary '!=' : bool
+            member . x
+              ident r
+            int 1
+          block
+            return
+              int 9
+        if
+          binary '!=' : bool
+            member . y
+              ident r
+            int 2
+          block
+            return
+              int 10
+        if
+          binary '!=' : bool
+            member . z
+              ident r
+            int 3
+          block
+            return
+              int 11
+    return
+      int 0
+

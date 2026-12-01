@@ -79,7 +79,11 @@ Ngữ nghĩa:
   (`emitter.vyn:3001`, `lower_binary`) và `new T` (`:4315`, `lower_new`) dùng
   cùng helper, nên cấp phát và phép trừ không lệch nhau.  Kích thước **không**
   đi qua `MStruct.bnames`: base không phải subobject trong kiểu in ra, nên
-  cộng thêm base sẽ mô tả một layout không hề được emit.
+  cộng thêm base sẽ mô tả một layout không hề được emit.  Thứ tự field trong
+  `MStruct.fields` do `MirBuilder::push_hfields` (`mir_builder.vyn:3844`) dựng
+  **đệ quy** theo base: field của ông trước, rồi của cha, rồi của chính struct
+  — trước đây chỉ copy base trực tiếp nên field của ông bị mất và phép truy
+  cập rơi về index 0.
   `sizeof()` fold ở HIR theo `layout_struct` (`hir_builder.vyn:1550`) nên với
   struct **có base** vẫn lớn hơn kiểu in ra; đó là lỗi cũ của `layout_struct`,
   ngoài phạm vi I1.
@@ -96,6 +100,7 @@ Site: `hir_builder.vyn` `build_binary` (nhánh `+`/`-`), `emitter.vyn` `lower_bi
 | `selfhost/corpus/codegen/252_ptr_sub_struct.vyn` | link + chạy: exit 0 (struct 16 byte: `d == 1`; `new Pair()` cấp 16) |
 | `selfhost/corpus/codegen/253_struct_layout.vyn` | link + chạy: exit 0 (`{int32×3}` 12 B và `{int8,int16}` 4 B: `d == 1`; `new Q()` cấp 12) |
 | `selfhost/corpus/codegen/254_struct_inherit.vyn` | link + chạy: exit 0 (base rỗng, đa base, 3 tầng, base đa hình: `(&x+1)-&x == 1`; `new` + ghi field) |
+| `selfhost/corpus/codegen/255_struct_deep_inherit.vyn` | link + chạy: exit 0 (`G → M → L` 3 tầng: ghi/đọc `g`, `m`, `l` qua cả stack và `new`, `{int32,int16,int8}` = 8 B; `R : Q : P` đa hình 3 tầng) |
 | `selfhost/corpus/hir/type/e_55_ptr_add.vyn` | `adding two pointers ...` |
 
 ---

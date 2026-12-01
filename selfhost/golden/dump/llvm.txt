@@ -27765,11 +27765,11 @@ define i32 @main() {
 }
 
 declare ptr @__vyn_alloc(i64)
-@@ selfhost/corpus/codegen/254_struct_inherit.vyn 4374 0
+@@ selfhost/corpus/codegen/254_struct_inherit.vyn 4379 0
 ; LLVM IR emitted by vyn
 %struct.C1 = type { i8 }
 %struct.C2 = type { i32, i16, i8 }
-%struct.L3 = type { i16, i8 }
+%struct.L3 = type { i32, i16, i8 }
 %struct.Poly = type { ptr, i32 }
 %struct.PolyD = type { ptr, i32, i32 }
 
@@ -27826,7 +27826,7 @@ store %struct.L3 zeroinitializer, ptr %l3.2
 %tmp.17 = ptrtoint ptr %tmp.16 to i64
 %tmp.18 = ptrtoint ptr %l3.2 to i64
 %tmp.19 = sub i64 %tmp.17, %tmp.18
-%tmp.20 = sdiv i64 %tmp.19, 4
+%tmp.20 = sdiv i64 %tmp.19, 8
 %tmp.21 = sext i32 1 to i64
 %tmp.22 = icmp ne i64 %tmp.20, %tmp.21
 br i1 %tmp.22, label %bb6, label %bb5
@@ -27914,6 +27914,172 @@ bb17:
 ret i32 0
 bb18:
 ret i32 9
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+declare ptr @__vyn_alloc(i64)
+@@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 4545 0
+; LLVM IR emitted by vyn
+%struct.L = type { i32, i16, i8 }
+%struct.P = type { ptr, i32 }
+%struct.Q = type { ptr, i32, i32 }
+%struct.R = type { ptr, i32, i32, i32 }
+
+@_ZTVP = internal constant [ 1 x ptr ] [
+  ptr @"?f@P@@YXAAV@Z"
+]
+@_ZTVQ = internal constant [ 1 x ptr ] [
+  ptr @"?f@P@@YXAAV@Z"
+]
+@_ZTVR = internal constant [ 1 x ptr ] [
+  ptr @"?f@P@@YXAAV@Z"
+]
+
+define void @"?f@P@@YXAAV@Z"(ptr %arg0) {
+%this.0 = alloca ptr
+store ptr %arg0, ptr %this.0
+br label %bb0
+bb0:
+ret void
+}
+
+define i32 @vyn_main() {
+%l.0 = alloca %struct.L
+%p.1 = alloca ptr
+%r.2 = alloca %struct.R
+br label %bb0
+bb0:
+store %struct.L zeroinitializer, ptr %l.0
+%tmp.0 = inttoptr i32 1 to ptr
+%tmp.1 = getelementptr %struct.L, ptr %l.0, i32 1
+%tmp.2 = ptrtoint ptr %tmp.1 to i64
+%tmp.3 = ptrtoint ptr %l.0 to i64
+%tmp.4 = sub i64 %tmp.2, %tmp.3
+%tmp.5 = sdiv i64 %tmp.4, 8
+%tmp.6 = sext i32 1 to i64
+%tmp.7 = icmp ne i64 %tmp.5, %tmp.6
+br i1 %tmp.7, label %bb2, label %bb1
+bb1:
+%tmp.8 = getelementptr %struct.L, ptr %l.0, i32 0, i32 0
+store i32 111, ptr %tmp.8
+%tmp.9 = getelementptr %struct.L, ptr %l.0, i32 0, i32 1
+%tmp.10 = trunc i32 222 to i16
+store i16 %tmp.10, ptr %tmp.9
+%tmp.11 = getelementptr %struct.L, ptr %l.0, i32 0, i32 2
+%tmp.12 = trunc i32 33 to i8
+store i8 %tmp.12, ptr %tmp.11
+%tmp.13 = getelementptr %struct.L, ptr %l.0, i32 0, i32 0
+%tmp.14 = load i32, ptr %tmp.13
+%tmp.15 = icmp ne i32 %tmp.14, 111
+br i1 %tmp.15, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.16 = getelementptr %struct.L, ptr %l.0, i32 0, i32 1
+%tmp.17 = load i16, ptr %tmp.16
+%tmp.18 = trunc i32 222 to i16
+%tmp.19 = icmp ne i16 %tmp.17, %tmp.18
+br i1 %tmp.19, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+%tmp.20 = getelementptr %struct.L, ptr %l.0, i32 0, i32 2
+%tmp.21 = load i8, ptr %tmp.20
+%tmp.22 = trunc i32 33 to i8
+%tmp.23 = icmp ne i8 %tmp.21, %tmp.22
+br i1 %tmp.23, label %bb8, label %bb7
+bb6:
+ret i32 3
+bb7:
+%tmp.24 = call ptr @__vyn_alloc(i64 8)
+store ptr %tmp.24, ptr %p.1
+%tmp.25 = load ptr, ptr %p.1
+%tmp.26 = getelementptr %struct.L, ptr %tmp.25, i32 0, i32 0
+store i32 111, ptr %tmp.26
+%tmp.27 = load ptr, ptr %p.1
+%tmp.28 = getelementptr %struct.L, ptr %tmp.27, i32 0, i32 1
+%tmp.29 = trunc i32 222 to i16
+store i16 %tmp.29, ptr %tmp.28
+%tmp.30 = load ptr, ptr %p.1
+%tmp.31 = getelementptr %struct.L, ptr %tmp.30, i32 0, i32 2
+%tmp.32 = trunc i32 33 to i8
+store i8 %tmp.32, ptr %tmp.31
+%tmp.33 = load ptr, ptr %p.1
+%tmp.34 = getelementptr %struct.L, ptr %tmp.33, i32 0, i32 0
+%tmp.35 = load i32, ptr %tmp.34
+%tmp.36 = icmp ne i32 %tmp.35, 111
+br i1 %tmp.36, label %bb10, label %bb9
+bb8:
+ret i32 4
+bb9:
+%tmp.37 = load ptr, ptr %p.1
+%tmp.38 = getelementptr %struct.L, ptr %tmp.37, i32 0, i32 1
+%tmp.39 = load i16, ptr %tmp.38
+%tmp.40 = trunc i32 222 to i16
+%tmp.41 = icmp ne i16 %tmp.39, %tmp.40
+br i1 %tmp.41, label %bb12, label %bb11
+bb10:
+ret i32 5
+bb11:
+%tmp.42 = load ptr, ptr %p.1
+%tmp.43 = getelementptr %struct.L, ptr %tmp.42, i32 0, i32 2
+%tmp.44 = load i8, ptr %tmp.43
+%tmp.45 = trunc i32 33 to i8
+%tmp.46 = icmp ne i8 %tmp.44, %tmp.45
+br i1 %tmp.46, label %bb14, label %bb13
+bb12:
+ret i32 6
+bb13:
+store %struct.R zeroinitializer, ptr %r.2
+%tmp.47 = getelementptr %struct.R, ptr %r.2, i32 0, i32 0
+store ptr @_ZTVR, ptr %tmp.47
+%tmp.48 = inttoptr i32 1 to ptr
+%tmp.49 = getelementptr %struct.R, ptr %r.2, i32 1
+%tmp.50 = ptrtoint ptr %tmp.49 to i64
+%tmp.51 = ptrtoint ptr %r.2 to i64
+%tmp.52 = sub i64 %tmp.50, %tmp.51
+%tmp.53 = sdiv i64 %tmp.52, 24
+%tmp.54 = sext i32 1 to i64
+%tmp.55 = icmp ne i64 %tmp.53, %tmp.54
+br i1 %tmp.55, label %bb16, label %bb15
+bb14:
+ret i32 7
+bb15:
+%tmp.56 = getelementptr %struct.R, ptr %r.2, i32 0, i32 1
+store i32 1, ptr %tmp.56
+%tmp.57 = getelementptr %struct.R, ptr %r.2, i32 0, i32 2
+store i32 2, ptr %tmp.57
+%tmp.58 = getelementptr %struct.R, ptr %r.2, i32 0, i32 3
+store i32 3, ptr %tmp.58
+%tmp.59 = getelementptr %struct.R, ptr %r.2, i32 0, i32 1
+%tmp.60 = load i32, ptr %tmp.59
+%tmp.61 = icmp ne i32 %tmp.60, 1
+br i1 %tmp.61, label %bb18, label %bb17
+bb16:
+ret i32 8
+bb17:
+%tmp.62 = getelementptr %struct.R, ptr %r.2, i32 0, i32 2
+%tmp.63 = load i32, ptr %tmp.62
+%tmp.64 = icmp ne i32 %tmp.63, 2
+br i1 %tmp.64, label %bb20, label %bb19
+bb18:
+ret i32 9
+bb19:
+%tmp.65 = getelementptr %struct.R, ptr %r.2, i32 0, i32 3
+%tmp.66 = load i32, ptr %tmp.65
+%tmp.67 = icmp ne i32 %tmp.66, 3
+br i1 %tmp.67, label %bb22, label %bb21
+bb20:
+ret i32 10
+bb21:
+ret i32 0
+bb22:
+ret i32 11
 }
 
 ; C1: C entry point — calls vyn_main()

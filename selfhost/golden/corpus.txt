@@ -1127,3 +1127,4 @@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn
 selfhost/corpus/codegen/252_ptr_sub_struct.vyn
 selfhost/corpus/codegen/253_struct_layout.vyn
 selfhost/corpus/codegen/254_struct_inherit.vyn
+selfhost/corpus/codegen/255_struct_deep_inherit.vyn

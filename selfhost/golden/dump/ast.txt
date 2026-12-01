@@ -17299,3 +17299,114 @@ function
             return
               int 9    return
       int 0
+@@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 3028 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl L l
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident l                int 1              prefix &
+                ident l            int 1          then
+          block
+            return
+              int 1        expr
+          assign =
+            member . g
+              ident l            int 111        expr
+          assign =
+            member . m
+              ident l            int 222        expr
+          assign =
+            member . l
+              ident l            int 33        if
+          binary !=
+            member . g
+              ident l            int 111          then
+          block
+            return
+              int 2        if
+          binary !=
+            member . m
+              ident l            int 222          then
+          block
+            return
+              int 3        if
+          binary !=
+            member . l
+              ident l            int 33          then
+          block
+            return
+              int 4        decl L* p =
+          new L
+        expr
+          assign =
+            member -> g
+              ident p            int 111        expr
+          assign =
+            member -> m
+              ident p            int 222        expr
+          assign =
+            member -> l
+              ident p            int 33        if
+          binary !=
+            member -> g
+              ident p            int 111          then
+          block
+            return
+              int 5        if
+          binary !=
+            member -> m
+              ident p            int 222          then
+          block
+            return
+              int 6        if
+          binary !=
+            member -> l
+              ident p            int 33          then
+          block
+            return
+              int 7        decl R r
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident r                int 1              prefix &
+                ident r            int 1          then
+          block
+            return
+              int 8        expr
+          assign =
+            member . x
+              ident r            int 1        expr
+          assign =
+            member . y
+              ident r            int 2        expr
+          assign =
+            member . z
+              ident r            int 3        if
+          binary !=
+            member . x
+              ident r            int 1          then
+          block
+            return
+              int 9        if
+          binary !=
+            member . y
+              ident r            int 2          then
+          block
+            return
+              int 10        if
+          binary !=
+            member . z
+              ident r            int 3          then
+          block
+            return
+              int 11    return
+      int 0

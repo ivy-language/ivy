@@ -77,8 +77,8 @@ differently, which is where `+113` and `+124` come from for the first pass:
 - `link_fixtures` counts `corpus/codegen/*` fixtures that link, i.e. every one
   of them: the `243/244_import_*` pair is not in `corpus.txt` at all, so the
   count is 290 at `0b0498d` (292 files − 2), 291 at `2b688e1` (with `251`),
-  292 with `252`, 293 with `253` and 294 with `254`.  The `291` this note
-  carried before I1 was stale.
+  292 with `252`, 293 with `253`, 294 with `254` and 295 with `255`.  The
+  `291` this note carried before I1 was stale.
 
 The `expected:I1` provenance is **self-referential**: the C++ oracle was retired
 at H9.9, so these records say "stage1 of this commit", not "clang agrees".
@@ -88,15 +88,15 @@ at H9.9, so these records say "stage1 of this commit", not "clang agrees".
 `powershell -NoProfile -File selfhost/build.ps1 -TempRoot <scratch> -SelfLink -Golden -Stage1File <file>`
 
 ```
-stage1/stage2/self-link: identical (SHA 1891FF78...)
-checks: 13335, failures: 0
-GOLDEN CHECK PASS (1129 fixtures)
+stage1/stage2/self-link: identical (SHA 4E64CBC0...)
+checks: 13349, failures: 0
+GOLDEN CHECK PASS (1130 fixtures)
 BOOTSTRAP PASS
 ```
 
 The pre-I1 baseline is `13155` checks over `1114` fixtures: the eleven
 fixtures of the first pass take it to `13279`, `251` to `13293`, `252` to
-`13307`, `253` to `13321` and `254` to `13335`.  Every count in this note was measured by the
+`13307`, `253` to `13321`, `254` to `13335` and `255` to `13349`.  Every count in this note was measured by the
 `-Golden` build itself and re-checked by a separate `check_golden.ps1` run.
 
 **The SHA is machine-specific.**  It is the hash of a stage-1 executable whose
@@ -205,14 +205,35 @@ without bases.
 Not fixed here, and older than I1: `sizeof(T)` folds in HIR from
 `layout_struct`, which still counts base subobjects, so for an inherited
 struct it reports more than the printed type (`sizeof(PolyD)` 32 vs
-`{ptr, i32, i32}` = 16); and multi-level flattening drops the grandparent's
-fields (`L3 : L2 : L1` prints `{i16, i8}`, `x.v` on `L3` is not found).  Both
-are inheritance bugs, not I1 ones; the fixture only pins the printed stride.
+`{ptr, i32, i32}` = 16).  That is an HIR-side bug, not an emitter one; the
+fixtures only pin the printed stride.
 `max_align_t` is a third: `llvm_type` prints it `i8` (`emitter.vyn:1288`) while
 `sizeof_type` sizes it 8, so `struct S { max_align_t m; int8 b; }` prints
 `{ i8, i8 }` (stride 2) and is still sized 16 - the divisor and the
 `__vyn_alloc` disagree for that one field type, before and after this commit.
 
+### Review round 5: a grandparent's field was dropped
+
+`mir_builder` flattened only the *direct* bases' fields into
+`MStruct.fields`, so `L3 : L2 : L1` produced the run `{m, z}` and `v` did not
+exist in the MIR struct at all.  `find_field` returned -1, `lower_member_addr`
+fell back to index 0 whenever `strict == 0`, and `p->v = 123456` stored four
+bytes into `m`'s slot - which the printed `{i16, i8}` (4 bytes) and the
+`__vyn_alloc` that now matches it did not reserve.  A read of the same field
+raised `internal: field not found in struct` instead, on the second access in
+the same function.
+
+`MirBuilder::push_hfields` (`mir_builder.vyn:3844`, called from `build()` at
+`:4037`) walks the bases depth first - a grandparent's run before its child's -
+and then copies the struct's own fields, which is the order `%struct.Name`
+prints.  `%struct.L3` becomes `{i32, i16, i8}`, the field is found, the store
+lands inside the object and `struct_size` reserves 8 bytes for it.
+
+`255_struct_deep_inherit.vyn` pins a three-level chain on the stack and on the
+heap plus a polymorphic three-level chain (`R : Q : P`), whose vtable run the
+same flattening feeds.  It is the only fixture whose records moved: the
+single-level `239`/`240`/`254` shapes and every other golden stayed byte-equal,
+so this changes no layout that was already right.
 ### Rename regression fixed here
 
 `app/cli.vyn:250` said `legacy .vyn still accepted` — the rename rewrote both
