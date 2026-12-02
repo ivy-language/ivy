@@ -330,6 +330,7 @@ a polymorphic base: `sizeof` = stride = 16), `261_init_list_poly.vyn`
 Gate: `13457` checks over `1138` fixtures, `301` of them linking; stage 1,
 stage 2 and the self-link are the same binary
 (`F0EF4FF5845B653C0D0E766FBC766267032265385E7DB8DA804C5401FDC6669F`).
+
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in
