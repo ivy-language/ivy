@@ -91,9 +91,44 @@ tới nó.
 
 ---
 
+### 2.3. ABI nguồn: vtable, RTTI, tên mangled
+
+0.7 **cố tình** không theo ABI nào. Codegen hiện tại sinh tên symbol mang kiểu
+Itanium nhưng không đúng chuẩn, và vtable không có RTTI:
+
+- `_ZTV<struct>` (emitter `emit_vtable_symbol`, `emitter.vyn:5435`) chỉ là tên có hình
+  dạng Itanium; bộ chữ ký hàm thì theo kiểu MSVC (`?f@PB@@YHAAV@Z`). Hai hệ
+  trộn nhau trong cùng một object.
+- Vtable Vyn không có cặp RTTI ở hai slot đầu (offset-to-top / typeinfo pointer)
+  như Itanium, cũng không có Complete/Object locator như MSVC. `dynamic_cast`,
+  `typeid`, `catch` theo kiểu C++ vì thế **không thể** chạy trên object Vyn.
+- Hàm thành viên mang kiểu MSVC nhưng không có thunk điều chỉnh `this` cho đa
+  kế thừa; tham số/thứ tự trả về khác cả hai ABI (con trỏ trả về, `sret`).
+- Không có `noexcept`, exception table, hay `#pragma pack` ảnh hưởng layout.
+
+**Quyết định của 0.7**: vi phạm cả Itanium C++ ABI lẫn MSVC ABI là **có chủ ý**,
+không phải bỏ sót. 0.7 chỉ cần self-host: mọi object trong một bản build cùng
+một compiler, không có object của C++ nào trộn vào, và không có `dynamic_cast`
+trong subset. Khoá một ABI đúng chuẩn ngay bây giờ là tự tay cố định layout
+(`vptr`, thừa kế ảo, đa kế thừa, thứ tự destructor, `vcall` thunk) trước khi có
+số đo nào cho biết cái nào thực sự cần — cùng lý do 0.6 ghi `max_align_t` là
+chỗ lệch đã biết thay vì sửa nó.
+
+**Hệ quả phải nói rõ**: truyền class có hàm ảo, hoặc gọi ảo xuyên biên giới
+Vyn ↔ C++ **hôm nay không hoạt động**. Không được ghi là tương thích ABI.
+
+**Điều kiện mở lại**: có use case FFI thật cần gọi hàm ảo hoặc truyền object
+đa hình vào thư viện C++/Win32. Gói 7.x sẽ phải chọn **một** ABI (Itanium là
+ứng viên vì LLVM/clang dùng), khoá nó bằng fixture ABI (`sizeof`, offset
+`vptr`, thứ tự vtable, tên symbol) và chỉ khi đó mới thêm `dynamic_cast`/RTTI.
+
+---
+
 ## 3. Quan hệ với 0.7 và dòng 7.x
 
-0.7.0 **không** làm hai mục trên. Chúng không nằm trong bảng 8 cấu trúc của `PLAN.md` `I1`
+0.7.0 **không** làm ba mục trên. §2.3 khác 2.1/2.2: nó không phải một cấu trúc cú pháp
+mà là một **quyết định ABI**, nên không cần parser — chỉ mở gói khi có nhu cầu FFI.
+Hai mục đầu không nằm trong bảng 8 cấu trúc của `PLAN.md` `I1`
 vì parser từ chối chúng bằng lỗi chung, không có thông điệp `not supported in the Vyn subset`
 để pin. Hàng tương ứng ở `PLAN.md` §8 đánh dấu **chờ thiết kế**; mỗi mục khi được thiết kế
 xong sẽ thành một gói `I<n>` riêng, không gộp vào bản đang chạy.

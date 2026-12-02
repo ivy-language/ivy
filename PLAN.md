@@ -304,7 +304,7 @@ chẩn đoán đo được nhưng không phải layout, 8 chốt phần cố ý 
 
 | Mã | Lỗi | Đo trên `487fbb1` | File:line |
 |---|---|---|---|
-| **I1d-1** | Method của specialization không được đánh `is_virtual`/`vtable_of`, MIR chỉ đưa method vào vtable khi có cờ, nên vtable của spec chỉ toàn slot base | `PB& r = d; r.f()` → **1** (base) thay vì 2; `@_ZTVD_int32_t_` trỏ `PB::f` | `hir_builder.vyn:9869` (thiếu khối như `:4014-4019`); MIR `4086` |
+| **I1d-1** | Method của specialization không được đánh `is_virtual`/`vtable_of`, MIR chỉ đưa method vào vtable khi có cờ, nên vtable của spec chỉ toàn slot base | `PB& r = d; r.f()` → **1** (base) thay vì 2; `@_ZTVD_int32_t_` trỏ `PB::f` (tên symbol là ABI tự chế — xem ghi chú dưới bảng) | `hir_builder.vyn:9869` (thiếu khối như `:4014-4019`); MIR `4086` |
 | **I1d-2** | `mangle_args` chỉ ghi `a.base`, bỏ argument lồng nhau, nên `H<W<int32>>` và `H<W<int64>>` dùng chung một specialization | cùng lúc khai báo hai cái: IR chỉ có `%struct.H_W_ = { %struct.W_int32_t_, i32 }`; `W<W<int32>>` → `%struct.W_W_ = type { %struct.W_W_ }` → LLVM `is recursive` | `hir_builder.vyn:8881`; biểu thức `W<W<..>>` ở `:9701`/`map_set` |
 | **I1d-3a** | Base khai báo bằng template-id làm mất base im lặng | `struct X : D<int32> { int32 z; }` → `%struct.X = type { i32 }`; `sizeof(X)` = 4; `x.a` → `no member 'a'` | parser `parser.vyn:4596` (`push_base(bt.base)`); `hir_builder.vyn:9719` không có `tpl_args` để resolve |
 | **I1d-3b** | Field khai báo bằng template-id không resolve khi truy cập | `Holder{Box<int32> b;}`; `h.b.v = 2` → `'Box' is not a struct type` | `hir_builder.vyn:5648` trả `resolve_alias` |
@@ -468,6 +468,10 @@ Ba chỗ **không** sửa trong I1d, pin bằng fixture để không ai sửa nh
 - `max_align_t` = 16/16 (LLVM x64) trong khi MSVC 8/8: caveat ABI đã ghi `spec/vyn07.md`
   §3, giữ nguyên.
 - Access-control đầy đủ (`protected` cross-class, `friend`) không thuộc I1d-7.
+- ABI nguồn (`_ZTV<struct>`, không RTTI, tên hàm kiểu MSVC trộn tên kiểu Itanium) là
+  **vi phạm có chủ ý** cả hai ABI, đã ghi ở `spec/deferred.md` §2.3 và dòng 7.x;
+  sửa riêng `_ZTV` thành tên Itanium đúng chuẩn mà không có RTTI chỉ đổi tên
+  symbol, không mở được tương thích C++ — nên làm cùng gói ABI, không làm lẻ.
 
 Fixture pin: `hir/type/sizeof_array.vyn` (kỳ vọng = cỡ phần tử, có chú thích
 lý do), `hir/type/sizeof_max_align.vyn` (16/16).
@@ -649,6 +653,7 @@ nghĩa ownership. Mỗi bản 7.x mở **đúng một gói** `I<n>` với cùng 
 | 0.7.2 | **I8** | provenance side-table + note dataflow + `--warn-unverified-escape` | sau I7 (cần summary callee) |
 | 0.7.3 | **I9** | `has_mutable` → counter, borrow lồng nhau đúng nghĩa | I3b đã ổn định ít nhất một bản |
 | 0.7.4 | **I10** | C2: `unsafe` thôi tắt bounds check (hoặc định nghĩa lại bằng lời) | chốt ngữ nghĩa `unsafe` cho array |
+| 0.7.5 | **I11** | **ABI nguồn**: vtable/RTTI/tên mangled theo **một** chuẩn (Itanium là ứng viên) + fixture ABI | có object C++ đa hình đi qua biên giới — xem `spec/deferred.md` §2.3 |
 | 0.7.n | **I<n>** | lambda/closure + function pointer — **chờ thiết kế**, không phải bị loại (self-host không cần; câu hỏi mở ở [spec/deferred.md](file:///d:/project/Vyn/ivyc/spec/deferred.md)) | thiết kế xong mới mở gói |
 | 0.7.n | **I<n>** | mọi thứ ngôn ngữ phát sinh trong lúc làm | ghi vào bảng này, **không** nhét vào bản đang chạy |
 

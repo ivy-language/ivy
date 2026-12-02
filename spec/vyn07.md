@@ -114,6 +114,15 @@ Ngữ nghĩa:
  `type_size` cùng một con số, nên `(&s + 1) - &s` chia đúng 16. Đây là ABI
  của LLVM x64; MSVC định nghĩa `max_align_t` là 8/8, nên truyền by-value
  giữa Vyn và C++ MSVC vẫn không tương thích — chưa đổi trong 0.7.
+- **ABI nguồn — vi phạm có chủ ý**: vtable in ra là `_ZTV<struct>` (emitter
+  `emit_vtable_symbol`, `emitter.vyn:5435`) — mượn *hình dạng* tên Itanium nhưng không
+  có RTTI (offset-to-top/typeinfo, không có thunk điều chỉnh `this`), trong khi
+  tên hàm thành viên theo kiểu MSVC (`?f@PB@@YHAAV@Z`). Object Vyn vì thế
+  **không** tương thích Itanium C++ ABI lẫn MSVC ABI: `dynamic_cast`/`typeid`
+  của C++ không thể chạy trên nó, và truyền class đa hình qua biên giới C++
+  chưa hoạt động. Đây là quyết định của 0.7 (self-host không cần), không phải
+  bỏ sót; gói 7.x sẽ chọn một chuẩn và khoá bằng fixture — xem
+  `spec/deferred.md` §2.3.
 - `new` trên template-id (`new Box<int32>(7)`) resolve về specialization
  trước khi lưu kiểu HIR (`build_new`, `hir_builder.vyn:7569`): trước I1c
  kiểu giữ tên chưa resolve nên `find_struct` trượt, không có
