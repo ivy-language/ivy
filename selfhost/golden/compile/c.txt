@@ -2590,3 +2590,11 @@ vyn: '<OUT>\out.obj' generated
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 105 1
 selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 98 1
+selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value

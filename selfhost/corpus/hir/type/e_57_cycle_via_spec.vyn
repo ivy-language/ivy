@@ -1,0 +1,10 @@
+// A cycle can also run through a specialization: `Box<S>` holds `S` by
+// value, and the cycle cache is indexed by the global struct index while
+// being sized for parser structs only.
+template <typename T> struct Box { T v; };
+struct S {
+    Box<S> b;
+};
+int32 main() {
+    return 0;
+}

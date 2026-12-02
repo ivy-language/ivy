@@ -290,3 +290,6 @@ ef
 @@ selfhost/corpus/codegen/256_new_poly_args.vyn 0 0
 @@ selfhost/corpus/codegen/257_sizeof_layout.vyn 0 0
 @@ selfhost/corpus/codegen/258_max_align_t.vyn 0 0
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 0 0
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 0 0
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 0 0

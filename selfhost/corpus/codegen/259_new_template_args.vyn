@@ -1,0 +1,15 @@
+// `new` on a template-id: the HIR used to keep the *unresolved* name, so
+// the struct lookup failed, no vtable was written, the arguments were
+// stored as if the pointee were scalar and `sizeof` fell back to 8 bytes.
+template <typename T> struct Box { T v; };
+int32 main() {
+    unsafe {
+        Box<int32>* b = new Box<int32>(42);
+        if (b->v != 42) { return 1; }
+        Box<int64>* big = new Box<int64>(9000000000);
+        if (big->v != 9000000000) { return 2; }
+        if (sizeof(Box<int32>) != 4) { return 3; }
+        if (sizeof(Box<int64>) != 8) { return 4; }
+    }
+    return 0;
+}

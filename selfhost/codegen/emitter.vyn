@@ -4436,6 +4436,15 @@ export struct Emitter {
         this.ps(" zeroinitializer, ptr ");
         this.emit_val(slot);
         this.nl();
+ // I1c: the vptr is not a field, so it is written after the zero
+ // store and every element index is shifted by one. Before this the
+ // first initializer was stored into the vptr slot and then erased by
+ // the vtable write, silently dropping the value.
+ this.init_vptr(slot, il.type, il.line, il.col);
+ long slot_base = 0;
+ if (sd.is_poly != 0) {
+  slot_base = 1;
+ }
         long i = 0;
         while (i < il.an && i < sd.nfields) {
             long ei = -1;
@@ -4464,7 +4473,7 @@ export struct Emitter {
                 this.ps(", ptr ");
                 this.emit_val(slot);
                 this.ps(", i32 0, i32 ");
-                this.out_long(i);
+ this.out_long(i + slot_base);
                 this.nl();
                 this.ps("store ");
                 this.ps(fieldTy);

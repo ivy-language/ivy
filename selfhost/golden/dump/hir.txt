@@ -22184,3 +22184,187 @@ function main
 
 @@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 105 1
 selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 850 0
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl Box<int32_t>* b =
+          new : Box<int32_t>*
+            int 42
+        if
+          binary '!=' : bool
+            member -> v
+              ident b
+            int 42
+          block
+            return
+              int 1
+        decl Box<int64_t>* big =
+          new : Box<int64_t>*
+            int 9000000000
+        if
+          binary '!=' : bool
+            member -> v
+              ident big
+            int 9000000000
+          block
+            return
+              int 2
+        if
+          binary '!=' : bool
+            int 4
+            int 4
+          block
+            return
+              int 3
+        if
+          binary '!=' : bool
+            int 8
+            int 8
+          block
+            return
+              int 4
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 1787 0
+function PB::id
+  return int32_t(PB& this)
+  block
+    return
+      int 11
+
+function main
+  return int32_t()
+  block
+    decl D<int32_t> d
+    expr
+      assign '=' : int32_t
+        member . a
+          ident d
+        int 3
+    expr
+      assign '=' : int32_t
+        member . y
+          ident d
+        int 4
+    decl int32_t r =
+      int 0
+    if
+      binary '==' : bool
+        int 16
+        int 16
+      block
+        expr
+          assign '=' : int32_t
+            ident r
+            binary '+' : int32_t
+              ident r
+              int 1
+    if
+      binary '==' : bool
+        int 16
+        int 16
+      block
+        expr
+          assign '=' : int32_t
+            ident r
+            binary '+' : int32_t
+              ident r
+              int 1
+    unsafe
+      block
+        decl D<int32_t>* p =
+          prefix '&' : D<int32_t>*
+            ident d
+        if
+          binary '==' : bool
+            binary '-' : int64_t
+              C-cast
+                binary '+' : D<int32_t>*
+                  ident p
+                  int 1
+              C-cast
+                ident p
+            int 16
+          block
+            expr
+              assign '=' : int32_t
+                ident r
+                binary '+' : int32_t
+                  ident r
+                  int 1
+    if
+      binary '&&' : bool
+        binary '==' : bool
+          member . a
+            ident d
+          int 3
+        binary '==' : bool
+          member . y
+            ident d
+          int 4
+      block
+        expr
+          assign '=' : int32_t
+            ident r
+            binary '+' : int32_t
+              ident r
+              int 1
+    if
+      binary '!=' : bool
+        ident r
+        int 4
+      block
+        return
+          int 1
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 668 0
+function P::id
+  return int32_t(P& this)
+  block
+    return
+      int 7
+
+function main
+  return int32_t()
+  block
+    decl P p =
+      init-list : P (1)
+        int 5
+    if
+      binary '!=' : bool
+        call 'P::id' : int32_t
+          ident p
+        int 7
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        member . x
+          ident p
+        int 5
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        binary '+' : int32_t
+          call 'P::id' : int32_t
+            ident p
+          member . x
+            ident p
+        int 12
+      block
+        return
+          int 3
+    return
+      int 0
+
+@@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 98 1
+selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value

@@ -28426,3 +28426,224 @@ define i32 @main() {
 
 @@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 105 1
 selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 1523 0
+; LLVM IR emitted by vyn
+%struct.Box_int32_t_ = type { i32 }
+%struct.Box_int64_t_ = type { i64 }
+
+define i32 @vyn_main() {
+%b.0 = alloca ptr
+%big.1 = alloca ptr
+br label %bb0
+bb0:
+%tmp.0 = call ptr @__vyn_alloc(i64 4)
+store %struct.Box_int32_t_ zeroinitializer, ptr %tmp.0
+%tmp.1 = getelementptr %struct.Box_int32_t_, ptr %tmp.0, i32 0, i32 0
+store i32 42, ptr %tmp.1
+store ptr %tmp.0, ptr %b.0
+%tmp.2 = load ptr, ptr %b.0
+%tmp.3 = getelementptr %struct.Box_int32_t_, ptr %tmp.2, i32 0, i32 0
+%tmp.4 = load i32, ptr %tmp.3
+%tmp.5 = icmp ne i32 %tmp.4, 42
+br i1 %tmp.5, label %bb2, label %bb1
+bb1:
+%tmp.6 = call ptr @__vyn_alloc(i64 8)
+store %struct.Box_int64_t_ zeroinitializer, ptr %tmp.6
+%tmp.7 = sext i32 9000000000 to i64
+%tmp.8 = getelementptr %struct.Box_int64_t_, ptr %tmp.6, i32 0, i32 0
+store i64 %tmp.7, ptr %tmp.8
+store ptr %tmp.6, ptr %big.1
+%tmp.9 = load ptr, ptr %big.1
+%tmp.10 = getelementptr %struct.Box_int64_t_, ptr %tmp.9, i32 0, i32 0
+%tmp.11 = load i64, ptr %tmp.10
+%tmp.12 = sext i32 9000000000 to i64
+%tmp.13 = icmp ne i64 %tmp.11, %tmp.12
+br i1 %tmp.13, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.14 = sext i32 4 to i64
+%tmp.15 = icmp ne i64 4, %tmp.14
+br i1 %tmp.15, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+%tmp.16 = sext i32 8 to i64
+%tmp.17 = icmp ne i64 8, %tmp.16
+br i1 %tmp.17, label %bb8, label %bb7
+bb6:
+ret i32 3
+bb7:
+ret i32 0
+bb8:
+ret i32 4
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+declare ptr @__vyn_alloc(i64)
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 2566 0
+; LLVM IR emitted by vyn
+%struct.PB = type { ptr, i32 }
+%struct.D_int32_t_ = type { ptr, i32, i32 }
+
+@_ZTVPB = internal constant [ 1 x ptr ] [
+  ptr @"?id@PB@@YHAAV@Z"
+]
+@_ZTVD_int32_t_ = internal constant [ 1 x ptr ] [
+  ptr @"?id@PB@@YHAAV@Z"
+]
+
+define i32 @"?id@PB@@YHAAV@Z"(ptr %arg0) {
+%this.0 = alloca ptr
+store ptr %arg0, ptr %this.0
+br label %bb0
+bb0:
+ret i32 11
+}
+
+define i32 @vyn_main() {
+%d.0 = alloca %struct.D_int32_t_
+%r.1 = alloca i32
+%p.2 = alloca ptr
+br label %bb0
+bb0:
+store %struct.D_int32_t_ zeroinitializer, ptr %d.0
+%tmp.0 = getelementptr %struct.D_int32_t_, ptr %d.0, i32 0, i32 0
+store ptr @_ZTVD_int32_t_, ptr %tmp.0
+%tmp.1 = getelementptr %struct.D_int32_t_, ptr %d.0, i32 0, i32 1
+store i32 3, ptr %tmp.1
+%tmp.2 = getelementptr %struct.D_int32_t_, ptr %d.0, i32 0, i32 2
+store i32 4, ptr %tmp.2
+store i32 0, ptr %r.1
+%tmp.3 = sext i32 16 to i64
+%tmp.4 = icmp eq i64 16, %tmp.3
+br i1 %tmp.4, label %bb2, label %bb1
+bb1:
+%tmp.5 = sext i32 16 to i64
+%tmp.6 = icmp eq i64 16, %tmp.5
+br i1 %tmp.6, label %bb4, label %bb3
+bb2:
+%tmp.7 = load i32, ptr %r.1
+%tmp.8 = add i32 %tmp.7, 1
+store i32 %tmp.8, ptr %r.1
+br label %bb1
+bb3:
+store ptr %d.0, ptr %p.2
+%tmp.9 = load ptr, ptr %p.2
+%tmp.10 = inttoptr i32 1 to ptr
+%tmp.12 = load ptr, ptr %p.2
+%tmp.11 = getelementptr %struct.D_int32_t_, ptr %tmp.12, i32 1
+%tmp.13 = ptrtoint ptr %tmp.11 to i64
+%tmp.14 = load ptr, ptr %p.2
+%tmp.15 = ptrtoint ptr %tmp.14 to i64
+%tmp.16 = sub i64 %tmp.13, %tmp.15
+%tmp.17 = sext i32 16 to i64
+%tmp.18 = icmp eq i64 %tmp.16, %tmp.17
+br i1 %tmp.18, label %bb6, label %bb5
+bb4:
+%tmp.19 = load i32, ptr %r.1
+%tmp.20 = add i32 %tmp.19, 1
+store i32 %tmp.20, ptr %r.1
+br label %bb3
+bb5:
+%tmp.21 = getelementptr %struct.D_int32_t_, ptr %d.0, i32 0, i32 1
+%tmp.22 = load i32, ptr %tmp.21
+%tmp.23 = icmp eq i32 %tmp.22, 3
+br i1 %tmp.23, label %bb.i0, label %bb.i1
+bb.i0:
+%tmp.24 = getelementptr %struct.D_int32_t_, ptr %d.0, i32 0, i32 2
+%tmp.25 = load i32, ptr %tmp.24
+%tmp.26 = icmp eq i32 %tmp.25, 4
+br label %bb.i1
+bb.i1:
+%tmp.27 = phi i1 [ false, %bb5 ], [ %tmp.26, %bb.i0 ]
+br i1 %tmp.27, label %bb8, label %bb7
+bb6:
+%tmp.28 = load i32, ptr %r.1
+%tmp.29 = add i32 %tmp.28, 1
+store i32 %tmp.29, ptr %r.1
+br label %bb5
+bb7:
+%tmp.30 = load i32, ptr %r.1
+%tmp.31 = icmp ne i32 %tmp.30, 4
+br i1 %tmp.31, label %bb10, label %bb9
+bb8:
+%tmp.32 = load i32, ptr %r.1
+%tmp.33 = add i32 %tmp.32, 1
+store i32 %tmp.33, ptr %r.1
+br label %bb7
+bb9:
+ret i32 0
+bb10:
+ret i32 1
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 1211 0
+; LLVM IR emitted by vyn
+%struct.P = type { ptr, i32 }
+
+@_ZTVP = internal constant [ 1 x ptr ] [
+  ptr @"?id@P@@YHAAV@Z"
+]
+
+define i32 @"?id@P@@YHAAV@Z"(ptr %arg0) {
+%this.0 = alloca ptr
+store ptr %arg0, ptr %this.0
+br label %bb0
+bb0:
+ret i32 7
+}
+
+define i32 @vyn_main() {
+%p.0 = alloca %struct.P
+br label %bb0
+bb0:
+store %struct.P zeroinitializer, ptr %p.0
+%tmp.0 = getelementptr %struct.P, ptr %p.0, i32 0, i32 0
+store ptr @_ZTVP, ptr %tmp.0
+%tmp.1 = getelementptr %struct.P, ptr %p.0, i32 0, i32 1
+store i32 5, ptr %tmp.1
+%tmp.2 = call i32 @"?id@P@@YHAAV@Z"(ptr %p.0)
+%tmp.3 = icmp ne i32 %tmp.2, 7
+br i1 %tmp.3, label %bb2, label %bb1
+bb1:
+%tmp.4 = getelementptr %struct.P, ptr %p.0, i32 0, i32 1
+%tmp.5 = load i32, ptr %tmp.4
+%tmp.6 = icmp ne i32 %tmp.5, 5
+br i1 %tmp.6, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.7 = call i32 @"?id@P@@YHAAV@Z"(ptr %p.0)
+%tmp.8 = getelementptr %struct.P, ptr %p.0, i32 0, i32 1
+%tmp.9 = load i32, ptr %tmp.8
+%tmp.10 = add i32 %tmp.7, %tmp.9
+%tmp.11 = icmp ne i32 %tmp.10, 12
+br i1 %tmp.11, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+ret i32 0
+bb6:
+ret i32 3
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+@@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 98 1
+selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value

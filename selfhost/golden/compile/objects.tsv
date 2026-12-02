@@ -1132,3 +1132,7 @@ selfhost/corpus/codegen/256_new_poly_args.vyn	196EF04913BC4490C9E0174AAF8BD405B7
 selfhost/corpus/codegen/257_sizeof_layout.vyn	3A3F890DFA7A231074E80B80AF7568418006C483C70BDDB958CF1AB73BB1D298	1181	-	0
 selfhost/corpus/codegen/258_max_align_t.vyn	4FF653EFC58F152E0192B92A3562AF956B0C36D1BE7ECC4125F21FD1438E64B4	747	-	0
 selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn	-	0	-	0
+selfhost/corpus/codegen/259_new_template_args.vyn	834084BD042BC93C9F173D6F33E427697A4446293FAC2D3C9427330C7306932A	797	-	0
+selfhost/corpus/codegen/260_sizeof_spec_layout.vyn	9D0298C5DB3964B23934218B17CDE7CAC5F6E2A7F809D8667965486B10E5E4EF	1036	-	0
+selfhost/corpus/codegen/261_init_list_poly.vyn	48A56ECE9D308ABBD2398C1CA38B42DD9EEC1C22293E7A34369E8192B703971D	972	-	0
+selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn	-	0	-	0

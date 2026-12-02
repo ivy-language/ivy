@@ -440,20 +440,30 @@ export struct HirBuilder {
 
             long nstructs = this.pa.struct_count();
             this.ssize_ = (long*) __vyn_alloc((nstructs + 1) * 8);
-            this.cvis_ = (long*) __vyn_alloc((nstructs + 1) * 8);
+ // I1c: the cycle cache is indexed by the *global* struct index, which
+ // includes specialization indices `nstructs + k`; `spc_cap_` is set
+ // later but is `ntoks + 16`, so size the table for both ranges.
+ this.cvis_ = (long*) __vyn_alloc((nstructs + ntoks + 17) * 8);
             this.salign_ = (long*) __vyn_alloc((nstructs + 1) * 8);
             this.spoly_ = (long*) __vyn_alloc((nstructs + 1) * 8);
             // The allocator does not zero its memory: initialise the layout
             // tables so that a struct without a computed layout never reads
             // an undefined size or alignment.
-            long li = 0;
-            while (li <= nstructs) {
-                unsafe {
-                    this.ssize_[li] = 0;
-                    this.salign_[li] = 0;
-                    this.spoly_[li] = 0;
-                    this.cvis_[li] = 0;
-                }
+ long li = 0;
+ while (li <= nstructs) {
+  unsafe {
+   this.ssize_[li] = 0;
+   this.salign_[li] = 0;
+   this.spoly_[li] = 0;
+  }
+  li = li + 1;
+ }
+ // I1c: specialization slots live past `nstructs`; clear them too.
+ li = 0;
+ while (li <= nstructs + ntoks + 16) {
+  unsafe {
+   this.cvis_[li] = 0;
+  }
                 li = li + 1;
             }
 
@@ -1027,6 +1037,17 @@ export struct HirBuilder {
         this.diag(line, col, this.db_end());
     }
 
+ // I1c: `add_flat_fields` stops at 64 nested bases instead of
+ // recursing until the compiler stack dies; say so rather than lay
+ // out a truncated struct.
+ void err_struct_nests_too_deep(long line, long col, const char* name) {
+  this.db_start_ = this.db_n_;
+  this.db_put("struct nesting is too deep at '");
+  this.db_put(name);
+  this.db_put("'");
+  this.diag(line, col, this.db_end());
+ }
+
     void err_redef_struct(long line, long col, const char* name) {
         this.db_start_ = this.db_n_;
         this.db_put("redefinition of struct '");
@@ -1575,9 +1596,11 @@ export struct HirBuilder {
     // field, so the caller counts one before the walk; `depth` bounds a
     // base chain that would otherwise recurse forever.
     void add_flat_fields(long si, long depth) {
-        if (depth > 64) {
-            return;
-        }
+ if (depth > 64) {
+  AStruct deep = this.get_struct(si);
+  this.err_struct_nests_too_deep(deep.line, deep.col, deep.name);
+  return;
+ }
         AStruct sd = this.get_struct(si);
         long k = 0;
         while (k < sd.nbases) {
@@ -1613,16 +1636,24 @@ export struct HirBuilder {
     // of producing a diagnostic. Reaching a struct that is still on the
     // current path is the cycle.
     void walk_by_value(long si) {
-        long st = 0;
-        unsafe {
-            st = this.cvis_[si];
-        }
-        if (st != 0) {
-            return;
-        }
-        unsafe {
-            this.cvis_[si] = 1;
-        }
+ long st = 0;
+ unsafe {
+  st = this.cvis_[si];
+ }
+ // I1c: 1 means "on the current path" for every edge kind. A base
+ // that reaches a struct still on the path is the same cycle as a
+ // field edge; 2 means "finished" and is a diamond, not a cycle.
+ if (st == 2) {
+  return;
+ }
+ if (st == 1) {
+  AStruct cyc = this.get_struct(si);
+  this.err_struct_contains_itself(cyc.line, cyc.col, cyc.name);
+  return;
+ }
+ unsafe {
+  this.cvis_[si] = 1;
+ }
         AStruct sd = this.get_struct(si);
         long k = 0;
         while (k < sd.nbases) {
@@ -7531,7 +7562,12 @@ export struct HirBuilder {
             k = k + 1;
         }
         e.an = total;
-        e.type = a.type;
+ // I1c: a template-id target (`new Box<int32>(7)`) must resolve to
+ // its specialization; the unresolved name made `find_struct` fail,
+ // so the vptr was never written and the arguments were stored as if
+ // the pointee were a scalar.
+ e.type = this.resolve_template_struct_type(this.resolve_alias(a.type),
+  a.line, a.col);
         e.type.ptr_depth = e.type.ptr_depth + 1;
         return this.push_expr(e);
     }
@@ -9442,38 +9478,16 @@ export struct HirBuilder {
             offset = 8;
             align = 8;
         }
-        // H10.13 (T4): the base subobjects come before the own fields.
-        bk = 0;
-        while (bk < sd.nbases) {
-            this.load_base(sd, bk);
-            long bi = this.find_struct(this.base_name_);
-            if (bi >= 0) {
-                long bsize = this.struct_size(bi);
-                long balign = this.struct_align(bi);
-                offset = this.align_up(offset, balign);
-                offset = offset + bsize;
-                if (balign > align) {
-                    align = balign;
-                }
-            }
-            bk = bk + 1;
-        }
-        long i = 0;
-        while (i < sd.nfields) {
-            AField f;
-            unsafe {
-                f = sd.fields[i];
-            }
-            long fsz = this.type_size(f.type);
-            long fal = this.type_align(f.type);
-            offset = this.align_up(offset, fal);
-            offset = offset + fsz;
-            if (fal > align) {
-                align = fal;
-            }
-            i = i + 1;
-        }
-        long total = this.align_up(offset, align);
+ // I1c: the same flattened run `layout_struct` accumulates -- base
+ // fields depth first, then the substituted own fields, with the one
+ // vptr already counted above. Summing whole base subobjects here
+ // (their padding, their vptr, their tail padding) made `sizeof` of a
+ // specialization disagree with the `%struct.` the emitter prints.
+ this.flat_off_ = offset;
+ this.flat_align_ = align;
+ this.add_flat_fields(gidx, 0);
+ long total = this.align_up(this.flat_off_, this.flat_align_);
+ align = this.flat_align_;
         long k = gidx - this.pa.struct_count();
         if (k >= 0 && k < this.spc_n_) {
             unsafe {

@@ -88,18 +88,36 @@ Ngữ nghĩa:
  dựng **cùng** danh sách field phẳng trên: base depth-first qua
  `add_flat_fields`, rồi field riêng, cộng một `ptr` vptr khi struct đa hình.
  Vì vậy `sizeof(PolyD)` = `%struct.PolyD` = 16; trước I1b nó cộng dồn
- subobject từng tầng nên ra 32.
+ subobject từng tầng nên ra 32. Specialization dựng layout qua
+ `layout_spec` (`hir_builder.vyn:9446`), nay cũng đi qua chính
+ `add_flat_fields`: `sizeof(D<int32>)` với
+ `template <typename T> struct D : PB` khớp `%struct` và bước nhảy con trỏ
+ (16); trước I1c nó vẫn cộng nguyên base subobject nên ra 32.
 - Struct đa hình: vptr là **slot đầu của kiểu in ra**, không nằm trong
  `MStruct.fields`. `lower_new` (`emitter.vyn:4313`) vì vậy ghi
  `zeroinitializer`, gọi `init_vptr` (`:4759`, cùng helper với nhánh `alloca`)
  rồi mới ghi tham số từ slot 1; tham số 0 từng đè lên vptr, và object trên
- heap không có vtable.
+ heap không có vtable. Aggregate init của struct đa hình (`P p = {5}`) dùng
+ cùng offset: `lower_init_list_into` (`emitter.vyn:4415`) gọi `init_vptr`
+ sau `zeroinitializer` rồi GEP phần tử thứ `i` tại `i + 1`; trước I1c nó
+ ghi phần tử 0 vào slot vptr và vtable ghi đè mất giá trị.
 - Struct phải **đầy đủ**: field by-value không được là chính struct đó, kể cả
  qua base/field trung gian (`walk_by_value`, `hir_builder.vyn`); vi phạm →
  `error: struct 'S' contains itself by value`. Trước I1b khai báo này làm
- `sizeof_type`/`struct_size` đệ quy đến tràn stack (`0xC00000FD`).
+ `sizeof_type`/`struct_size` đệ quy đến tràn stack (`0xC00000FD`). I1c
+ đóng nốt hai lỗ: cạnh **base** trỏ lại struct đang trên đường đi cũng báo
+ lỗi (trước đó `st != 0` nuốt im lặng), và cache `cvis_` được cấp theo
+ **chỉ số toàn cục** (`nstructs + k` của specialization) nên không còn ghi
+ quá khối khi field của spec này trỏ sang spec khác. Chuỗi base sâu quá 64
+ báo `error: struct nesting is too deep at '…'` thay vì cắt im lặng.
 - `max_align_t` là `i128`, 16 byte: `llvm_type`, `sizeof_type` và HIR
- `type_size` cùng một con số, nên `(&s + 1) - &s` chia đúng 16.
+ `type_size` cùng một con số, nên `(&s + 1) - &s` chia đúng 16. Đây là ABI
+ của LLVM x64; MSVC định nghĩa `max_align_t` là 8/8, nên truyền by-value
+ giữa Vyn và C++ MSVC vẫn không tương thích — chưa đổi trong 0.7.
+- `new` trên template-id (`new Box<int32>(7)`) resolve về specialization
+ trước khi lưu kiểu HIR (`build_new`, `hir_builder.vyn:7569`): trước I1c
+ kiểu giữ tên chưa resolve nên `find_struct` trượt, không có
+ vptr/zeroinit và tham số bị ghi như kiểu scalar.
 - `p + q` (cộng hai con trỏ) vẫn bị từ chối: `adding two pointers is not
   supported in the Vyn subset` — C++ cũng cấm, không có gì để thay thế.
 - `p ± n` (con trỏ ± số nguyên) giữ nguyên hành vi cũ (GEP).
@@ -119,6 +137,10 @@ Site: `hir_builder.vyn` `build_binary` (nhánh `+`/`-`), `emitter.vyn` `lower_bi
 | `selfhost/corpus/codegen/258_max_align_t.vyn` | link + chạy: exit 0 (`i128` 16 B; `{max_align_t,int8}` = 32 B) |
 | `selfhost/corpus/hir/type/e_55_ptr_add.vyn` | `adding two pointers ...` |
 | `selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn` | `struct 'S' contains itself by value` |
+| `selfhost/corpus/codegen/259_new_template_args.vyn` | link + chạy: exit 0 (`new Box<int32>(42)`, `new Box<int64>(9e9)`; `sizeof` 4/8) |
+| `selfhost/corpus/codegen/260_sizeof_spec_layout.vyn` | link + chạy: exit 0 (`sizeof(D<int32>)` = `sizeof(PB)` = 16, bước nhảy 16) |
+| `selfhost/corpus/codegen/261_init_list_poly.vyn` | link + chạy: exit 0 (`P p = {5}`: `p.x == 5`, dispatch `id() == 7`) |
+| `selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn` | `struct 'S' contains itself by value` (chu trình qua `Box<S>`) |
 
 ---
 

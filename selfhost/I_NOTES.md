@@ -286,6 +286,50 @@ Gate: `13404` checks over `1134` fixtures, `298` of them linking.
 `app/cli.vyn:250` said `legacy .vyn still accepted` — the rename rewrote both
 sides of the sentence.  `.ivy` is the legacy extension; the help text now says
 so.  The string is not in golden, which is why the rename gate did not catch it.
+
+### Review round 7: the gaps round 6 left open (I1c)
+
+Four independent reviews (DeepSeek V4.1 Flash, GPT-6 Luna, Claude Haiku 5.5,
+DeepAI Cyber) all returned "needs work". Three findings that two or more models
+agreed on reproduce on the stage 1 of round 6; two more come from reading the
+code. Round 6's fixtures could not catch any of them: they only exercise
+`layout_struct` and non-template `new`.
+
+| # | Shape | Before | After |
+| --- | --- | --- | --- |
+| 1 | `sizeof(D<int32>)` vs pointer stride, `template <typename T> struct D : PB` | 32 vs 16 | 16 vs 16 |
+| 2 | `struct S { Box<S> b; }` | `cvis_` indexed at `nstructs + k` in a table sized `nstructs + 1` | diagnostic; no out-of-bounds write |
+| 3 | `P p = {5}` on a polymorphic struct | `x` lost, `p.id() + p.x` = 7 | `x == 5`, 12 |
+| 4 | `new Box<int64>(9000000000)` | `error: cannot initialize variable ... with a value of type 'Box*'` | exit 0, value round-trips |
+| 5 | base edge back onto the path; base chain deeper than 64 | silently returned / silently truncated | `struct 'S' contains itself by value` / `struct nesting is too deep` |
+
+Fixes:
+
+- `layout_spec` (`hir_builder.vyn:9446`) seeds `flat_off_`/`flat_align_` and
+  calls `add_flat_fields`, the same run `layout_struct` uses, instead of
+  adding whole base subobjects.
+- `cvis_` (`hir_builder.vyn:446`) is sized for the global index space
+  (`nstructs + ntoks + 17`) and zeroed over it.
+- `walk_by_value` (`:1646`) separates "finished" (2) from "on the path" (1)
+  for every edge, bases included. The parser rejects `struct A : A` before
+  layout, so the fixture pins the specialization cycle, which does reproduce.
+- `lower_init_list_into` (`emitter.vyn:4415`) calls `init_vptr` after the
+  zero store and shifts element indices by one slot when the struct is
+  polymorphic.
+- `build_new` (`hir_builder.vyn:7569`) resolves `a.type` through
+  `resolve_alias`/`resolve_template_struct_type` before adding the pointer.
+- `add_flat_fields` (`:1599`) reports `err_struct_nests_too_deep` instead of
+  laying out a truncated struct.
+
+Fixtures: `codegen/259_new_template_args.vyn` (`new Box<int32>(42)` and
+`new Box<int64>(9e9)`, `sizeof` 4/8), `260_sizeof_spec_layout.vyn` (spec with
+a polymorphic base: `sizeof` = stride = 16), `261_init_list_poly.vyn`
+(`P p = {5}`: `x == 5`, dispatch 7) and `hir/type/e_57_cycle_via_spec.vyn`
+(cycle through `Box<S>`). Records: +49.
+
+Gate: `13457` checks over `1138` fixtures, `301` of them linking; stage 1,
+stage 2 and the self-link are the same binary
+(`F0EF4FF5845B653C0D0E766FBC766267032265385E7DB8DA804C5401FDC6669F`).
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

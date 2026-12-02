@@ -17610,3 +17610,139 @@ function
     return
       int 0
 selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 832 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl Box* b =
+          new Box
+            int 42        if
+          binary !=
+            member -> v
+              ident b            int 42          then
+          block
+            return
+              int 1        decl Box* big =
+          new Box
+            int 9000000000        if
+          binary !=
+            member -> v
+              ident big            int 9000000000          then
+          block
+            return
+              int 2        if
+          binary !=
+            sizeof(Box)
+            int 4          then
+          block
+            return
+              int 3        if
+          binary !=
+            sizeof(Box)
+            int 8          then
+          block
+            return
+              int 4    return
+      int 0
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 1553 0
+function 
+  return int32_t main()
+  block
+    decl D d
+    expr
+      assign =
+        member . a
+          ident d        int 3    expr
+      assign =
+        member . y
+          ident d        int 4    decl int32_t r =
+      int 0    if
+      binary ==
+        sizeof(PB)
+        int 16      then
+      block
+        expr
+          assign =
+            ident r            binary +
+              ident r              int 1    if
+      binary ==
+        sizeof(D)
+        int 16      then
+      block
+        expr
+          assign =
+            ident r            binary +
+              ident r              int 1    unsafe
+      block
+        decl D* p =
+          prefix &
+            ident d        if
+          binary ==
+            binary -
+              C-cast<int64_t>(
+                binary +
+                  ident p                  int 1              )
+              C-cast<int64_t>(
+                ident p              )
+            int 16          then
+          block
+            expr
+              assign =
+                ident r                binary +
+                  ident r                  int 1    if
+      binary &&
+        binary ==
+          member . a
+            ident d          int 3        binary ==
+          member . y
+            ident d          int 4      then
+      block
+        expr
+          assign =
+            ident r            binary +
+              ident r              int 1    if
+      binary !=
+        ident r        int 4      then
+      block
+        return
+          int 1    return
+      int 0
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 588 0
+function 
+  return int32_t main()
+  block
+    decl P p =
+      init-list (1)
+        int 5    if
+      binary !=
+        call
+          member . id
+            ident p        int 7      then
+      block
+        return
+          int 1    if
+      binary !=
+        member . x
+          ident p        int 5      then
+      block
+        return
+          int 2    if
+      binary !=
+        binary +
+          call
+            member . id
+              ident p          member . x
+            ident p        int 12      then
+      block
+        return
+          int 3    return
+      int 0
+@@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 163 1
+function 
+  return int32_t main()
+  block
+    return
+      int 0
+selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value

@@ -145,6 +145,7 @@ lồng import. Thêm field mà quên literal → ghi lẫn record kế tiếp, *
 | **I0** | Đóng dấu 0.6 + baseline | bump `0.6.0` (`buildinfo.vyn:19` + `build.ps1:52`), tag `0.6.0`, mở `I_NOTES.md` | — | không sửa code |
 | **I1** | Hợp đồng ngôn ngữ 0.7 | `spec/vyn07.md` (link) + `spec/dropped.md` nâng *Accepted* (nguồn duy nhất) | có (bind mới) | không implement cả 8 cấu trúc |
 | **I1b** | Bốn lỗi layout lộ ra khi làm I1 | `lower_new` (vptr), guard đệ quy, `layout_struct`, `max_align_t`; 4 fixture | có (`sizeof` của struct kế thừa đổi) | không mở lại base-walk `MStruct.bnames` |
+| **I1c** | Năm lỗ hổng bốn review I1b chỉ ra | `layout_spec` phẳng, `cvis_` theo chỉ số toàn cục, init-list vptr, `new` template-id, depth>64; 4 fixture | có (`sizeof` của specialization đổi) | không đổi ABI `max_align_t`, không sửa `sizeof(A[N])` |
 | **I2** | Đo trước khi sửa | `--audit-unsafe`, `--audit-mir-after-hir-error`, `audit_unsafe.ps1`, 3 số trong `I_NOTES.md` | — | không đổi ngôn ngữ, không sửa guard |
 | **I3** | `unverified { }` | keyword + block + suppress tại 5 site B | — (thêm mới) | không đổi codegen, không đụng C1/C2 |
 | **I3b** | Tước B1/B2 khỏi `unsafe` | gỡ 5 guard + migrate selfhost/std | **có, lớn** | không đụng C1/C2, không đổi `unverified` |
@@ -152,9 +153,10 @@ lồng import. Thêm field mà quên literal → ghi lẫn record kế tiếp, *
 | **I5** | Std ↔ docs khớp | bảng 13 module ↔ trang; cập nhật 2 trang ownership | không | không viết module mới |
 | **I6** | Phát hành 0.7.0 | bump `0.7.0`, `CHANGELOG.md`, README, tag | — | không đổi ngôn ngữ sau I3b |
 
-**Thứ tự**: I0 → I1 → I1b → I2 → I3 → I3b → I4 → I5 → I6.
+**Thứ tự**: I0 → I1 → I1b → I1c → I2 → I3 → I3b → I4 → I5 → I6.
 I1b chen vào ngay sau I1 vì nó sửa đúng đường mà I1 vừa thống nhất; nó độc lập với
-I2/I3 nên có thể hoãn, nhưng **phải** xong trước I6.
+I2/I3 nên có thể hoãn, nhưng **phải** xong trước I6. I1c đóng nốt các lỗ hổng mà
+bốn review của I1b chỉ ra, nên đứng ngay sau I1b.
 I2 **phải** trước I3b: không có số đo thì không biết wave migrate lớn cỡ nào.
 I3 **phải** trước I3b: tước B1/B2 khỏi `unsafe` chỉ an toàn khi đã có chỗ để migrate sang.
 
@@ -247,6 +249,31 @@ I1 round 4 đã chốt); không đổi layout của struct **không** kế thừ
 `257_sizeof_layout.vyn`, `258_max_align_t.vyn`,
 `hir/type/e_56_struct_contains_itself.vyn`; gate `13404` check / `1134` fixture,
 `298` link. Chín fixture cũ bless lại `-Reason I1b` (tám fixture `new` + `15_sizeof_struct_virtual_base`).
+
+### I1c — Năm lỗ hổng bốn review I1b chỉ ra
+
+Bốn review độc lập — DeepSeek V4.1 Flash, GPT-6 Luna, Claude Haiku 5.5,
+DeepAI Cyber (`reasoning_effort=medium`) — đều kết luận I1b *needs work*.
+Ba lỗi được ≥2 model chỉ ra và đo lại được trên stage1 của `77ccb3b`; hai lỗi
+còn lại chỉ đọc code. Không fixture I1b nào phủ chúng: round 6 chỉ đo
+`layout_struct` và `new` không template.
+
+| # | Lỗi | Đo được | Gốc | Cách sửa |
+|---|---|---|---|---|
+| 1 | `layout_spec` cộng nguyên base subobject | `sizeof(D<int32>)` = 32, stride = 16 | `layout_spec` (`hir_builder.vyn:9446`) tự lặp base + field riêng | dựng `flat_off_`/`flat_align_` rồi `add_flat_fields(gidx, 0)` như `layout_struct` |
+| 2 | `cvis_` cấp `nstructs+1` nhưng index bằng `nstructs+k` | spec thứ hai ghi quá khối (đọc code) | `find_struct` trả `n+k` (`:2087`); `walk_by_value` ghi `cvis_[fi]` | cấp `nstructs + ntoks + 17`, zero cùng dải (`:446`) |
+| 3 | Init-list ghi phần tử 0 vào slot vptr | `P p = {5}`: `p.id()+p.x` = 7, `x` mất | `lower_init_list_into` (`emitter.vyn:4415`) không `init_vptr`, GEP index 0 | gọi `init_vptr` sau `zeroinitializer`, cộng `slot_base` khi `is_poly` |
+| 4 | `new Box<int32>(7)` giữ kiểu chưa resolve | type error `Box<int32_t>*` ← `Box*` | `build_new` (`hir_builder.vyn:7569`) copy `a.type` | `resolve_alias` + `resolve_template_struct_type` trước khi tăng `ptr_depth` |
+| 5 | Cạnh base trỏ lại struct trên đường đi; depth>64 cắt im lặng | đọc code: `st != 0` return (`:1646`); `:1599` | như cột gốc | `st == 1` → `err_struct_contains_itself`; depth>64 → `err_struct_nests_too_deep` (`:1043`) |
+
+**Không làm**: không đổi `max_align_t` (đã ghi ABI MSVC 8/8 vào `spec/vyn07.md`
+§3), không sửa `sizeof(A[N])` — lỗi cũ, tách khỏi phạm vi I1c; không đổi layout
+struct không template.
+
+**Gate**: bốn fixture mới — `codegen/259_new_template_args.vyn`,
+`260_sizeof_spec_layout.vyn`, `261_init_list_poly.vyn`,
+`hir/type/e_57_cycle_via_spec.vyn`; cuối cùng `13457` check / `1138` fixture /
+`301` link, stage1/2/self-link `F0EF4FF5…669F`.
 
 ### I2 — Đo trước khi sửa
 

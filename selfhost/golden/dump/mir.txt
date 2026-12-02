@@ -21498,3 +21498,193 @@ function main
 
 @@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 105 1
 selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 894 0
+function main
+  return int32_t()
+  block 0
+    alloca Box<int32_t>* b [unsafe]
+      new : Box<int32_t>* [lt: unknown]
+        int 42
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->v : int32_t [lt: unknown]
+          ident b [lt: unknown]
+        int 42
+  block 1
+    alloca Box<int64_t>* big [unsafe]
+      new : Box<int64_t>* [lt: unknown]
+        int 9000000000
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->v : int64_t [lt: unknown]
+          ident big [lt: unknown]
+        int 9000000000
+  block 2
+    ret [unsafe]
+      int 1
+  block 3
+    condbranch [unsafe]
+      binary '!=' : bool
+        int 4
+        int 4
+  block 4
+    ret [unsafe]
+      int 2
+  block 5
+    condbranch [unsafe]
+      binary '!=' : bool
+        int 8
+        int 8
+  block 6
+    ret [unsafe]
+      int 3
+  block 7
+    ret
+      int 0
+  block 8
+    ret [unsafe]
+      int 4
+
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 1658 0
+function PB::id
+  return int32_t(PB& this)
+  block 0
+    ret
+      int 11
+
+function main
+  return int32_t()
+  block 0
+    alloca D<int32_t> d
+    store
+      member .a : int32_t
+        ident d
+      int 3
+    store
+      member .y : int32_t
+        ident d
+      int 4
+    alloca int32_t r
+      int 0
+    condbranch
+      binary '==' : bool
+        int 16
+        int 16
+  block 1
+    condbranch
+      binary '==' : bool
+        int 16
+        int 16
+  block 2
+    store
+      ident r
+      binary '+' : int32_t
+        ident r
+        int 1
+    jump
+  block 3
+    alloca D<int32_t>* p [unsafe]
+      prefix '&' : D<int32_t>* [lt: local]
+        ident d
+    condbranch [unsafe]
+      binary '==' : bool
+        binary '-' : int64_t
+          C-cast : int64_t [lt: local]
+            binary '+' : D<int32_t>* [lt: local]
+              ident p [lt: local]
+              int 1
+          C-cast : int64_t [lt: local]
+            ident p [lt: local]
+        int 16
+  block 4
+    store
+      ident r
+      binary '+' : int32_t
+        ident r
+        int 1
+    jump
+  block 5
+    condbranch
+      binary '&&' : bool
+        binary '==' : bool
+          member .a : int32_t
+            ident d
+          int 3
+        binary '==' : bool
+          member .y : int32_t
+            ident d
+          int 4
+  block 6
+    store [unsafe]
+      ident r
+      binary '+' : int32_t
+        ident r
+        int 1
+    jump [unsafe]
+  block 7
+    condbranch
+      binary '!=' : bool
+        ident r
+        int 4
+  block 8
+    store
+      ident r
+      binary '+' : int32_t
+        ident r
+        int 1
+    jump
+  block 9
+    ret
+      int 0
+  block 10
+    ret
+      int 1
+
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 683 0
+function P::id
+  return int32_t(P& this)
+  block 0
+    ret
+      int 7
+
+function main
+  return int32_t()
+  block 0
+    alloca P p
+      init-list : P (1)
+        int 5
+    condbranch
+      binary '!=' : bool
+        call : int32_t
+          ident p
+        int 7
+  block 1
+    condbranch
+      binary '!=' : bool
+        member .x : int32_t
+          ident p
+        int 5
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        binary '+' : int32_t
+          call : int32_t
+            ident p
+          member .x : int32_t
+            ident p
+        int 12
+  block 4
+    ret
+      int 2
+  block 5
+    ret
+      int 0
+  block 6
+    ret
+      int 3
+
+@@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 98 1
+selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value

@@ -1191,3 +1191,7 @@ selfhost/corpus/pp/predef/undef_line.vyn:1:8: error: cannot #undef predefined ma
 @@ selfhost/corpus/codegen/257_sizeof_layout.vyn 0 0
 @@ selfhost/corpus/codegen/258_max_align_t.vyn 0 0
 @@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 0 0
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 0 0
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 0 0
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 0 0
+@@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 0 0
