@@ -205,15 +205,13 @@ an object is allocated, `new` plus field writes.  Gate after the rewrite:
 is the check that the printed layout agrees with `layout_struct` for a struct
 without bases.
 
-Not fixed here, and older than I1: `sizeof(T)` folds in HIR from
-`layout_struct`, which still counts base subobjects, so for an inherited
-struct it reports more than the printed type (`sizeof(PolyD)` 32 vs
-`{ptr, i32, i32}` = 16).  That is an HIR-side bug, not an emitter one; the
-fixtures only pin the printed stride.
-`max_align_t` is a third: `llvm_type` prints it `i8` (`emitter.vyn:1288`) while
-`sizeof_type` sizes it 8, so `struct S { max_align_t m; int8 b; }` prints
-`{ i8, i8 }` (stride 2) and is still sized 16 - the divisor and the
-`__vyn_alloc` disagree for that one field type, before and after this commit.
+Two size bugs were left open here, both older than I1 and fixed in round 6
+(`I1b`): `sizeof(T)` folded in HIR from `layout_struct`, which counted base
+subobjects, so an inherited struct reported more than the printed type
+(`sizeof(PolyD)` 32 vs `{ptr, i32, i32}` = 16); and `max_align_t` printed
+`i8` while `sizeof_type` sized it 8, so `struct S { max_align_t m; int8 b; }`
+printed `{ i8, i8 }` (stride 2) and was still sized 16 - the divisor and the
+`__vyn_alloc` disagreed for that one field type, before and after this commit.
 
 ### Review round 5: a grandparent's field was dropped
 
