@@ -88,15 +88,17 @@ at H9.9, so these records say "stage1 of this commit", not "clang agrees".
 `powershell -NoProfile -File selfhost/build.ps1 -TempRoot <scratch> -SelfLink -Golden -Stage1File <file>`
 
 ```
-stage1/stage2/self-link: identical (SHA 17B064DE..., measured at 185a495)
-checks: 13349, failures: 0
-GOLDEN CHECK PASS (1130 fixtures)
+stage1/stage2/self-link: identical (SHA A5E55D3C..., measured with I1b applied on top of 48698b9)
+checks: 13404, failures: 0
+GOLDEN CHECK PASS (1134 fixtures)
 BOOTSTRAP PASS
 ```
 
 The pre-I1 baseline is `13155` checks over `1114` fixtures: the eleven
 fixtures of the first pass take it to `13279`, `251` to `13293`, `252` to
-`13307`, `253` to `13321`, `254` to `13335` and `255` to `13349`.  Every count in this note was measured by the
+`13307`, `253` to `13321`, `254` to `13335`, `255` to `13349` and the four
+`I1b` fixtures to `13404` over `1134` fixtures (three `codegen/` at 14 checks each, one
+`hir/type/` error fixture at 13). Every count in this note was measured by the
 `-Golden` build itself and re-checked by a separate `check_golden.ps1` run.
 
 **The SHA is machine-specific.**  It is the hash of a stage-1 executable whose
@@ -234,6 +236,52 @@ heap plus a polymorphic three-level chain (`R : Q : P`), whose vtable run the
 same flattening feeds.  It is the only fixture whose records moved: the
 single-level `239`/`240`/`254` shapes and every other golden stayed byte-equal,
 so this changes no layout that was already right.
+
+### Review round 6: layout, `new` and `sizeof` agree (I1b)
+
+I1 settled that a struct's size is the layout the emitter prints. Measuring
+that same path turned up four older bugs; every one reproduces identically on
+the stage 1 of `46979ec` (before I1) and of `185a495`, so none is a regression.
+
+| # | Shape | Before | After |
+| --- | --- | --- | --- |
+| 1 | `new P(5)` on `struct P { virtual ...; int32 x; }`, then `p->id()` | run `-1073741819` | exit 0, `x == 5`, dispatch reaches `P::id` |
+| 2 | `struct S { S s; int32 x; };` | compile `-1073741571` (`0xC00000FD`) | `error: struct 'S' contains itself by value` |
+| 3 | `sizeof(PolyD)` vs `%struct.PolyD` | 32 vs 16 | 16 vs 16 |
+| 4 | `struct S { max_align_t m; int8 b; }` | `(&s + 1) - &s` = 0, `sizeof(max_align_t)` = 8 | 16-byte `i128`, `sizeof(S)` = 32, stride 32 |
+
+Fixes, each on the single source of truth it belongs to:
+
+- `lower_new` (`emitter.vyn:4313`) finds the struct before branching, stores
+ `zeroinitializer`, calls the existing `init_vptr` (`:4759`, the helper the
+ `alloca` path already used) and offsets the argument loop by one slot when
+ `MStruct.is_poly`. The vptr is part of the printed type but not of
+ `MStruct.fields`, so argument 0 used to land on it and no vtable was ever
+ written on the heap path.
+- `layout_struct` (`hir_builder.vyn:1672`) accumulates the *flattened* field
+ list — bases depth-first through `add_flat_fields`, then the struct's own
+ fields, one vptr when polymorphic. A base no longer contributes its size, its
+ padding or a second vptr to the total.
+- `walk_by_value` (same file) rejects a by-value cycle before layout
+ (`err_struct_contains_itself`), instead of letting `sizeof_type`/`struct_size`
+ recurse until the compiler's own stack overflows.
+- `max_align_t` is `i128`/16 everywhere: `llvm_type`, `sizeof_type`
+ (`emitter.vyn:1313`) and HIR `type_size`.
+
+Fixtures: `codegen/256_new_poly_args.vyn` (`new` on a polymorphic struct,
+named and inherited field, virtual dispatch, no-argument `new`),
+`257_sizeof_layout.vyn` (`sizeof` equals the printed layout and the pointer
+stride), `258_max_align_t.vyn` (`i128` stride) and
+`hir/type/e_56_struct_contains_itself.vyn` (clean diagnostic at the field).
+Nine existing fixtures were re-blessed with `-Reason I1b`: the eight `new`
+fixtures whose IR now zero-initializes and sets the vptr (`138`, `147`, `151`,
+`153`, `252`, `253`, `254`, `255`) and
+`hir/constexpr/15_sizeof_struct_virtual_base.vyn`, whose `sizeof` folded 32
+where the printed type is 16. Records: +71 (`+39` from the three new codegen
+fixtures, `+10` from the new error fixture, `+22` rewritten).
+
+Gate: `13404` checks over `1134` fixtures, `298` of them linking.
+
 ### Rename regression fixed here
 
 `app/cli.vyn:250` said `legacy .vyn still accepted` — the rename rewrote both

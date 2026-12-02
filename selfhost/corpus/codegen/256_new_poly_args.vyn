@@ -1,0 +1,28 @@
+// `new T(args)` on a polymorphic struct: the vptr is not one of the fields,
+// so argument 0 must land in the first *printed* slot and a heap object must
+// get a vtable before any virtual call. Storing at field index 0 wrote the
+// argument over the vptr (and the heap path never wrote a vtable at all),
+// so every one of these calls used to abort.
+struct Base {
+    virtual int32 id() { return 1; }
+    int32 x;
+};
+struct Derived : public Base {
+    virtual int32 id() { return 2; }
+    int32 y;
+};
+int32 main() {
+    unsafe {
+        Base* b = new Base(5);
+        if (b->x != 5) { return 1; }
+        if (b->id() != 1) { return 2; }
+        Derived* d = new Derived(7, 9);
+        if (d->x != 7) { return 3; }
+        if (d->y != 9) { return 4; }
+        if (d->id() != 2) { return 5; }
+        Base* e = new Base();
+        if (e->id() != 1) { return 7; }
+        if (e->x != 0) { return 8; }
+    }
+    return 0;
+}

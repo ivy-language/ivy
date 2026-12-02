@@ -2582,3 +2582,11 @@ vyn: '<OUT>\out.obj' generated
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 31 0
 vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/256_new_poly_args.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/257_sizeof_layout.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/258_max_align_t.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 105 1
+selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value

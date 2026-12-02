@@ -17410,3 +17410,203 @@ function
             return
               int 11    return
       int 0
+@@ selfhost/corpus/codegen/256_new_poly_args.vyn 1471 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl Base* b =
+          new Base
+            int 5        if
+          binary !=
+            member -> x
+              ident b            int 5          then
+          block
+            return
+              int 1        if
+          binary !=
+            call
+              member -> id
+                ident b            int 1          then
+          block
+            return
+              int 2        decl Derived* d =
+          new Derived
+            int 7            int 9        if
+          binary !=
+            member -> x
+              ident d            int 7          then
+          block
+            return
+              int 3        if
+          binary !=
+            member -> y
+              ident d            int 9          then
+          block
+            return
+              int 4        if
+          binary !=
+            call
+              member -> id
+                ident d            int 2          then
+          block
+            return
+              int 5        decl Base* e =
+          new Base
+        if
+          binary !=
+            call
+              member -> id
+                ident e            int 1          then
+          block
+            return
+              int 7        if
+          binary !=
+            member -> x
+              ident e            int 0          then
+          block
+            return
+              int 8    return
+      int 0
+@@ selfhost/corpus/codegen/257_sizeof_layout.vyn 1862 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(A)
+        int 4      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(B)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(P)
+        int 16      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(Q)
+        int 16      then
+      block
+        return
+          int 4    unsafe
+      block
+        decl Q* q =
+          new Q
+        decl int64_t stride =
+          binary -
+            static_cast<int64_t>(
+              binary +
+                ident q                int 1            )
+            static_cast<int64_t>(
+              ident q            )
+        if
+          binary !=
+            ident stride            sizeof(Q)
+          then
+          block
+            return
+              int 5        expr
+          assign =
+            member -> x
+              ident q            int 3        expr
+          assign =
+            member -> y
+              ident q            int 4        if
+          binary !=
+            member -> x
+              ident q            int 3          then
+          block
+            return
+              int 6        if
+          binary !=
+            member -> y
+              ident q            int 4          then
+          block
+            return
+              int 7        decl B* b =
+          new B
+        decl int64_t bstride =
+          binary -
+            static_cast<int64_t>(
+              binary +
+                ident b                int 1            )
+            static_cast<int64_t>(
+              ident b            )
+        if
+          binary !=
+            ident bstride            sizeof(B)
+          then
+          block
+            return
+              int 8    return
+      int 0
+@@ selfhost/corpus/codegen/258_max_align_t.vyn 1294 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(max_align_t)
+        int 16      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(S)
+        int 32      then
+      block
+        return
+          int 2    unsafe
+      block
+        decl S s
+        expr
+          assign =
+            member . b
+              ident s            int 1        if
+          binary !=
+            member . b
+              ident s            int 1          then
+          block
+            return
+              int 3        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident s                int 1              prefix &
+                ident s            int 1          then
+          block
+            return
+              int 4        decl int64_t stride =
+          binary -
+            static_cast<int64_t>(
+              binary +
+                prefix &
+                  ident s                int 1            )
+            static_cast<int64_t>(
+              prefix &
+                ident s            )
+        if
+          binary !=
+            ident stride            sizeof(S)
+          then
+          block
+            return
+              int 5    return
+      int 0
+@@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 170 1
+function 
+  return int32_t main()
+  block
+    return
+      int 0
+selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value

@@ -232,7 +232,7 @@ Thứ tự nên làm: **1 → 3 → 4 → 2**. #1 là crash runtime duy nhất t
 duy nhất còn `sizeof` ≠ layout in ra, nên sửa cùng lúc với #4 (cùng một nguồn kích thước);
 #2 chỉ là chẩn đoán, không ảnh hưởng layout hợp lệ.
 
-**Gate**: mỗi lỗi một fixture riêng (`codegen/256`…`259`) — #1, #3, #4 là fixture dương
+**Gate**: mỗi lỗi một fixture riêng (`codegen/256`…`258`) — #1, #3, #4 là fixture dương
 (chạy đúng), #2 là fixture âm (lỗi sạch, đúng dòng/cột); `build.ps1 -SelfLink -Golden` xanh,
 mỗi fixture `codegen/` liên kết thêm 13 record và 14 check. #3 bless lại các fixture có
 `static_assert(sizeof(...))` trên struct kế thừa; #4 bless lại record của fixture duy nhất
@@ -241,9 +241,12 @@ nhắc `max_align_t` và `std-vym` nếu kiểu đổi.
 I1 round 4 đã chốt); không đổi layout của struct **không** kế thừa; không đụng `unsafe`/borrow
 (I3b).
 
-**Trạng thái (2026-12-01): chưa** — bốn lỗi đã ghi ở
-[selfhost/I_NOTES.md](file:///d:/project/Vyn/ivyc/selfhost/I_NOTES.md) §I1 (round 5) và mục
-*Caveats* của PR #2.
+**Trạng thái (2026-12-01): xong** — bốn lỗi đã đóng, số đo và golden ở
+[selfhost/I_NOTES.md](file:///d:/project/Vyn/ivyc/selfhost/I_NOTES.md) §I1 (round 6); mục
+*Caveats* của PR #2 đã gỡ bốn mục này. Fixture: `codegen/256_new_poly_args.vyn`,
+`257_sizeof_layout.vyn`, `258_max_align_t.vyn`,
+`hir/type/e_56_struct_contains_itself.vyn`; gate `13404` check / `1134` fixture,
+`298` link. Chín fixture cũ bless lại `-Reason I1b` (tám fixture `new` + `15_sizeof_struct_virtual_base`).
 
 ### I2 — Đo trước khi sửa
 

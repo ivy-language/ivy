@@ -1,0 +1,30 @@
+// `sizeof()` must agree with the layout the emitter prints. A base is not a
+// subobject of the printed type: its fields are flattened in, so it must not
+// contribute its own size (nor a second vptr). The pointer stride is the same
+// number, which is what `sizeof` has to report.
+struct A { int32 a; };
+struct B : public A { int32 b; };
+struct P {
+    virtual void f() { }
+    int32 x;
+};
+struct Q : public P { int32 y; };
+int32 main() {
+    if (sizeof(A) != 4) { return 1; }
+    if (sizeof(B) != 8) { return 2; }
+    if (sizeof(P) != 16) { return 3; }
+    if (sizeof(Q) != 16) { return 4; }
+    unsafe {
+        Q* q = new Q();
+        int64 stride = static_cast<int64>(q + 1) - static_cast<int64>(q);
+        if (stride != sizeof(Q)) { return 5; }
+        q->x = 3;
+        q->y = 4;
+        if (q->x != 3) { return 6; }
+        if (q->y != 4) { return 7; }
+        B* b = new B();
+        int64 bstride = static_cast<int64>(b + 1) - static_cast<int64>(b);
+        if (bstride != sizeof(B)) { return 8; }
+    }
+    return 0;
+}

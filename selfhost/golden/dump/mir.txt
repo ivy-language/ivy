@@ -8140,7 +8140,7 @@ function f
     alloca int32_t a
       int 16
     alloca int32_t b
-      int 32
+      int 16
 
 @@ selfhost/corpus/hir/constexpr/16_float_literal_rendering.vyn 381 0
 function f
@@ -21228,3 +21228,273 @@ function main
     ret [unsafe]
       int 11
 
+@@ selfhost/corpus/codegen/256_new_poly_args.vyn 1948 0
+function Base::id
+  return int32_t(Base& this)
+  block 0
+    ret
+      int 1
+
+function Derived::id
+  return int32_t(Derived& this)
+  block 0
+    ret
+      int 2
+
+function main
+  return int32_t()
+  block 0
+    alloca Base* b [unsafe]
+      new : Base* [lt: unknown]
+        int 5
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->x : int32_t [lt: unknown]
+          ident b [lt: unknown]
+        int 5
+  block 1
+    condbranch [unsafe]
+      binary '!=' : bool
+        virtual_call 'id' slot=0 : int32_t [lt: unknown]
+          member ->id : Base [lt: unknown]
+            ident b [lt: unknown]
+        int 1
+  block 2
+    ret [unsafe]
+      int 1
+  block 3
+    alloca Derived* d [unsafe]
+      new : Derived* [lt: unknown]
+        int 7
+        int 9
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->x : int32_t [lt: unknown]
+          ident d [lt: unknown]
+        int 7
+  block 4
+    ret [unsafe]
+      int 2
+  block 5
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->y : int32_t [lt: unknown]
+          ident d [lt: unknown]
+        int 9
+  block 6
+    ret [unsafe]
+      int 3
+  block 7
+    condbranch [unsafe]
+      binary '!=' : bool
+        virtual_call 'id' slot=0 : int32_t [lt: unknown]
+          member ->id : Derived [lt: unknown]
+            ident d [lt: unknown]
+        int 2
+  block 8
+    ret [unsafe]
+      int 4
+  block 9
+    alloca Base* e [unsafe]
+      new : Base* [lt: unknown]
+    condbranch [unsafe]
+      binary '!=' : bool
+        virtual_call 'id' slot=0 : int32_t [lt: unknown]
+          member ->id : Base [lt: unknown]
+            ident e [lt: unknown]
+        int 1
+  block 10
+    ret [unsafe]
+      int 5
+  block 11
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->x : int32_t [lt: unknown]
+          ident e [lt: unknown]
+        int 0
+  block 12
+    ret [unsafe]
+      int 7
+  block 13
+    ret
+      int 0
+  block 14
+    ret [unsafe]
+      int 8
+
+@@ selfhost/corpus/codegen/257_sizeof_layout.vyn 2058 0
+function P::f
+  return void(P& this)
+  block 0
+
+function main
+  return int32_t()
+  block 0
+    condbranch
+      binary '!=' : bool
+        int 4
+        int 4
+  block 1
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 6
+    ret
+      int 3
+  block 7
+    alloca Q* q [unsafe]
+      new : Q* [lt: unknown]
+    alloca int64_t stride [unsafe]
+      binary '-' : int64_t
+        static_cast : int64_t [lt: unknown]
+          binary '+' : Q* [lt: unknown]
+            ident q [lt: unknown]
+            int 1
+        static_cast : int64_t [lt: unknown]
+          ident q [lt: unknown]
+    condbranch [unsafe]
+      binary '!=' : bool
+        ident stride
+        int 16
+  block 8
+    ret
+      int 4
+  block 9
+    store [unsafe]
+      member ->x : int32_t [lt: unknown]
+        ident q [lt: unknown]
+      int 3
+    store [unsafe]
+      member ->y : int32_t [lt: unknown]
+        ident q [lt: unknown]
+      int 4
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->x : int32_t [lt: unknown]
+          ident q [lt: unknown]
+        int 3
+  block 10
+    ret [unsafe]
+      int 5
+  block 11
+    condbranch [unsafe]
+      binary '!=' : bool
+        member ->y : int32_t [lt: unknown]
+          ident q [lt: unknown]
+        int 4
+  block 12
+    ret [unsafe]
+      int 6
+  block 13
+    alloca B* b [unsafe]
+      new : B* [lt: unknown]
+    alloca int64_t bstride [unsafe]
+      binary '-' : int64_t
+        static_cast : int64_t [lt: unknown]
+          binary '+' : B* [lt: unknown]
+            ident b [lt: unknown]
+            int 1
+        static_cast : int64_t [lt: unknown]
+          ident b [lt: unknown]
+    condbranch [unsafe]
+      binary '!=' : bool
+        ident bstride
+        int 8
+  block 14
+    ret [unsafe]
+      int 7
+  block 15
+    ret
+      int 0
+  block 16
+    ret [unsafe]
+      int 8
+
+@@ selfhost/corpus/codegen/258_max_align_t.vyn 1323 0
+function main
+  return int32_t()
+  block 0
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 1
+    condbranch
+      binary '!=' : bool
+        int 32
+        int 32
+  block 2
+    ret
+      int 1
+  block 3
+    alloca S s [unsafe]
+    store [unsafe]
+      member .b : int8_t
+        ident s
+      int 1
+    condbranch [unsafe]
+      binary '!=' : bool
+        member .b : int8_t
+          ident s
+        int 1
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch [unsafe]
+      binary '!=' : bool
+        binary '-' : int64_t [lt: local]
+          binary '+' : S* [lt: local]
+            prefix '&' : S* [lt: local]
+              ident s
+            int 1
+          prefix '&' : S* [lt: local]
+            ident s
+        int 1
+  block 6
+    ret [unsafe]
+      int 3
+  block 7
+    alloca int64_t stride [unsafe]
+      binary '-' : int64_t
+        static_cast : int64_t [lt: local]
+          binary '+' : S* [lt: local]
+            prefix '&' : S* [lt: local]
+              ident s
+            int 1
+        static_cast : int64_t [lt: local]
+          prefix '&' : S* [lt: local]
+            ident s
+    condbranch [unsafe]
+      binary '!=' : bool
+        ident stride
+        int 32
+  block 8
+    ret [unsafe]
+      int 4
+  block 9
+    ret
+      int 0
+  block 10
+    ret [unsafe]
+      int 5
+
+@@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 105 1
+selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value

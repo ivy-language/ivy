@@ -597,3 +597,9 @@ vyn: '<OUT>\app.exe' generated
 vyn: '<OUT>\app.exe' generated
 @@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 31 0
 vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/256_new_poly_args.vyn 31 0
+vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/257_sizeof_layout.vyn 31 0
+vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/258_max_align_t.vyn 31 0
+vyn: '<OUT>\app.exe' generated

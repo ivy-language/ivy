@@ -286,3 +286,7 @@ ef
 @@ selfhost/corpus/codegen/253_struct_layout.vyn 0 0
 @@ selfhost/corpus/codegen/254_struct_inherit.vyn 0 0
 @@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 0 0
+@@ selfhost/corpus/codegen/138_new_struct_noparen.vyn 0 0
+@@ selfhost/corpus/codegen/256_new_poly_args.vyn 0 0
+@@ selfhost/corpus/codegen/257_sizeof_layout.vyn 0 0
+@@ selfhost/corpus/codegen/258_max_align_t.vyn 0 0

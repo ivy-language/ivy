@@ -1285,7 +1285,7 @@ export struct Emitter {
         // constant, so it denotes `ptr` like `nullptr_t`.  Spelling it `i8`
         // made `auto a = nullptr` allocate an integer slot.
         if (this.streq(t.base, "nullptr")) return "ptr";
-        if (this.streq(t.base, "max_align_t")) return "i8";
+    if (this.streq(t.base, "max_align_t")) return "i128";
         return "i8";
     }
 
@@ -1333,6 +1333,11 @@ export struct Emitter {
             this.streq(t.base, "uint128_t")) return 16;
         if (this.streq(t.base, "size_t") || this.streq(t.base, "ptrdiff_t") ||
             this.streq(t.base, "uptr_t")) return 8;
+        // I1b: `max_align_t` is the widest scalar alignment the runtime
+        // hands out -- 16 bytes, which is what the HIR folds for
+        // `sizeof(max_align_t)`. The printed type used to be `i8`, so the
+        // layout said 1 byte per element while `sizeof` said 16.
+        if (this.streq(t.base, "max_align_t")) return 16;
         long en = this.find_enum(t.base);
         if (en >= 0) {
             AType ut;
@@ -4318,70 +4323,77 @@ export struct Emitter {
         this.out_long(sz);
         this.ps(")");
         this.nl();
-        if (e.an > 0) {
-            // H10.5 (C3): a struct aggregate is initialized field by field
-            // (remaining fields zeroed), not by storing args[0] as the whole
-            // `T` -- that was invalid IR for every struct `new`.
-            long si = this.find_struct(target.base);
-            if (si >= 0) {
-                MStruct sd;
-                unsafe {
-                    sd = this.mu->structs[si];
-                }
-                this.ps("store ");
-                this.ps(this.llvm_type(target, 0));
-                this.ps(" zeroinitializer, ptr ");
-                this.emit_val(t);
-                this.nl();
-                long i = 0;
-                while (i < e.an && i < sd.nfields) {
-                    long ai = -1;
-                    unsafe {
-                        ai = this.mu->args[e.astart + i];
-                    }
-                    MField fld;
-                    MExpr elem;
-                    unsafe {
-                        fld = sd.fields[i];
-                        elem = this.mu->exprs[ai];
-                    }
-                    VRef v = this.lower_expr(ai);
-                    VRef c = this.emit_cast(v, this.llvm_type(elem.type, 1),
-                                            this.llvm_type(fld.type, 0),
-                                            elem.type.is_unsigned != 0 ? 1 : 0,
-                                            e.line, e.col);
-                    VRef gep = this.new_temp();
-                    this.emit_val(gep);
-                    this.ps(" = getelementptr ");
-                    this.ps(this.llvm_type(target, 0));
-                    this.ps(", ptr ");
-                    this.emit_val(t);
-                    this.ps(", i32 0, i32 ");
-                    this.out_long(i);
-                    this.nl();
-                    this.ps("store ");
-                    this.ps(this.llvm_type(fld.type, 0));
-                    this.ps(" ");
-                    this.emit_val(c);
-                    this.ps(", ptr ");
-                    this.emit_val(gep);
-                    this.nl();
-                    i = i + 1;
-                }
-            } else {
+        // I1b: a struct aggregate is initialized field by field (remaining
+        // fields zeroed), not by storing args[0] as the whole `T` -- that was
+        // invalid IR for every struct `new`.
+        long si = this.find_struct(target.base);
+        if (si >= 0) {
+            MStruct sd;
+            unsafe {
+                sd = this.mu->structs[si];
+            }
+            this.ps("store ");
+            this.ps(this.llvm_type(target, 0));
+            this.ps(" zeroinitializer, ptr ");
+            this.emit_val(t);
+            this.nl();
+            // I1b: the printed type of a polymorphic struct starts with the
+            // vptr, which is not one of `sd.fields`, so argument 0 used to be
+            // stored over it; and a heap object never got a vtable at all
+            // (the alloca path did). `init_vptr` now writes it for `new` too.
+            this.init_vptr(t, target, e.line, e.col);
+            long slot_base = 0;
+            if (sd.is_poly != 0) {
+                slot_base = 1;
+            }
+            long i = 0;
+            while (i < e.an && i < sd.nfields) {
                 long ai = -1;
                 unsafe {
-                    ai = this.mu->args[e.astart];
+                    ai = this.mu->args[e.astart + i];
+                }
+                MField fld;
+                MExpr elem;
+                unsafe {
+                    fld = sd.fields[i];
+                    elem = this.mu->exprs[ai];
                 }
                 VRef v = this.lower_expr(ai);
-                this.ps("store ");
+                VRef c = this.emit_cast(v, this.llvm_type(elem.type, 1),
+                    this.llvm_type(fld.type, 0),
+                    elem.type.is_unsigned != 0 ? 1 : 0,
+                    e.line, e.col);
+                VRef gep = this.new_temp();
+                this.emit_val(gep);
+                this.ps(" = getelementptr ");
                 this.ps(this.llvm_type(target, 0));
-                this.ps(" ");
-                this.emit_val(v);
                 this.ps(", ptr ");
                 this.emit_val(t);
+                this.ps(", i32 0, i32 ");
+                this.out_long(i + slot_base);
                 this.nl();
+                this.ps("store ");
+                this.ps(this.llvm_type(fld.type, 0));
+                this.ps(" ");
+                this.emit_val(c);
+                this.ps(", ptr ");
+                this.emit_val(gep);
+                this.nl();
+                i = i + 1;
             }
+        } else if (e.an > 0) {
+            long ai = -1;
+            unsafe {
+                ai = this.mu->args[e.astart];
+            }
+            VRef v = this.lower_expr(ai);
+            this.ps("store ");
+            this.ps(this.llvm_type(target, 0));
+            this.ps(" ");
+            this.emit_val(v);
+            this.ps(", ptr ");
+            this.emit_val(t);
+            this.nl();
         }
         return t;
     }

@@ -71,22 +71,35 @@ Ngữ nghĩa:
 - Kết quả `int64`, **đơn vị phần tử**: `(ptrtoint p - ptrtoint q) / sizeof(*p)`
   (emitter `lower_binary`, nhánh hai con trỏ).
 - Đơn vị là `sizeof(*p)` thật của phần tử: con trỏ (`T**`) là 8, struct là
-  **layout mà emitter in ra** (`%struct.Name`: field kế thừa đã flatten, mỗi
-  field căn chỉnh theo alignment tự nhiên, tổng làm tròn lên alignment của
-  struct) — `{int32,int32,int32}` = 12, `{int8,int32,int8}` = 12, đúng bước
-  nhảy mà `p + n` dùng qua `getelementptr`.  `sizeof_type`
-  (`emitter.vyn:1313`) gọi `struct_size` (`:1420`); nhánh `p - q`
-  (`emitter.vyn:3001`, `lower_binary`) và `new T` (`:4315`, `lower_new`) dùng
-  cùng helper, nên cấp phát và phép trừ không lệch nhau.  Kích thước **không**
-  đi qua `MStruct.bnames`: base không phải subobject trong kiểu in ra, nên
-  cộng thêm base sẽ mô tả một layout không hề được emit.  Thứ tự field trong
-  `MStruct.fields` do `MirBuilder::push_hfields` (`mir_builder.vyn:3844`) dựng
-  **đệ quy** theo base: field của ông trước, rồi của cha, rồi của chính struct
-  — trước đây chỉ copy base trực tiếp nên field của ông bị mất và phép truy
-  cập rơi về index 0.
-  `sizeof()` fold ở HIR theo `layout_struct` (`hir_builder.vyn:1550`) nên với
-  struct **có base** vẫn lớn hơn kiểu in ra; đó là lỗi cũ của `layout_struct`,
-  ngoài phạm vi I1.
+ **layout mà emitter in ra** (`%struct.Name`: field kế thừa đã flatten, mỗi
+ field căn chỉnh theo alignment tự nhiên, tổng làm tròn lên alignment của
+ struct) — `{int32,int32,int32}` = 12, `{int8,int32,int8}` = 12, đúng bước
+ nhảy mà `p + n` dùng qua `getelementptr`. `sizeof_type`
+ (`emitter.vyn:1313`) gọi `struct_size` (`:1424`); nhánh `p - q`
+ (`emitter.vyn:2992`, `lower_binary`) và `new T` (`:4313`, `lower_new`) dùng
+ cùng helper, nên cấp phát và phép trừ không lệch nhau. Kích thước **không**
+ đi qua `MStruct.bnames`: base không phải subobject trong kiểu in ra, nên
+ cộng thêm base sẽ mô tả một layout không hề được emit. Thứ tự field trong
+ `MStruct.fields` do `MirBuilder::push_hfields` (`mir_builder.vyn:3844`) dựng
+ **đệ quy** theo base: field của ông trước, rồi của cha, rồi của chính struct
+ — trước đây chỉ copy base trực tiếp nên field của ông bị mất và phép truy
+ cập rơi về index 0.
+- `sizeof()` fold ở HIR theo `layout_struct` (`hir_builder.vyn:1672`), nay
+ dựng **cùng** danh sách field phẳng trên: base depth-first qua
+ `add_flat_fields`, rồi field riêng, cộng một `ptr` vptr khi struct đa hình.
+ Vì vậy `sizeof(PolyD)` = `%struct.PolyD` = 16; trước I1b nó cộng dồn
+ subobject từng tầng nên ra 32.
+- Struct đa hình: vptr là **slot đầu của kiểu in ra**, không nằm trong
+ `MStruct.fields`. `lower_new` (`emitter.vyn:4313`) vì vậy ghi
+ `zeroinitializer`, gọi `init_vptr` (`:4759`, cùng helper với nhánh `alloca`)
+ rồi mới ghi tham số từ slot 1; tham số 0 từng đè lên vptr, và object trên
+ heap không có vtable.
+- Struct phải **đầy đủ**: field by-value không được là chính struct đó, kể cả
+ qua base/field trung gian (`walk_by_value`, `hir_builder.vyn`); vi phạm →
+ `error: struct 'S' contains itself by value`. Trước I1b khai báo này làm
+ `sizeof_type`/`struct_size` đệ quy đến tràn stack (`0xC00000FD`).
+- `max_align_t` là `i128`, 16 byte: `llvm_type`, `sizeof_type` và HIR
+ `type_size` cùng một con số, nên `(&s + 1) - &s` chia đúng 16.
 - `p + q` (cộng hai con trỏ) vẫn bị từ chối: `adding two pointers is not
   supported in the Vyn subset` — C++ cũng cấm, không có gì để thay thế.
 - `p ± n` (con trỏ ± số nguyên) giữ nguyên hành vi cũ (GEP).
@@ -101,6 +114,10 @@ Site: `hir_builder.vyn` `build_binary` (nhánh `+`/`-`), `emitter.vyn` `lower_bi
 | `selfhost/corpus/codegen/253_struct_layout.vyn` | link + chạy: exit 0 (`{int32×3}` 12 B và `{int8,int16}` 4 B: `d == 1`; `new Q()` cấp 12) |
 | `selfhost/corpus/codegen/254_struct_inherit.vyn` | link + chạy: exit 0 (base rỗng, đa base, 3 tầng, base đa hình: `(&x+1)-&x == 1`; `new` + ghi field) |
 | `selfhost/corpus/codegen/255_struct_deep_inherit.vyn` | link + chạy: exit 0 (`G → M → L` 3 tầng: ghi/đọc `g`, `m`, `l` qua cả stack và `new`, `{int32,int16,int8}` = 8 B; `R : Q : P` đa hình 3 tầng) |
+| `selfhost/corpus/codegen/256_new_poly_args.vyn` | link + chạy: exit 0 (`new` trên struct đa hình: `x`/`y` đúng, dispatch đúng, `new` không tham số) |
+| `selfhost/corpus/codegen/257_sizeof_layout.vyn` | link + chạy: exit 0 (`sizeof` = layout in ra = bước nhảy: 4/8/16/16) |
+| `selfhost/corpus/codegen/258_max_align_t.vyn` | link + chạy: exit 0 (`i128` 16 B; `{max_align_t,int8}` = 32 B) |
+| `selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn` | `struct 'S' contains itself by value` |
 | `selfhost/corpus/hir/type/e_55_ptr_add.vyn` | `adding two pointers ...` |
 
 ---
@@ -117,6 +134,6 @@ Site: `hir_builder.vyn` `build_binary` (nhánh `+`/`-`), `emitter.vyn` `lower_bi
 
 ## 5. Kiểm chứng
 
-Golden ghi bằng `selfhost/update_golden.ps1 -Reason I1` (provenance
+Golden ghi bằng `selfhost/update_golden.ps1 -Reason I1`/`-Reason I1b` (provenance
 `expected:I1`), sau đó `selfhost/build.ps1 -SelfLink -Golden` phải xanh. Số đo
 cụ thể ở [../selfhost/I_NOTES.md](../selfhost/I_NOTES.md) mục I1.
