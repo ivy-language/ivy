@@ -77,7 +77,8 @@ differently, which is where `+113` and `+124` come from for the first pass:
 - `link_fixtures` counts `corpus/codegen/*` fixtures that link, i.e. every one
   of them: the `243/244_import_*` pair is not in `corpus.txt` at all, so the
   count is 290 at `0b0498d` (292 files − 2), 291 at `2b688e1` (with `251`),
-  292 with `252`, 293 with `253`, 294 with `254` and 295 with `255`.  The
+  292 with `252`, 293 with `253`, 294 with `254`, 295 with `255` and 298 with the
+  three `I1b` fixtures. The
   `291` this note carried before I1 was stale.
 
 The `expected:I1` provenance is **self-referential**: the C++ oracle was retired
