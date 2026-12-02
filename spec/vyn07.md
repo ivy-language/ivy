@@ -117,8 +117,8 @@ Site: `hir_builder.vyn` `build_binary` (nhánh `+`/`-`), `emitter.vyn` `lower_bi
 | `selfhost/corpus/codegen/256_new_poly_args.vyn` | link + chạy: exit 0 (`new` trên struct đa hình: `x`/`y` đúng, dispatch đúng, `new` không tham số) |
 | `selfhost/corpus/codegen/257_sizeof_layout.vyn` | link + chạy: exit 0 (`sizeof` = layout in ra = bước nhảy: 4/8/16/16) |
 | `selfhost/corpus/codegen/258_max_align_t.vyn` | link + chạy: exit 0 (`i128` 16 B; `{max_align_t,int8}` = 32 B) |
-| `selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn` | `struct 'S' contains itself by value` |
 | `selfhost/corpus/hir/type/e_55_ptr_add.vyn` | `adding two pointers ...` |
+| `selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn` | `struct 'S' contains itself by value` |
 
 ---
 
