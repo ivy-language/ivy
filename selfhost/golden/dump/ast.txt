@@ -17746,3 +17746,121 @@ function
     return
       int 0
 selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/262_spec_dispatch.vyn 2665 0
+function 
+  return int32_t main()
+  block
+    decl D d
+    expr
+      assign =
+        member . y
+          ident d        int 5    if
+      binary !=
+        call
+          member . id
+            ident d        int 3      then
+      block
+        return
+          int 1    if
+      binary !=
+        call
+          member . val
+            ident d        int 2      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(D)
+        int 16      then
+      block
+        return
+          int 3    unsafe
+      block
+        decl D* p =
+          prefix &
+            ident d        if
+          binary !=
+            call
+              member -> id
+                ident p            int 3          then
+          block
+            return
+              int 4        if
+          binary !=
+            call
+              member -> val
+                ident p            int 2          then
+          block
+            return
+              int 5    decl E e
+    expr
+      assign =
+        member . z
+          ident e        int 7    if
+      binary !=
+        call
+          member . id
+            ident e        int 4      then
+      block
+        return
+          int 6    unsafe
+      block
+        decl E* q =
+          prefix &
+            ident e        if
+          binary !=
+            call
+              member -> id
+                ident q            int 4          then
+          block
+            return
+              int 7        if
+          binary !=
+            call
+              member -> val
+                ident q            int 2          then
+          block
+            return
+              int 8    decl F f
+    expr
+      assign =
+        member . w
+          ident f        int 8    if
+      binary !=
+        call
+          member . extra
+            ident f        int 9      then
+      block
+        return
+          int 9    if
+      binary !=
+        call
+          member . id
+            ident f          int 1        int 6      then
+      block
+        return
+          int 10    unsafe
+      block
+        decl F* r =
+          prefix &
+            ident f        if
+          binary !=
+            call
+              member -> extra
+                ident r            int 9          then
+          block
+            return
+              int 13    if
+      binary ||
+        binary ||
+          binary !=
+            member . y
+              ident d            int 5          binary !=
+            member . z
+              ident e            int 7        binary !=
+          member . w
+            ident f          int 8      then
+      block
+        return
+          int 14    return
+      int 0

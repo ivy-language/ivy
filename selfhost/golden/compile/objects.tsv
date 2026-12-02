@@ -1136,3 +1136,4 @@ selfhost/corpus/codegen/259_new_template_args.vyn	834084BD042BC93C9F173D6F33E427
 selfhost/corpus/codegen/260_sizeof_spec_layout.vyn	9D0298C5DB3964B23934218B17CDE7CAC5F6E2A7F809D8667965486B10E5E4EF	1036	-	0
 selfhost/corpus/codegen/261_init_list_poly.vyn	48A56ECE9D308ABBD2398C1CA38B42DD9EEC1C22293E7A34369E8192B703971D	972	-	0
 selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn	-	0	-	0
+selfhost/corpus/codegen/262_spec_dispatch.vyn	C92B86619284DC916123C1BECDD82AA5A3B91B4DEABF28037DB62BA2CF951BDB	2115	-	0

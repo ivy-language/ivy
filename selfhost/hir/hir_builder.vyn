@@ -9649,6 +9649,77 @@ export struct HirBuilder {
     // bodies are built with the type mapping active.  Returns the global
     // struct index of the specialization, or -1 when a constraint is not
     // satisfied.
+    // I1d-1: same name, parameter count and parameter types (the AST
+    // types, i.e. before substitution). Used to recognise an override
+    // that omits the `virtual` keyword.
+    bool spec_same_params(AFunction a, AFunction b) {
+        // The stored names may carry a qualifier ("<Spec>::<method>"),
+        // so the comparison is on the bare method name.
+        long la = this.bare_method_len(a.name);
+        long lb = this.bare_method_len(b.name);
+        if (la != lb) {
+            return false;
+        }
+        unsafe {
+            long n = this.slen(a.name) - la;
+            long m = this.slen(b.name) - lb;
+            long q = 0;
+            while (q < la) {
+                if (a.name[n + q] != b.name[m + q]) {
+                    return false;
+                }
+                q = q + 1;
+            }
+        }
+        if (a.nparams != b.nparams) {
+            return false;
+        }
+        long k = 0;
+        while (k < a.nparams) {
+            unsafe {
+                AParam ap = a.params[k];
+                AParam bp = b.params[k];
+                if (this.same_type(ap.type, bp.type) == 0) {
+                    return false;
+                }
+            }
+            k = k + 1;
+        }
+        return true;
+    }
+
+    // I1d-1: true when a method of the template overrides a virtual
+    // method of one of its base classes: same name and same parameter
+    // types, searched through the whole base chain.
+    bool spec_overrides_base(AStruct tpl, AFunction mf) {
+        long bk = 0;
+        while (bk < tpl.nbases) {
+            this.load_base(tpl, bk);
+            long bi = this.find_struct(this.base_name_);
+            if (bi >= 0) {
+                AStruct bs = this.get_struct(bi);
+                long j = 0;
+                while (j < bs.nmethods) {
+                    AFunction bm;
+                    unsafe {
+                        bm = bs.methods[j];
+                    }
+                    if (bm.is_virtual != 0 || bm.is_pure_virtual != 0) {
+                        if (this.spec_same_params(mf, bm) != 0) {
+                            return true;
+                        }
+                    }
+                    j = j + 1;
+                }
+                if (this.spec_overrides_base(bs, mf) != 0) {
+                    return true;
+                }
+            }
+            bk = bk + 1;
+        }
+        return false;
+    }
+
     long instantiate_struct_template(long tplAstIdx, const char* tplName,
                                      AType* args, long n, long line, long col) {
         unsafe {
@@ -9869,6 +9940,37 @@ export struct HirBuilder {
             long idx = this.add_function_at(qname, ret, 0, mf.is_constexpr,
                                             mf.is_consteval, pstart, -1, 0, 0);
             this.finish_function(idx);
+            // I1d-1: mirror buildStruct's virtual flags for the methods of a
+            // specialization. Without them MIR never puts a spec method in a
+            // vtable (mir_builder.vyn:4086 requires is_virtual && vtable_of),
+            // so the vtable of a specialization held only the slots copied from
+            // its bases and every override dispatched to the base method.
+            // A method whose signature matches a virtual base method
+            // is an override even without the keyword, and a destructor of a
+            // polymorphic class is virtual; both follow build_method_signature.
+            long pols = 0;
+            long spi = this.find_struct(mangled);
+            if (spi >= 0) {
+                pols = this.struct_poly(spi);
+            }
+            long isv = 0;
+            if (mf.is_virtual != 0 || mf.is_pure_virtual != 0 || mf.is_override != 0) {
+                isv = 1;
+            }
+            long isdtor = this.name_is_struct_dtor(mf.name, tpl.name);
+            if (isdtor != 0 && pols != 0) {
+                isv = 1;
+            }
+            if (isv == 0 && pols != 0) {
+                isv = this.spec_overrides_base(tpl, mf);
+            }
+            if (isv != 0) {
+                unsafe {
+                    this.u.fns[idx].is_virtual = 1;
+                    this.u.fns[idx].is_pure = mf.is_pure_virtual;
+                    this.u.fns[idx].vtable_of = mangled;
+                }
+            }
             if (this.spcfns_n_ < this.spcfns_cap_) {
                 this.spcfns_[this.spcfns_n_] = idx;
                 this.spcfns_n_ = this.spcfns_n_ + 1;

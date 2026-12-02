@@ -321,7 +321,7 @@ chẩn đoán đo được nhưng không phải layout, 8 chốt phần cố ý 
 
 #### I1d-1 — Vtable của specialization trỏ hàm base
 
-`instantiate_struct_template` tạo method bằng `add_function_at` (`:9869`) rồi
+`instantiate_struct_template` tạo method bằng `add_function_at` rồi
 `finish_function`, không copy khối `isv` của `build_method_signature`
 (`:4007-4019`): `is_virtual`/`pure`/`vtable_of` giữ 0/`""`. MIR chỉ đưa một hàm
 vào vtable khi `is_virtual != 0 && seq(vtable_of, hs.name)` (`mir_builder.vyn:4086`),
@@ -330,11 +330,21 @@ của spec không bao giờ vào, và `struct.vn` vẫn > 0 nên call vẫn disp
 hàm base. Symptom phụ: pure virtual trong template → slot trỏ hàm chưa định
 nghĩa → `LNK2001`; destructor của spec cũng không vào vtable.
 
-- Sửa: sau `add_function_at`, đặt `is_virtual`/`is_pure`/`vtable_of` của spec y
-  như `:4007-4019` (`is_override` có virtual base, dtor khi base/spec đa hình).
-- Fixture: `codegen/262_spec_dispatch.vyn` — `D<T> : PB` override `f`, gọi qua
-  tham chiếu base và qua `new`; thêm biến thể destructor của spec.
-- Gate: `sizeof`/layout không đổi; record IR của fixture mới chỉ.
+- Sửa: khối cờ sau `finish_function` (`hir_builder.vyn:9943-9973`) đặt
+ `is_virtual`/`is_pure`/`vtable_of` của method spec như `:4007-4019`, cộng nhận
+ override **thiếu `virtual`**: `spec_overrides_base` (`:9694`) đi chuỗi base của
+ template, so tên trần và kiểu tham số AST (`spec_same_params`, `:9655`). Thứ tự
+ slot không đổi — `vtable_put` thay slot cùng tên trần rồi mới nối thêm.
+- Fixture: `codegen/262_spec_dispatch.vyn` — `D<T> : PB` có `virtual`, `E<T> : PB`
+ không có, `F<T> : PB` chỉ có method không override (`extra`) và overload khác
+ tham số (`id(int32)`).
+- Gate: `sizeof`/layout không đổi; vtable của `F` vẫn đúng hai slot base.
+
+**Trạng thái (2026-12-02): xong** — `@_ZTVD_int32_t_` slot 0 từ `PB::id` thành
+`D_int32_t_::id`, `E` như vậy dù không viết `virtual`, `F` vẫn `[PB::id, PB::val]`
+nên `extra`/`id(int32)` không chiếm slot. Golden: +13 record của fixture mới;
+`13471` check / `1139` fixture / `302` link, stage1/2/self-link
+`24F70AAFCB4892E7E7E07D52805AB26DA913AAAB8D18DC37B73588789EEA0188`.
 
 #### I1d-2 — Mangle bỏ template argument lồng nhau
 

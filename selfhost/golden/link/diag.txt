@@ -609,3 +609,5 @@ vyn: '<OUT>\app.exe' generated
 vyn: '<OUT>\app.exe' generated
 @@ selfhost/corpus/codegen/261_init_list_poly.vyn 31 0
 vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/262_spec_dispatch.vyn 31 0
+vyn: '<OUT>\app.exe' generated

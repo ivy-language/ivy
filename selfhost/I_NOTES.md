@@ -331,6 +331,43 @@ Gate: `13457` checks over `1138` fixtures, `301` of them linking; stage 1,
 stage 2 and the self-link are the same binary
 (`F0EF4FF5845B653C0D0E766FBC766267032265385E7DB8DA804C5401FDC6669F`).
 
+### Review round 8: the vtable of a specialization (I1d-1)
+
+Round 7 fixed what a specialization *is laid out as*. The second review
+round then asked what a specialization *dispatches to*, and the vtable was
+empty of its own methods: `instantiate_struct_template` built them with
+`add_function_at` but never copied the three flags `build_method_signature`
+sets, and MIR only fills a slot for a function that carries them
+(`mir_builder.vyn:4086`). The vtable of a specialization therefore held
+exactly the slots copied from its bases, so an override was silently
+unreachable and every call ran the base method.
+
+| Shape | Before | After |
+| --- | --- | --- |
+| `template <typename T> struct D : PB { virtual int32 id() ... }`, slot 0 of `@_ZTVD_int32_t_` | `PB::id` | `D_int32_t_::id` |
+| the same override written without `virtual` | `PB::id` | `E_int32_t_::id` |
+| `F<T> : PB` with `extra()` and an `id(int32)` overload | `[PB::id, PB::val]` | unchanged, no extra slot |
+
+Fixes:
+
+- `instantiate_struct_template` (`hir_builder.vyn:9943`) sets `is_virtual`,
+ `is_pure` and `vtable_of` on the specialization's method, mirroring
+ `build_method_signature` (`:4007-4019`).
+- `spec_overrides_base` (`:9694`) walks the template's base chain and matches
+ the bare method name plus the AST parameter types (`spec_same_params`,
+ `:9655`), because a derived method with the base's signature overrides it
+ even without the keyword.
+- Slot order is untouched: `vtable_put` replaces the slot with the same bare
+ name and appends only names it has not seen, so the base layout survives.
+
+Fixture: `codegen/262_spec_dispatch.vyn` — the three shapes above, each
+called on the object and through a pointer, `sizeof(D<int32>)` 16, and the
+fields of the specializations still written and read. Records: +13.
+
+Gate: `13471` checks over `1139` fixtures, `302` of them linking; stage 1,
+stage 2 and the self-link are the same binary
+(`24F70AAFCB4892E7E7E07D52805AB26DA913AAAB8D18DC37B73588789EEA0188`).
+
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

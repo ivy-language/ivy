@@ -1,0 +1,54 @@
+// A method of a struct template that overrides a virtual base method
+// must land in the specialization's vtable slot. Its HIR flags were
+// never set, so MIR kept only the slots copied from the base: the
+// vtable of `D<int32>` held `PB::id` and every call went to the base.
+// The slot order has to stay the base's, and a method that does not
+// override anything (`extra`, the `id(int32)` overload) must stay out
+// of the vtable, so all three specializations are recorded.
+struct PB {
+    virtual int32 id() { return 1; }
+    virtual int32 val() { return 2; }
+};
+template <typename T> struct D : PB {
+    virtual int32 id() { return 3; }
+    T y;
+};
+template <typename T> struct E : PB {
+    int32 id() { return 4; }
+    T z;
+};
+template <typename T> struct F : PB {
+    int32 extra() { return 9; }
+    int32 id(int32 k) { return k + 5; }
+    T w;
+};
+int32 main() {
+    D<int32> d;
+    d.y = 5;
+    if (d.id() != 3) { return 1; }
+    if (d.val() != 2) { return 2; }
+    if (sizeof(D<int32>) != 16) { return 3; }
+    unsafe {
+        D<int32>* p = &d;
+        if (p->id() != 3) { return 4; }
+        if (p->val() != 2) { return 5; }
+    }
+    E<int32> e;
+    e.z = 7;
+    if (e.id() != 4) { return 6; }
+    unsafe {
+        E<int32>* q = &e;
+        if (q->id() != 4) { return 7; }
+        if (q->val() != 2) { return 8; }
+    }
+    F<int32> f;
+    f.w = 8;
+    if (f.extra() != 9) { return 9; }
+    if (f.id(1) != 6) { return 10; }
+    unsafe {
+        F<int32>* r = &f;
+        if (r->extra() != 9) { return 13; }
+    }
+    if (d.y != 5 || e.z != 7 || f.w != 8) { return 14; }
+    return 0;
+}

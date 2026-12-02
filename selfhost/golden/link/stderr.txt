@@ -293,3 +293,4 @@ ef
 @@ selfhost/corpus/codegen/259_new_template_args.vyn 0 0
 @@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 0 0
 @@ selfhost/corpus/codegen/261_init_list_poly.vyn 0 0
+@@ selfhost/corpus/codegen/262_spec_dispatch.vyn 0 0

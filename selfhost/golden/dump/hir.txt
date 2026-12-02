@@ -22368,3 +22368,192 @@ function main
 
 @@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 98 1
 selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/262_spec_dispatch.vyn 3574 0
+function PB::id
+  return int32_t(PB& this)
+  block
+    return
+      int 1
+
+function PB::val
+  return int32_t(PB& this)
+  block
+    return
+      int 2
+
+function main
+  return int32_t()
+  block
+    decl D<int32_t> d
+    expr
+      assign '=' : int32_t
+        member . y
+          ident d
+        int 5
+    if
+      binary '!=' : bool
+        call 'D<int32_t>::id' : int32_t
+          ident d
+        int 3
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        call 'PB::val' : int32_t
+          ident d
+        int 2
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 3
+    unsafe
+      block
+        decl D<int32_t>* p =
+          prefix '&' : D<int32_t>*
+            ident d
+        if
+          binary '!=' : bool
+            virtual_call 'id' slot=0 : int32_t
+              member -> id
+                ident p
+            int 3
+          block
+            return
+              int 4
+        if
+          binary '!=' : bool
+            virtual_call 'val' slot=1 : int32_t
+              member -> val
+                ident p
+            int 2
+          block
+            return
+              int 5
+    decl E<int32_t> e
+    expr
+      assign '=' : int32_t
+        member . z
+          ident e
+        int 7
+    if
+      binary '!=' : bool
+        call 'E<int32_t>::id' : int32_t
+          ident e
+        int 4
+      block
+        return
+          int 6
+    unsafe
+      block
+        decl E<int32_t>* q =
+          prefix '&' : E<int32_t>*
+            ident e
+        if
+          binary '!=' : bool
+            virtual_call 'id' slot=0 : int32_t
+              member -> id
+                ident q
+            int 4
+          block
+            return
+              int 7
+        if
+          binary '!=' : bool
+            virtual_call 'val' slot=1 : int32_t
+              member -> val
+                ident q
+            int 2
+          block
+            return
+              int 8
+    decl F<int32_t> f
+    expr
+      assign '=' : int32_t
+        member . w
+          ident f
+        int 8
+    if
+      binary '!=' : bool
+        call 'F<int32_t>::extra' : int32_t
+          ident f
+        int 9
+      block
+        return
+          int 9
+    if
+      binary '!=' : bool
+        call 'F<int32_t>::id' : int32_t
+          ident f
+          int 1
+        int 6
+      block
+        return
+          int 10
+    unsafe
+      block
+        decl F<int32_t>* r =
+          prefix '&' : F<int32_t>*
+            ident f
+        if
+          binary '!=' : bool
+            call 'F<int32_t>::extra' : int32_t
+              member -> extra
+                ident r
+            int 9
+          block
+            return
+              int 13
+    if
+      binary '||' : bool
+        binary '||' : bool
+          binary '!=' : bool
+            member . y
+              ident d
+            int 5
+          binary '!=' : bool
+            member . z
+              ident e
+            int 7
+        binary '!=' : bool
+          member . w
+            ident f
+          int 8
+      block
+        return
+          int 14
+    return
+      int 0
+
+function D<int32_t>::id
+  return int32_t(D<int32_t>& this)
+  block
+    return
+      int 3
+
+function E<int32_t>::id
+  return int32_t(E<int32_t>& this)
+  block
+    return
+      int 4
+
+function F<int32_t>::extra
+  return int32_t(F<int32_t>& this)
+  block
+    return
+      int 9
+
+function F<int32_t>::id
+  return int32_t(F<int32_t>& this, int32_t k)
+  block
+    return
+      binary '+' : int32_t
+        ident k
+        int 5
+
