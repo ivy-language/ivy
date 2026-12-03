@@ -486,6 +486,65 @@ stage1/stage2/self-link `22F5FFB7146E7073AA748790A59C805B89E1275EE6DC181944044E5
 hai fixture mới được re-bless (+13 record mỗi fixture), mọi record cũ không đổi.
 
 
+### Review round 11: braced initializer against a struct with a base (I1d-4)
+
+HIR `build_struct_init` (`hir_builder.vyn:4781`) took `nf = sd.nfields` and
+`sd.fields[target]` of the struct itself, while an initializer is laid down
+against `MStruct.fields`, which `push_hfields` (`mir_builder.vyn:3844`)
+builds base-first. The two lists agree only while the struct has no base —
+the case fixture I1c pinned. With a base, `X x = {5, 7}` reported `too many
+initializers for struct 'X'` (nf = 1) and `{.v = 3}` reported `no field named
+'v'`; `{.k = 4}` wrote 4 into `v` (flat element 0), and `Q q = {4, 6}` over a
+polymorphic base failed the same way even though the emitter would have
+shifted the index by one for the vptr.
+
+| Shape | Before | After |
+| --- | --- | --- |
+| positional `X x = {5, 7}` | `too many initializers for struct 'X'`, nf = 1 | flat `{ v, k }`: `v` = 5, `k` = 7, `sizeof` 8 |
+| designated `X y = {.v = 3, .k = 9}`, `{.k = 4}` | `no field named 'v'`; `{.k = 4}` wrote `v` | `v`/`k` set by name, the skipped field stays 0 |
+| `Q q = {4, 6}`, `Q : P<int32>` | `too many initializers for struct 'Q'` | GEP index 1/2 (vptr at 0): `v` = 4, `k` = 6, `id()` = 4 |
+
+Fixes:
+
+- `flat_fields(si, depth)` (`:1661`) appends every base's fields depth-first
+ (each base resolved through `base_type_at` + `resolve_alias` +
+ `resolve_template_struct_type`, the same order `add_flat_fields` prints) and
+ then the struct's own fields to the scratch `ffbuf_`, and returns the count;
+ the recursive walk is bounded at 64 like `add_flat_fields`.
+- `ffbuf_` (`:197`) is an `AField*` — 72 bytes per entry, `total_fields + 16`
+ entries — allocated and freed next to the `ilres_`/`ilini_` scratch pools
+ (`:550`, `:726`). It holds the raw `AStruct` fields, so the element's type is
+ resolved at use, as before.
+- `build_struct_init` sets `nf` from `flat_fields` (`:4784`) and the designator
+ search and the element type read the flat buffer (`:4815`, `:4869`);
+ `ilres_`/`ilini_` were already sized from `total_fields` and are indexed by
+ the flat target without a change.
+- The list is rebuilt at the top of every element (`:4796`): a nested braced
+ initializer would reuse the one scratch buffer (today only a declaration
+ initializer can be braced, so this is a guard, not a path a fixture reaches).
+
+Fixtures: `codegen/267_init_list_base.vyn` — `struct X : D<int32>` with
+positional `{5, 7}`, designated `{.v = 3, .k = 9}`, the skipped field of
+`{.k = 4}`, `sizeof` 8 and `x.id()`; `codegen/268_init_list_base_poly.vyn` —
+`struct Q : P<int32>` with a virtual base: positional and designated values
+land at GEP index 1/2, `sizeof(Q)` 16, `id()` dispatches to the base method.
+
+Limits: a braced list inside a braced list (`H h = {{11}}` for
+`H { D<int32> d; int32 k; }`) is not parsed — the parser accepts a braced
+initializer only as a declaration initializer and the element type is then
+seen as `int`, so brace elision is untested and unsupported this round.
+Designator order is not enforced: `{.k = 9, .v = 3}` is accepted (the cursor
+advances past `k` and the named lookup still finds `v`), matching the
+pre-I1d-4 behaviour; a field named twice still diagnoses and the last value
+wins.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13555,
+failures: 0`, `GOLDEN CHECK PASS (1145 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`E275EE0BD2552082272058DB5A7E133DB6574FA9B34A08ECD777AD6719DEB6A1` (`27251712`
+bytes); `267`/`268` re-blessed (+13 records each), no older record changed.
+
+
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

@@ -22246,3 +22246,200 @@ function D<int32_t>::get
       member .a : int32_t
         this
 
+@@ selfhost/corpus/codegen/267_init_list_base.vyn 1596 0
+function D<int32_t>::id
+  return int32_t(D<int32_t>& this)
+  block 0
+    ret
+      member .v : int32_t
+        this
+
+function main
+  return int32_t()
+  block 0
+    alloca X x
+      init-list : X (2)
+        int 5
+        int 7
+    condbranch
+      binary '!=' : bool
+        member .v : int32_t
+          ident x
+        int 5
+  block 1
+    condbranch
+      binary '!=' : bool
+        member .k : int32_t
+          ident x
+        int 7
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        call : int32_t
+          ident x
+        int 5
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 6
+    ret
+      int 3
+  block 7
+    alloca X y
+      init-list : X (2)
+        int 3
+        int 9
+    condbranch
+      binary '!=' : bool
+        member .v : int32_t
+          ident y
+        int 3
+  block 8
+    ret
+      int 4
+  block 9
+    condbranch
+      binary '!=' : bool
+        member .k : int32_t
+          ident y
+        int 9
+  block 10
+    ret
+      int 5
+  block 11
+    alloca X z
+      init-list : X (2)
+        int 0 [lt: unknown]
+        int 4
+    condbranch
+      binary '!=' : bool
+        member .v : int32_t
+          ident z
+        int 0
+  block 12
+    ret
+      int 6
+  block 13
+    condbranch
+      binary '!=' : bool
+        member .k : int32_t
+          ident z
+        int 4
+  block 14
+    ret
+      int 7
+  block 15
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 16
+    ret
+      int 8
+  block 17
+    ret
+      int 0
+  block 18
+    ret
+      int 9
+
+@@ selfhost/corpus/codegen/268_init_list_base_poly.vyn 1372 0
+function P<int32_t>::id
+  return int32_t(P<int32_t>& this)
+  block 0
+    ret
+      member .v : int32_t
+        this
+
+function main
+  return int32_t()
+  block 0
+    alloca Q q
+      init-list : Q (2)
+        int 4
+        int 6
+    condbranch
+      binary '!=' : bool
+        member .v : int32_t
+          ident q
+        int 4
+  block 1
+    condbranch
+      binary '!=' : bool
+        member .k : int32_t
+          ident q
+        int 6
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        call : int32_t
+          ident q
+        int 4
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 6
+    ret
+      int 3
+  block 7
+    alloca Q r
+      init-list : Q (2)
+        int 2
+        int 8
+    condbranch
+      binary '!=' : bool
+        member .v : int32_t
+          ident r
+        int 2
+  block 8
+    ret
+      int 4
+  block 9
+    condbranch
+      binary '!=' : bool
+        member .k : int32_t
+          ident r
+        int 8
+  block 10
+    ret
+      int 5
+  block 11
+    condbranch
+      binary '!=' : bool
+        call : int32_t
+          ident r
+        int 2
+  block 12
+    ret
+      int 6
+  block 13
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 14
+    ret
+      int 7
+  block 15
+    ret
+      int 0
+  block 16
+    ret
+      int 8
+

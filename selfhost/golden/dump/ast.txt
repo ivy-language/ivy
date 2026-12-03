@@ -18126,3 +18126,130 @@ function
         return
           int 7    return
       int 0
+@@ selfhost/corpus/codegen/267_init_list_base.vyn 1362 0
+function 
+  return int32_t main()
+  block
+    decl X x =
+      init-list (2)
+        int 5        int 7    if
+      binary !=
+        member . v
+          ident x        int 5      then
+      block
+        return
+          int 1    if
+      binary !=
+        member . k
+          ident x        int 7      then
+      block
+        return
+          int 2    if
+      binary !=
+        call
+          member . id
+            ident x        int 5      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(X)
+        int 8      then
+      block
+        return
+          int 4    decl X y =
+      init-list (2)
+        int 3        int 9    if
+      binary !=
+        member . v
+          ident y        int 3      then
+      block
+        return
+          int 5    if
+      binary !=
+        member . k
+          ident y        int 9      then
+      block
+        return
+          int 6    decl X z =
+      init-list (1)
+        int 4    if
+      binary !=
+        member . v
+          ident z        int 0      then
+      block
+        return
+          int 7    if
+      binary !=
+        member . k
+          ident z        int 4      then
+      block
+        return
+          int 8    if
+      binary !=
+        sizeof(expr)
+          ident z        int 8      then
+      block
+        return
+          int 9    return
+      int 0
+@@ selfhost/corpus/codegen/268_init_list_base_poly.vyn 1209 0
+function 
+  return int32_t main()
+  block
+    decl Q q =
+      init-list (2)
+        int 4        int 6    if
+      binary !=
+        member . v
+          ident q        int 4      then
+      block
+        return
+          int 1    if
+      binary !=
+        member . k
+          ident q        int 6      then
+      block
+        return
+          int 2    if
+      binary !=
+        call
+          member . id
+            ident q        int 4      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(Q)
+        int 16      then
+      block
+        return
+          int 4    decl Q r =
+      init-list (2)
+        int 2        int 8    if
+      binary !=
+        member . v
+          ident r        int 2      then
+      block
+        return
+          int 5    if
+      binary !=
+        member . k
+          ident r        int 8      then
+      block
+        return
+          int 6    if
+      binary !=
+        call
+          member . id
+            ident r        int 2      then
+      block
+        return
+          int 7    if
+      binary !=
+        sizeof(expr)
+          ident r        int 16      then
+      block
+        return
+          int 8    return
+      int 0

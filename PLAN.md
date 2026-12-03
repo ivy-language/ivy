@@ -449,6 +449,15 @@ initializers` dù còn 2 field.
   index +1 đúng).
 - Gate: record của hai fixture mới; I1c `261_init_list_poly.vyn` phải giữ nguyên.
 
+**Trạng thái (2026-12-03): xong** — `X x = {5, 7}` cho `x.v` = 5 / `x.k` = 7,
+`{.v = 3, .k = 9}` ghi đúng hai field, `{.k = 4}` để `v` = 0; `Q q = {4, 6}`
+trên base đa hình ghi `v`/`k` tại GEP index 1/2 và `q.id()` = 4. Golden:
+fixture 1143 → 1145, link 306 → 308, +13 record mỗi fixture, không record cũ
+nào đổi; gate `13555` check / `1145` fixture, stage 1, stage 2 và self-link
+trùng (`E275EE0B...DEB6A1`), CI xanh. I_NOTES round 11; nested init-list
+(`H h = {{11}}`) không parse được và thứ tự designator chưa bị ép — ghi ở
+Limits, ngoài phạm vi I1d-4.
+
 #### I1d-5 — `type_size` thiếu enum, `nullptr_t`, tên mangled
 
 Ba nhánh thiếu trong bảng kích thước HIR (`:1525-1572`), cả ba làm `sizeof`

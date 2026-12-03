@@ -192,6 +192,11 @@ export struct HirBuilder {
     // does not need a raw-pointer local.
     long* ilres_;
     long* ilini_;
+    // I1d-4: the flat field list of the struct being initialized (bases
+    // depth-first, then the struct's own fields), built by `flat_fields`.
+    AField* ffbuf_;
+    long ffbuf_cap_;
+    long ffn_;
     long ilcap_;
     long ab_cap_;
     long unsafe_depth_;   // nesting depth of `unsafe` blocks
@@ -542,6 +547,9 @@ export struct HirBuilder {
             this.ilcap_ = total_fields + 16;
             this.ilres_ = (long*) __vyn_alloc(this.ilcap_ * 8);
             this.ilini_ = (long*) __vyn_alloc(this.ilcap_ * 8);
+            this.ffbuf_cap_ = total_fields + 16;
+            this.ffbuf_ = (AField*) __vyn_alloc(this.ffbuf_cap_ * 72);
+            this.ffn_ = 0;
 
             this.dcap_ = ntoks + 64;
             this.dline_ = (long*) __vyn_alloc(this.dcap_ * 8);
@@ -715,6 +723,7 @@ export struct HirBuilder {
             __vyn_free(this.abuf_);
             __vyn_free(this.ilres_);
             __vyn_free(this.ilini_);
+            __vyn_free(this.ffbuf_);
             __vyn_free(this.dline_);
             __vyn_free(this.dcol_);
             __vyn_free((void*)this.dmsg_);
@@ -1641,6 +1650,45 @@ export struct HirBuilder {
             }
             i = i + 1;
         }
+    }
+
+    // I1d-4: append the fields of `si` to `ffbuf_` in the printed (flattened)
+    // layout order -- every base's fields first, depth first, then the
+    // struct's own -- and return the count. `build_struct_init` used
+    // `sd.nfields`, the own-field count, so an inherited field was never a
+    // target: `X x = {5, 7}` reported `too many initializers` and `.v`
+    // reported `no field named 'v'`.
+    long flat_fields(long si, long depth) {
+        if (depth > 64) {
+            return this.ffn_;
+        }
+        AStruct sd = this.get_struct(si);
+        long k = 0;
+        while (k < sd.nbases) {
+            AType bt = this.pa.base_type_at(sd.bstart + k);
+            bt = this.resolve_template_struct_type(this.resolve_alias(bt), sd.line, sd.col);
+            long bi = this.find_struct(bt.base);
+            if (bi >= 0) {
+                this.flat_fields(bi, depth + 1);
+            }
+            k = k + 1;
+        }
+        long i = 0;
+        while (i < sd.nfields) {
+            AField f;
+            unsafe {
+                f = sd.fields[i];
+            }
+            long n = this.ffn_;
+            if (n < this.ffbuf_cap_) {
+                unsafe {
+                    this.ffbuf_[n] = f;
+                }
+            }
+            this.ffn_ = n + 1;
+            i = i + 1;
+        }
+        return this.ffn_;
     }
 
     // I1b: a struct may not hold itself by value (`struct S { S s; }`). The
@@ -4732,7 +4780,8 @@ export struct HirBuilder {
         }
         long si = this.find_struct(structType.base);
         AStruct sd = this.get_struct(si);
-        long nf = sd.nfields;
+        this.ffn_ = 0;
+        long nf = this.flat_fields(si, 0);
         long z = 0;
         while (z < nf) {
             unsafe {
@@ -4744,6 +4793,8 @@ export struct HirBuilder {
         long positional = 0;
         long i = 0;
         while (i < il.an) {
+            this.ffn_ = 0;
+            this.flat_fields(si, 0);
             long ai = -1;
             unsafe {
                 ai = this.pa.call_args()[il.astart + i];
@@ -4761,7 +4812,7 @@ export struct HirBuilder {
                 while (k < nf) {
                     AField fld;
                     unsafe {
-                        fld = sd.fields[k];
+                        fld = this.ffbuf_[k];
                     }
                     if (this.desig_eq(desig, fld.name)) {
                         fi = k;
@@ -4815,7 +4866,7 @@ export struct HirBuilder {
             }
             AField tf;
             unsafe {
-                tf = sd.fields[target];
+                tf = this.ffbuf_[target];
             }
             AType fieldType = this.resolve_alias(tf.type);
             long built = this.build_expr(ai);

@@ -2605,3 +2605,7 @@ vyn: '<OUT>\out.obj' generated
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/codegen/266_template_base_param.vyn 31 0
 vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/267_init_list_base.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/268_init_list_base_poly.vyn 31 0
+vyn: '<OUT>\out.obj' generated
