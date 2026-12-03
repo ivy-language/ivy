@@ -591,7 +591,8 @@ thì thấy dạng ở bảng `:320` — `sizeof(int32[3])` — **không viết 
 rộng hơn field đầu (`W ws[3]`, `sizeof(W)` = 16) — **không phải** lỗi: IR
 là `alloca [3 x %struct.W]` và GEP `{i32 0, i32 k}`, bước nhảy đúng 16, `s8`/
 `s9`/`s12` chạy 0. Golden 1154 → 1156 fixture, `314` link không đổi; gate
-`13694` check, stage 1/2 + self-link trùng (`AC37335F...B690ED26`).
+`13694` check, stage 1/2 + self-link trùng (`AC37335F...B690ED26`), CI
+xanh trên `c94b0fe` (cả `pull_request` và `workflow_dispatch`).
 Ghi ở I_NOTES round 15.
 
 **Gate cho từng bước**: `build.ps1 -TempRoot <dir> -SelfLink -Golden` sau mỗi

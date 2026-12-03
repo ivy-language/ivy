@@ -763,6 +763,9 @@ stage1/stage2/self-link identical
 `AC37335F00344BD7E7F303F5F4ACC9BA286C3F8913756CBE86459749B690ED26` (`27257344`
 bytes); two new fixtures (+20 checks), no existing record changed.
 
+CI `selfhost-dogfood.yml` green on `c94b0fe` (runs `47123026241` and
+`47123029360`).
+
 
 ## I2 — measure before migrating
 
