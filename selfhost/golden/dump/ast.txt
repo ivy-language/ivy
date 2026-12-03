@@ -18555,3 +18555,123 @@ function
         return
           int 3    return
       int 0
+@@ selfhost/corpus/hir/type/e_59_private_member.vyn 764 1
+function 
+  return int32_t main()
+  block
+    decl Box b
+    expr
+      assign =
+        member . open
+          ident b        int 1    expr
+      assign =
+        member . hidden
+          ident b        int 2    expr
+      assign =
+        member . guarded
+          ident b        int 3    return
+      binary -
+        member . open
+          ident b        int 1
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:6: error: 'Box::hidden' is private
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:5: error: left-hand side of assignment is not assignable
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:6: error: 'Box::guarded' is protected
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:5: error: left-hand side of assignment is not assignable
+@@ selfhost/corpus/codegen/272_static_cast_base.vyn 1950 0
+function 
+  return int32_t main()
+  block
+    decl D obj
+    expr
+      assign =
+        member . b
+          ident obj        int 1    expr
+      assign =
+        member . d
+          ident obj        int 2    decl TD spec
+    expr
+      assign =
+        member . b
+          ident spec        int 3    expr
+      assign =
+        member . d
+          ident spec        int 4    decl int32_t ok =
+      int 0    unsafe
+      block
+        decl PB* pb =
+          static_cast<PB>(
+            prefix &
+              ident obj          )
+        decl D* pd =
+          static_cast<D>(
+            ident pb          )
+        decl TB* tb =
+          static_cast<TB>(
+            prefix &
+              ident spec          )
+        decl TD* td =
+          static_cast<TD>(
+            ident tb          )
+        if
+          binary &&
+            binary ==
+              member -> d
+                ident pd              int 2            binary ==
+              member -> b
+                ident pd              int 1          then
+          block
+            expr
+              assign =
+                ident ok                binary +
+                  ident ok                  int 1        if
+          binary &&
+            binary ==
+              member -> d
+                ident td              int 4            binary ==
+              member -> b
+                ident td              int 3          then
+          block
+            expr
+              assign =
+                ident ok                binary +
+                  ident ok                  int 1        decl PB* nullb =
+          static_cast<PB>(
+            ident pd          )
+        if
+          binary ==
+            ident nullb            ident pb          then
+          block
+            expr
+              assign =
+                ident ok                binary +
+                  ident ok                  int 1    return
+      binary -
+        ident ok        int 3
+@@ selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn 418 1
+function 
+  return int32_t main()
+  block
+    decl Cnt c
+    expr
+      assign =
+        member . v
+          ident c        int 1    unsafe
+      block
+        decl Cnt* p =
+          prefix &
+            ident c        return
+          binary -
+            member . v
+              ident p            int 1
+selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn:13:17: error: member access on a pointer uses '->', not '.'
+@@ selfhost/corpus/codegen/273_detail_vtable.vyn 190 0
+function 
+  return int32_t main()
+  block
+    decl Leaf leaf
+    decl detail r =
+      ident leaf    return
+      binary -
+        call
+          member . f
+            ident r        int 2

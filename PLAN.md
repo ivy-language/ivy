@@ -543,6 +543,24 @@ Mỗi mục sửa riêng, fixture riêng: `hir/type/e_59_private_member.vyn`,
 `codegen/273_detail_vtable.vyn`. I1d-7 là breaking với code đang compile sai;
 ghi vào `CHANGELOG` của I6.
 
+**Trạng thái (2026-12-03): xong** — `AField` thêm `is_private`/`is_protected`
+(`ast.vyn:207-208`), 88 byte (`module_io.vyn:765`, pool `parser.vyn:399`,
+`hir_builder.vyn:551`, `:10058` cùng bước 88); `parse_struct_members`
+(`parser.vyn:4408`) mặc định `class` là private và đóng dấu từng field
+(`:4587-4588`). `build_member` từ chối field ngoài struct khai báo
+(`hir_builder.vyn:5802`, `in_member_of` `:4291`): `Box::peek` vẫn đọc
+`this.hidden`, còn `main` báo `'Box::hidden' is private` + cascade
+`left-hand side of assignment is not assignable` (`e_59`, 4 dòng cho 2 field).
+`static_cast` giữa con trỏ lớp liên quan nhận cả hai chiều qua
+`is_base_or_derived` (`:2110`, `:7685-7688`), target resolve spec (`:7636`);
+con trỏ không liên quan vẫn `cannot convert` (`272` chạy 0). `.` trên con trỏ
+thành diagnostic nguồn `use '->'` (`:5783-5787`, `e_60`). Mục 4 không tái
+hiện: parser không có `namespace`, struct tên `detail` có thân virtual vẫn
+link và chạy (`273` trả 0) — ghi ở I_NOTES round 14. Access-control đầy đủ
+(`protected` cross-class, `friend`) để I1d-8. Golden: 1154 fixture, 314 link; gate
+`13672` check, stage 1/2 + self-link trùng (`A38FAA64...D7A`), CI xanh sau
+khi push.
+
 #### I1d-8 — Phần cố ý để lại
 
 Ba chỗ **không** sửa trong I1d, pin bằng fixture để không ai sửa nhầm về sau:

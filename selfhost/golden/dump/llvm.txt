@@ -29893,3 +29893,161 @@ define i32 @main() {
   ret i32 %r
 }
 
+@@ selfhost/corpus/hir/type/e_59_private_member.vyn 395 1
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:6: error: 'Box::hidden' is private
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:5: error: left-hand side of assignment is not assignable
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:6: error: 'Box::guarded' is protected
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:5: error: left-hand side of assignment is not assignable
+@@ selfhost/corpus/codegen/272_static_cast_base.vyn 2714 0
+; LLVM IR emitted by vyn
+%struct.PB = type { i32 }
+%struct.D = type { i32, i32 }
+%struct.TB_int32_t_ = type { i32 }
+%struct.TD_int32_t_ = type { i32, i32 }
+
+define i32 @vyn_main() {
+%obj.0 = alloca %struct.D
+%spec.1 = alloca %struct.TD_int32_t_
+%ok.2 = alloca i32
+%pb.3 = alloca ptr
+%pd.4 = alloca ptr
+%tb.5 = alloca ptr
+%td.6 = alloca ptr
+%nullb.7 = alloca ptr
+br label %bb0
+bb0:
+store %struct.D zeroinitializer, ptr %obj.0
+%tmp.0 = getelementptr %struct.D, ptr %obj.0, i32 0, i32 0
+store i32 1, ptr %tmp.0
+%tmp.1 = getelementptr %struct.D, ptr %obj.0, i32 0, i32 1
+store i32 2, ptr %tmp.1
+store %struct.TD_int32_t_ zeroinitializer, ptr %spec.1
+%tmp.2 = getelementptr %struct.TD_int32_t_, ptr %spec.1, i32 0, i32 0
+store i32 3, ptr %tmp.2
+%tmp.3 = getelementptr %struct.TD_int32_t_, ptr %spec.1, i32 0, i32 1
+store i32 4, ptr %tmp.3
+store i32 0, ptr %ok.2
+store ptr %obj.0, ptr %pb.3
+%tmp.4 = load ptr, ptr %pb.3
+store ptr %tmp.4, ptr %pd.4
+store ptr %spec.1, ptr %tb.5
+%tmp.5 = load ptr, ptr %tb.5
+store ptr %tmp.5, ptr %td.6
+%tmp.6 = load ptr, ptr %pd.4
+%tmp.7 = getelementptr %struct.D, ptr %tmp.6, i32 0, i32 1
+%tmp.8 = load i32, ptr %tmp.7
+%tmp.9 = icmp eq i32 %tmp.8, 2
+br i1 %tmp.9, label %bb.i0, label %bb.i1
+bb.i0:
+%tmp.10 = load ptr, ptr %pd.4
+%tmp.11 = getelementptr %struct.D, ptr %tmp.10, i32 0, i32 0
+%tmp.12 = load i32, ptr %tmp.11
+%tmp.13 = icmp eq i32 %tmp.12, 1
+br label %bb.i1
+bb.i1:
+%tmp.14 = phi i1 [ false, %bb0 ], [ %tmp.13, %bb.i0 ]
+br i1 %tmp.14, label %bb2, label %bb1
+bb1:
+%tmp.15 = load ptr, ptr %td.6
+%tmp.16 = getelementptr %struct.TD_int32_t_, ptr %tmp.15, i32 0, i32 1
+%tmp.17 = load i32, ptr %tmp.16
+%tmp.18 = icmp eq i32 %tmp.17, 4
+br i1 %tmp.18, label %bb.i2, label %bb.i3
+bb.i2:
+%tmp.19 = load ptr, ptr %td.6
+%tmp.20 = getelementptr %struct.TD_int32_t_, ptr %tmp.19, i32 0, i32 0
+%tmp.21 = load i32, ptr %tmp.20
+%tmp.22 = icmp eq i32 %tmp.21, 3
+br label %bb.i3
+bb.i3:
+%tmp.23 = phi i1 [ false, %bb1 ], [ %tmp.22, %bb.i2 ]
+br i1 %tmp.23, label %bb4, label %bb3
+bb2:
+%tmp.24 = load i32, ptr %ok.2
+%tmp.25 = add i32 %tmp.24, 1
+store i32 %tmp.25, ptr %ok.2
+br label %bb1
+bb3:
+%tmp.26 = load ptr, ptr %pd.4
+store ptr %tmp.26, ptr %nullb.7
+%tmp.27 = load ptr, ptr %nullb.7
+%tmp.28 = load ptr, ptr %pb.3
+%tmp.29 = icmp eq ptr %tmp.27, %tmp.28
+br i1 %tmp.29, label %bb6, label %bb5
+bb4:
+%tmp.30 = load i32, ptr %ok.2
+%tmp.31 = add i32 %tmp.30, 1
+store i32 %tmp.31, ptr %ok.2
+br label %bb3
+bb5:
+%tmp.32 = load i32, ptr %ok.2
+%tmp.33 = sub i32 %tmp.32, 3
+ret i32 %tmp.33
+bb6:
+%tmp.34 = load i32, ptr %ok.2
+%tmp.35 = add i32 %tmp.34, 1
+store i32 %tmp.35, ptr %ok.2
+br label %bb5
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+@@ selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn 109 1
+selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn:13:17: error: member access on a pointer uses '->', not '.'
+@@ selfhost/corpus/codegen/273_detail_vtable.vyn 1100 0
+; LLVM IR emitted by vyn
+%struct.detail = type { ptr }
+%struct.Leaf = type { ptr }
+
+@_ZTVdetail = internal constant [ 1 x ptr ] [
+  ptr @"?f@detail@@YHAAV@Z"
+]
+@_ZTVLeaf = internal constant [ 1 x ptr ] [
+  ptr @"?f@Leaf@@YHAAV@Z"
+]
+
+define i32 @"?f@detail@@YHAAV@Z"(ptr %arg0) {
+%this.0 = alloca ptr
+store ptr %arg0, ptr %this.0
+br label %bb0
+bb0:
+ret i32 1
+}
+
+define i32 @"?f@Leaf@@YHAAV@Z"(ptr %arg0) {
+%this.0 = alloca ptr
+store ptr %arg0, ptr %this.0
+br label %bb0
+bb0:
+ret i32 2
+}
+
+define i32 @vyn_main() {
+%leaf.0 = alloca %struct.Leaf
+%r.1 = alloca ptr
+br label %bb0
+bb0:
+store %struct.Leaf zeroinitializer, ptr %leaf.0
+%tmp.0 = getelementptr %struct.Leaf, ptr %leaf.0, i32 0, i32 0
+store ptr @_ZTVLeaf, ptr %tmp.0
+store ptr %leaf.0, ptr %r.1
+%tmp.1 = load ptr, ptr %r.1
+%tmp.2 = load ptr, ptr %tmp.1
+%tmp.3 = getelementptr ptr, ptr %tmp.2, i32 0
+%tmp.4 = load ptr, ptr %tmp.3
+%tmp.5 = load ptr, ptr %r.1
+%tmp.6 = call i32 %tmp.4(ptr %tmp.5)
+%tmp.7 = sub i32 %tmp.6, 2
+ret i32 %tmp.7
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+

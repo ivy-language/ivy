@@ -653,6 +653,77 @@ bytes); three new fixtures and `05_own_type_field` re-blessed (+39 checks), no
 other fixture changed.
 
 
+### Review round 14: access labels, related pointers, dot on pointer, `detail` body (I1d-7)
+
+Row §I1d-7 lists four independent gaps. Three needed code; item 4 does not
+reproduce and its report cannot be expressed in the grammar.
+
+1. **`private`/`protected` were parsed but never stored.** `AField` gains
+   `is_private` and `is_protected` (`parsing/ast.vyn:207-208`), so the record
+   is 88 bytes (`parsing/module_io.vyn:713`); every raw field pool moves from
+   72 to 88 with it (`parsing/module_io.vyn:765`, `parsing/parser.vyn:399`,
+   `hir/hir_builder.vyn:551`, `:10058`). `parse_struct_members(bare, is_class)`
+   (`parsing/parser.vyn:4408`) starts at private for `class` and stamps each
+   field (`:4587-4588`). `build_member` rejects a field outside the declaring
+   struct (`hir/hir_builder.vyn:5802`): `in_member_of` (`:4291`) compares
+   `current_fn_name()` with `<struct>::`, so `Box::peek` keeps reading
+   `this.hidden`, while `main` reports at `e_59_private_member.vyn:20:6`
+   `'Box::hidden' is private` and then the existing failed-member cascade
+   `left-hand side of assignment is not assignable`; `protected` mirrors it
+   with `'Box::guarded' is protected`. Two denied stores produce four lines,
+   which is what the fixture pins.
+
+2. **`static_cast` between related class pointers.** The pointer-to-pointer
+   rule accepted only the exact base name or `void`, so `static_cast<D*>(pb)`
+   for `D : PB` reported `cannot convert from 'D' to 'PB'` in both directions.
+   `build_cast` resolves the target through `resolve_template_struct_type`
+   (`hir/hir_builder.vyn:7636`) and accepts either direction when
+   `is_base_or_derived` (`:2110`) walks the direct base list transitively
+   (`:7685-7688`); single inheritance puts the base at offset 0, so the cast
+   lowers to the operand. Unrelated pointers keep the diagnostic (`X`/`Y` and
+   `B`/`M` probes). `codegen/272_static_cast_base.vyn` covers plain `PB`/`D`
+   and `TB`/`TD<int32>`, up and down, and returns 0.
+
+3. **`.` on a pointer** was accepted by the HIR and stopped in the emitter
+   with `invalid getelementptr indices`. `build_member` now reports
+   `member access on a pointer uses '->', not '.'`
+   (`hir/hir_builder.vyn:5783-5787`) and returns the failed-member node;
+   `hir/type/e_60_dot_on_pointer.vyn` pins one diagnostic at `p.v`.
+
+4. **Method with a body in `detail::`.** Not reproducible, and the reported
+   shape cannot be written: the parser has no `namespace` production
+   (`namespace detail { ... }` is `expected a type`), and a plain struct
+   literally named `detail` with a virtual body plus a derived `override`
+   links and dispatches on `0aaeef9` and on this build.
+   `codegen/273_detail_vtable.vyn` returns 0; no code change for this item.
+
+One older fixture changes semantics: `hir/type/57_class_field_types.vyn`
+reached `Point::x` with no access label. `class` now defaults to private, so
+the fixture gained `public:` (the comment says why) and its three changed
+records are re-blessed; `parser/aggregate/08_class.vyn` already labelled
+`public:` and is untouched.
+
+Limits: access control is scoped to the struct the field is looked up in, so
+a private base field flattened into a derived struct stays reachable from that
+derived struct's methods (`D::k` reading `this.h` compiles); `protected`
+cross-class and `friend` remain unimplemented — §I1d-8 defers full access
+control. The new diagnostics are breaking for code that used to compile
+wrong: reading or writing a `private`/`protected` field from outside its own
+struct, and `p.member` on a pointer, now fail at the source; the note belongs
+in the 0.7.0 `CHANGELOG` at I6.
+
+Fixtures: `hir/type/e_59_private_member.vyn` (own method allowed, two denied
+stores), `codegen/272_static_cast_base.vyn`, `hir/type/e_60_dot_on_pointer.vyn`,
+`codegen/273_detail_vtable.vyn`.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13672,
+failures: 0`, `GOLDEN CHECK PASS (1154 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`A38FAA648DD22D3940D8CF4220E749BBE20FF5B257E1854D06810E872DBE0D7A` (`27257344`
+bytes); four new fixtures plus `e_59_private_member` and
+`57_class_field_types` re-blessed (+50 checks), no other fixture changed.
+
+
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

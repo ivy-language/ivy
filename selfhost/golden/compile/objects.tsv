@@ -1148,3 +1148,7 @@ selfhost/corpus/codegen/270_nullptr_size.vyn	D186FF902CB5B68A08CC61E55BEB75738D2
 selfhost/corpus/hir/type/e_58_self_spec.vyn	-	0	-	0
 selfhost/corpus/codegen/271_spec_field_spec.vyn	33898C25A754EE41DCE34289EEE47DB8740CB44164559AB9B6515BB7DBD6AD7C	907	-	0
 selfhost/corpus/codegen/274_own_type_pointer.vyn	CADB12770D35054BEA26CEDA5BDF76FBEF957A5D9FA4646D9D9BD708CD3EA97C	715	-	0
+selfhost/corpus/hir/type/e_59_private_member.vyn	-	0	-	0
+selfhost/corpus/codegen/272_static_cast_base.vyn	559ADE334DCB6412B569D61ADB8360B0B92FEF48F2D5EE8F9F82FFDA83293A50	811	-	0
+selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn	-	0	-	0
+selfhost/corpus/codegen/273_detail_vtable.vyn	3E0D4C6ED2F73E6747562655CAE5326BB041513BACC161942418EDE73FCE56B2	1050	-	0

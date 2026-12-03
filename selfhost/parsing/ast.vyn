@@ -204,6 +204,8 @@ export struct AFunction {
 export struct AField {
     AType type;
     const char* name;
+ long is_private; // 'private' access-label member (I1d-7)
+ long is_protected; // 'protected' access-label member (I1d-7)
     long line;
     long col;
 };

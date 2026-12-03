@@ -304,3 +304,5 @@ ef
 @@ selfhost/corpus/codegen/270_nullptr_size.vyn 0 0
 @@ selfhost/corpus/codegen/271_spec_field_spec.vyn 0 0
 @@ selfhost/corpus/codegen/274_own_type_pointer.vyn 0 0
+@@ selfhost/corpus/codegen/272_static_cast_base.vyn 0 0
+@@ selfhost/corpus/codegen/273_detail_vtable.vyn 0 0

@@ -2616,3 +2616,14 @@ selfhost/corpus/hir/type/e_58_self_spec.vyn:8:13: error: struct 'Node<int32_t>' 
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/codegen/274_own_type_pointer.vyn 31 0
 vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_59_private_member.vyn 395 1
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:6: error: 'Box::hidden' is private
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:5: error: left-hand side of assignment is not assignable
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:6: error: 'Box::guarded' is protected
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:5: error: left-hand side of assignment is not assignable
+@@ selfhost/corpus/codegen/272_static_cast_base.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn 109 1
+selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn:13:17: error: member access on a pointer uses '->', not '.'
+@@ selfhost/corpus/codegen/273_detail_vtable.vyn 31 0
+vyn: '<OUT>\out.obj' generated

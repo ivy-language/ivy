@@ -710,7 +710,7 @@ export struct ModuleUnit {
     // not 56), so it cannot size these pools.  The numbers are the ABI
     // layout of the records above:
     //   ModParam 56, ModFunc 112, ModMethod 104, ModStruct 80, ModEnum 80,
-    //   ModUsing 56, ModConcept 32, AField 72, AType 48,
+    //   ModUsing 56, ModConcept 32, AField 88, AType 48,
     //   ATemplateParam 96, AEnumerator 32.
     void alloc_pools(long cf, long cs, long ce, long cu, long cc,
                      long cp, long cfl, long cb, long ct, long cm, long cen,
@@ -762,7 +762,7 @@ export struct ModuleUnit {
                 this.params = (ModParam*) 0;
             }
             if (cfl > 0) {
-                this.fields = (AField*) __vyn_alloc((unsigned long long) (cfl * 72));
+                this.fields = (AField*) __vyn_alloc((unsigned long long) (cfl * 88));
             } else {
                 this.fields = (AField*) 0;
             }

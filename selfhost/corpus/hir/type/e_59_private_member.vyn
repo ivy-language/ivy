@@ -1,0 +1,23 @@
+// I1d-7: `private` and `protected` are parsed but never checked, so a
+// free function could read `Box::hidden` through `o.hidden`. The access
+// check only fires outside the struct: a member function of `Box` still
+// reads its own private field.
+struct Box {
+    private:
+    int32 hidden;
+    protected:
+    int32 guarded;
+    public:
+    int32 open;
+
+    int32 peek() {
+        return this.hidden + this.guarded;
+    }
+};
+int32 main() {
+    Box b;
+    b.open = 1;
+    b.hidden = 2;
+    b.guarded = 3;
+    return b.open - 1;
+}
