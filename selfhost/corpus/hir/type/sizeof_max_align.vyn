@@ -1,0 +1,19 @@
+// `max_align_t` is 16/16, the LLVM x64 answer. MSVC defines it as 8/8, so
+// this is an ABI caveat kept on purpose (spec/vyn07.md section 3; the
+// by-value story does not cross a Vyn <-> C++ MSVC boundary in 0.7).
+//
+// Pinned because the alternative was a silent disagreement: before I1b it
+// was sized 4 here while the emitter printed it `i8`, so the layout the
+// emitter emitted and the number `sizeof` folded were different types.
+struct M { max_align_t m; int8 b; };
+
+int32 main() {
+    if (sizeof(max_align_t) != 16) { return 1; }
+    if (alignof(max_align_t) != 16) { return 2; }
+
+    // 16 + 1 padded to the 16-byte alignment: 32, not the 24 a C compiler
+    // using the 8/8 definition would give.
+    if (sizeof(M) != 32) { return 3; }
+    if (alignof(M) != 16) { return 4; }
+    return 0;
+}

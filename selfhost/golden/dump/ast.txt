@@ -18675,3 +18675,95 @@ function
         call
           member . f
             ident r        int 2
+@@ selfhost/corpus/hir/type/sizeof_array.vyn 1324 0
+function 
+  return int32_t main()
+  block
+    decl Pair ps
+    expr
+      assign =
+        member . x
+          index
+            ident ps            int 0        int 1    expr
+      assign =
+        member . y
+          index
+            ident ps            int 3        int 9    if
+      binary !=
+        member . y
+          index
+            ident ps            int 3        int 9      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(Pair)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(expr)
+          ident ps        int 8      then
+      block
+        return
+          int 3    decl int32_t xs
+    expr
+      assign =
+        index
+          ident xs          int 0        int 5    expr
+      assign =
+        index
+          ident xs          int 1        int 6    expr
+      assign =
+        index
+          ident xs          int 2        int 7    if
+      binary !=
+        sizeof(expr)
+          ident xs        int 4      then
+      block
+        return
+          int 4    if
+      binary !=
+        sizeof(int32_t)
+        int 4      then
+      block
+        return
+          int 5    if
+      binary !=
+        sizeof(int8_t)
+        int 1      then
+      block
+        return
+          int 6    return
+      int 0
+@@ selfhost/corpus/hir/type/sizeof_max_align.vyn 519 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(max_align_t)
+        int 16      then
+      block
+        return
+          int 1    if
+      binary !=
+        alignof(max_align_t)
+        int 16      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(M)
+        int 32      then
+      block
+        return
+          int 3    if
+      binary !=
+        alignof(M)
+        int 16      then
+      block
+        return
+          int 4    return
+      int 0

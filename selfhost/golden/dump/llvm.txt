@@ -30051,3 +30051,166 @@ define i32 @main() {
   ret i32 %r
 }
 
+@@ selfhost/corpus/hir/type/sizeof_array.vyn 3660 0
+; LLVM IR emitted by vyn
+%struct.Pair = type { i32, i32 }
+
+define i32 @vyn_main() {
+%ps.0 = alloca [4 x %struct.Pair]
+%xs.1 = alloca [3 x i32]
+br label %bb0
+bb0:
+store [4 x %struct.Pair] zeroinitializer, ptr %ps.0
+%tmp.1 = sext i32 0 to i64
+%tmp.2 = icmp uge i64 %tmp.1, 4
+br i1 %tmp.2, label %bb.i0, label %bb.i1
+bb.i0:
+%tmp.3 = getelementptr i8, ptr @.str.0, i64 0
+call void @__vyn_panic(ptr %tmp.3, i32 21)
+unreachable
+bb.i1:
+%tmp.0 = getelementptr [4 x %struct.Pair], ptr %ps.0, i32 0, i32 0
+%tmp.4 = getelementptr %struct.Pair, ptr %tmp.0, i32 0, i32 0
+store i32 1, ptr %tmp.4
+%tmp.6 = sext i32 3 to i64
+%tmp.7 = icmp uge i64 %tmp.6, 4
+br i1 %tmp.7, label %bb.i2, label %bb.i3
+bb.i2:
+%tmp.8 = getelementptr i8, ptr @.str.1, i64 0
+call void @__vyn_panic(ptr %tmp.8, i32 22)
+unreachable
+bb.i3:
+%tmp.5 = getelementptr [4 x %struct.Pair], ptr %ps.0, i32 0, i32 3
+%tmp.9 = getelementptr %struct.Pair, ptr %tmp.5, i32 0, i32 1
+store i32 9, ptr %tmp.9
+%tmp.11 = sext i32 3 to i64
+%tmp.12 = icmp uge i64 %tmp.11, 4
+br i1 %tmp.12, label %bb.i4, label %bb.i5
+bb.i4:
+%tmp.13 = getelementptr i8, ptr @.str.2, i64 0
+call void @__vyn_panic(ptr %tmp.13, i32 23)
+unreachable
+bb.i5:
+%tmp.10 = getelementptr [4 x %struct.Pair], ptr %ps.0, i32 0, i32 3
+%tmp.14 = getelementptr %struct.Pair, ptr %tmp.10, i32 0, i32 1
+%tmp.15 = load i32, ptr %tmp.14
+%tmp.16 = icmp ne i32 %tmp.15, 9
+br i1 %tmp.16, label %bb2, label %bb1
+bb1:
+%tmp.17 = sext i32 8 to i64
+%tmp.18 = icmp ne i64 8, %tmp.17
+br i1 %tmp.18, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.19 = sext i32 8 to i64
+%tmp.20 = icmp ne i64 8, %tmp.19
+br i1 %tmp.20, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+store [3 x i32] zeroinitializer, ptr %xs.1
+%tmp.22 = sext i32 0 to i64
+%tmp.23 = icmp uge i64 %tmp.22, 3
+br i1 %tmp.23, label %bb.i6, label %bb.i7
+bb.i6:
+%tmp.24 = getelementptr i8, ptr @.str.3, i64 0
+call void @__vyn_panic(ptr %tmp.24, i32 29)
+unreachable
+bb.i7:
+%tmp.21 = getelementptr [3 x i32], ptr %xs.1, i32 0, i32 0
+store i32 5, ptr %tmp.21
+%tmp.26 = sext i32 1 to i64
+%tmp.27 = icmp uge i64 %tmp.26, 3
+br i1 %tmp.27, label %bb.i8, label %bb.i9
+bb.i8:
+%tmp.28 = getelementptr i8, ptr @.str.4, i64 0
+call void @__vyn_panic(ptr %tmp.28, i32 30)
+unreachable
+bb.i9:
+%tmp.25 = getelementptr [3 x i32], ptr %xs.1, i32 0, i32 1
+store i32 6, ptr %tmp.25
+%tmp.30 = sext i32 2 to i64
+%tmp.31 = icmp uge i64 %tmp.30, 3
+br i1 %tmp.31, label %bb.i10, label %bb.i11
+bb.i10:
+%tmp.32 = getelementptr i8, ptr @.str.5, i64 0
+call void @__vyn_panic(ptr %tmp.32, i32 31)
+unreachable
+bb.i11:
+%tmp.29 = getelementptr [3 x i32], ptr %xs.1, i32 0, i32 2
+store i32 7, ptr %tmp.29
+%tmp.33 = sext i32 4 to i64
+%tmp.34 = icmp ne i64 4, %tmp.33
+br i1 %tmp.34, label %bb8, label %bb7
+bb6:
+ret i32 3
+bb7:
+%tmp.35 = sext i32 4 to i64
+%tmp.36 = icmp ne i64 4, %tmp.35
+br i1 %tmp.36, label %bb10, label %bb9
+bb8:
+ret i32 4
+bb9:
+%tmp.37 = sext i32 1 to i64
+%tmp.38 = icmp ne i64 1, %tmp.37
+br i1 %tmp.38, label %bb12, label %bb11
+bb10:
+ret i32 5
+bb11:
+ret i32 0
+bb12:
+ret i32 6
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+@.str.0 = private unnamed_addr constant [30 x i8] c"index out of bounds (line 21)\00"
+@.str.1 = private unnamed_addr constant [30 x i8] c"index out of bounds (line 22)\00"
+@.str.2 = private unnamed_addr constant [30 x i8] c"index out of bounds (line 23)\00"
+@.str.3 = private unnamed_addr constant [30 x i8] c"index out of bounds (line 29)\00"
+@.str.4 = private unnamed_addr constant [30 x i8] c"index out of bounds (line 30)\00"
+@.str.5 = private unnamed_addr constant [30 x i8] c"index out of bounds (line 31)\00"
+declare void @__vyn_panic(ptr, i32)
+@@ selfhost/corpus/hir/type/sizeof_max_align.vyn 656 0
+; LLVM IR emitted by vyn
+define i32 @vyn_main() {
+br label %bb0
+bb0:
+%tmp.0 = sext i32 16 to i64
+%tmp.1 = icmp ne i64 16, %tmp.0
+br i1 %tmp.1, label %bb2, label %bb1
+bb1:
+%tmp.2 = sext i32 16 to i64
+%tmp.3 = icmp ne i64 16, %tmp.2
+br i1 %tmp.3, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.4 = sext i32 32 to i64
+%tmp.5 = icmp ne i64 32, %tmp.4
+br i1 %tmp.5, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+%tmp.6 = sext i32 16 to i64
+%tmp.7 = icmp ne i64 16, %tmp.6
+br i1 %tmp.7, label %bb8, label %bb7
+bb6:
+ret i32 3
+bb7:
+ret i32 0
+bb8:
+ret i32 4
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+

@@ -23603,3 +23603,124 @@ function main
           ident r
         int 2
 
+@@ selfhost/corpus/hir/type/sizeof_array.vyn 1376 0
+function main
+  return int32_t()
+  block
+    decl Pair ps
+    expr
+      assign '=' : int32_t
+        member . x
+          index : Pair
+            ident ps
+            int 0
+        int 1
+    expr
+      assign '=' : int32_t
+        member . y
+          index : Pair
+            ident ps
+            int 3
+        int 9
+    if
+      binary '!=' : bool
+        member . y
+          index : Pair
+            ident ps
+            int 3
+        int 9
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 3
+    decl int32_t xs
+    expr
+      assign '=' : int32_t
+        index : int32_t
+          ident xs
+          int 0
+        int 5
+    expr
+      assign '=' : int32_t
+        index : int32_t
+          ident xs
+          int 1
+        int 6
+    expr
+      assign '=' : int32_t
+        index : int32_t
+          ident xs
+          int 2
+        int 7
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 4
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        int 1
+        int 1
+      block
+        return
+          int 6
+    return
+      int 0
+
+@@ selfhost/corpus/hir/type/sizeof_max_align.vyn 485 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 32
+        int 32
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 4
+    return
+      int 0
+

@@ -22963,3 +22963,129 @@ function main
           ident r
         int 2
 
+@@ selfhost/corpus/hir/type/sizeof_array.vyn 1265 0
+function main
+  return int32_t()
+  block 0
+    alloca Pair ps
+    store
+      member .x : int32_t
+        index : Pair
+          ident ps
+          int 0
+      int 1
+    store
+      member .y : int32_t
+        index : Pair
+          ident ps
+          int 3
+      int 9
+    condbranch
+      binary '!=' : bool
+        member .y : int32_t
+          index : Pair
+            ident ps
+            int 3
+        int 9
+  block 1
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 4
+    ret
+      int 2
+  block 5
+    alloca int32_t xs
+    store
+      index : int32_t
+        ident xs
+        int 0
+      int 5
+    store
+      index : int32_t
+        ident xs
+        int 1
+      int 6
+    store
+      index : int32_t
+        ident xs
+        int 2
+      int 7
+    condbranch
+      binary '!=' : bool
+        int 4
+        int 4
+  block 6
+    ret
+      int 3
+  block 7
+    condbranch
+      binary '!=' : bool
+        int 4
+        int 4
+  block 8
+    ret
+      int 4
+  block 9
+    condbranch
+      binary '!=' : bool
+        int 1
+        int 1
+  block 10
+    ret
+      int 5
+  block 11
+    ret
+      int 0
+  block 12
+    ret
+      int 6
+
+@@ selfhost/corpus/hir/type/sizeof_max_align.vyn 504 0
+function main
+  return int32_t()
+  block 0
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 1
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        int 32
+        int 32
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 6
+    ret
+      int 3
+  block 7
+    ret
+      int 0
+  block 8
+    ret
+      int 4
+

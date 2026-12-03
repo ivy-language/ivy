@@ -114,6 +114,12 @@ Ngữ nghĩa:
  `type_size` cùng một con số, nên `(&s + 1) - &s` chia đúng 16. Đây là ABI
  của LLVM x64; MSVC định nghĩa `max_align_t` là 8/8, nên truyền by-value
  giữa Vyn và C++ MSVC vẫn không tương thích — chưa đổi trong 0.7.
+ Pin: `hir/type/sizeof_array.vyn` và `hir/type/sizeof_max_align.vyn`.
+ `sizeof` của một mảng **cục bộ** trả cỡ **một phần tử**, không phải cỡ cả
+ mảng: đó là hình dạng duy nhất của `array_size` mà grammar cho viết
+ (`sizeof(<array type>)` và field mảng đều bị parser từ chối), và bước nhảy
+ con trỏ dùng cùng con số nên hiện không lệch. Sửa thành `N * element` phải
+ làm cùng lúc với array-field layout, không làm lẻ.
 - **ABI nguồn — vi phạm có chủ ý**: vtable in ra là `_ZTV<struct>` (emitter
   `emit_vtable_symbol`, `emitter.vyn:5435`) — mượn *hình dạng* tên Itanium nhưng không
   có RTTI (offset-to-top/typeinfo, không có thunk điều chỉnh `this`), trong khi

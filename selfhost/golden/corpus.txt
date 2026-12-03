@@ -1152,3 +1152,5 @@ selfhost/corpus/hir/type/e_59_private_member.vyn
 selfhost/corpus/codegen/272_static_cast_base.vyn
 selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn
 selfhost/corpus/codegen/273_detail_vtable.vyn
+selfhost/corpus/hir/type/sizeof_array.vyn
+selfhost/corpus/hir/type/sizeof_max_align.vyn

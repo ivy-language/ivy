@@ -1211,3 +1211,5 @@ selfhost/corpus/pp/predef/undef_line.vyn:1:8: error: cannot #undef predefined ma
 @@ selfhost/corpus/codegen/272_static_cast_base.vyn 0 0
 @@ selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn 0 0
 @@ selfhost/corpus/codegen/273_detail_vtable.vyn 0 0
+@@ selfhost/corpus/hir/type/sizeof_array.vyn 0 0
+@@ selfhost/corpus/hir/type/sizeof_max_align.vyn 0 0

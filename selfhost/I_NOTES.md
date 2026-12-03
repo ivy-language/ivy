@@ -726,6 +726,44 @@ CI `selfhost-dogfood.yml` green on `33e587c` (both the `pull_request` and
 `workflow_dispatch` runs).
 
 
+### Review round 15: the deliberate non-fixes (I1d-8)
+
+Row §I1d-8 does not change the compiler. It pins four behaviours so a later
+change has to move a fixture with it, and it corrects one claim the row made
+about what is reachable.
+
+- `sizeof(A[N])` is the **element** size. `sizeof_type` tests the struct
+  before the array (`codegen/emitter.vyn:1349-1357`) and so does the HIR
+  `type_size` (`hir/hir_builder.vyn:1563-1571`), so `sizeof(xs)` for
+  `int32 xs[3]` folds to 4, not 12. Only a local spelled `T name[N]` reaches
+  that case: `sizeof(A[3])` is `expected ')' after sizeof type` and a struct
+  field `int32 a[3]` is `expected ';' after field declaration`, so the row's
+  `sizeof(int32[3]) = 4` is not a shape this grammar can write.
+  `hir/type/sizeof_array.vyn` pins the size and the reason, including that
+  the fix is not local: `sizeof` and the pointer stride would have to move to
+  `N * element` together with the array-field layout.
+- `max_align_t` is 16/16 (`alignof` included), so `{ max_align_t, int8 }` is
+  32 rather than the 24 a compiler using the MSVC 8/8 definition gives
+  (`hir/type/sizeof_max_align.vyn`). Unchanged from I1b; the ABI caveat stays
+  in `spec/vyn07.md` §3.
+- Full access control (`protected` across classes, `friend`) is out of I1d, as
+  round 14's Limits paragraph says.
+- The source ABI (`_ZTV<struct>`, no RTTI, MSVC member names) is a deliberate
+  violation of both ABIs, recorded in `spec/deferred.md` §2.3; renaming only
+  `_ZTV` would move symbols without opening C++ interop, so it belongs to the
+  7.x ABI package.
+
+One thing this row got wrong: `sizeof(<array type>)` cannot be written, so the
+row's `sizeof(int32[3]) = 4` names a shape the grammar rejects. The fixture
+pins what is reachable (`sizeof` of a local `T name[N]`) instead.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13694,
+failures: 0`, `GOLDEN CHECK PASS (1156 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`AC37335F00344BD7E7F303F5F4ACC9BA286C3F8913756CBE86459749B690ED26` (`27257344`
+bytes); two new fixtures (+20 checks), no existing record changed.
+
+
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

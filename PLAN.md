@@ -153,7 +153,7 @@ lồng import. Thêm field mà quên literal → ghi lẫn record kế tiếp, *
 | **I1d-5** | `type_size` thiếu enum/`nullptr_t`/alias mangled | 4 nhánh + tra map; 3 fixture | không | không đổi `sizeof(A[N])`, không đổi ABI `max_align_t` |
 | **I1d-6** | Đường specialization không có guard đệ quy | `spc_flat_` + `walk_by_value(gidx)`; 2 fixture | không | không thêm diagnostic mới |
 | **I1d-7** | Access-control/`static_cast` thiếu, `.` trên con trỏ, mangle `detail::` | diagnostic nguồn; 4 fixture | có (code đang biên dịch sai sẽ bị từ chối) | không hỗ trợ access-control đầy đủ (`protected`, `friend`) |
-| **I1d-8** | Chốt phần để lại (không sửa) | 3 fixture `hir/type/e_*` pin `sizeof(A[N])` và ABI `max_align_t`; mục trong `spec/vyn07.md` | không | không sửa hành vi |
+| **I1d-8** | Chốt phần để lại (không sửa) | 2 fixture `hir/type/sizeof_*.vyn` pin `sizeof` = cỡ phần tử và ABI `max_align_t` 16/16; mục trong `spec/vyn07.md` | không | không sửa hành vi |
 | **I2** | Đo trước khi sửa | `--audit-unsafe`, `--audit-mir-after-hir-error`, `audit_unsafe.ps1`, 3 số trong `I_NOTES.md` | — | không đổi ngôn ngữ, không sửa guard |
 | **I3** | `unverified { }` | keyword + block + suppress tại 5 site B | — (thêm mới) | không đổi codegen, không đụng C1/C2 |
 | **I3b** | Tước B1/B2 khỏi `unsafe` | gỡ 5 guard + migrate selfhost/std | **có, lớn** | không đụng C1/C2, không đổi `unverified` |
@@ -317,7 +317,7 @@ chẩn đoán đo được nhưng không phải layout, 8 chốt phần cố ý 
 | **I1d-7b** | `static_cast<D*>(pb)` không compile khi `D : PB` | `cannot convert` ở cả struct thường lẫn spec | nhánh `static_cast` trong `build_cast` |
 | **I1d-7c** | `.` trên một con trỏ được HIR chấp nhận, emitter in GEP sai kiểu | `Cnt* p; p.v` → LLVM `invalid getelementptr indices` (`i32 0, i32 0` trên `ptr`) | `hir_builder.vyn:5626-5633`; `emitter.vyn:2685` |
 | **I1d-7d** | Method có thân nằm trong `detail::` không được mangle/emit | method `private` lồng namespace → `LNK2001: unresolved external symbol` | `hir_builder.vyn:5648-5649` + danh sách `MStruct.nmethods` |
-| **I1d-8** | Không sửa: `sizeof(A[N])` = size phần tử; `max_align_t` = 16/16 (LLVM x64) vs MSVC 8/8 | `sizeof(int32[3])` = 4; đã ghi caveat ABI | `emitter.vyn:1349-1357`, `hir_builder.vyn:1563-1571` (thứ tự struct trước array) |
+| **I1d-8** | Không sửa: `sizeof(A[N])` = size phần tử; `max_align_t` = 16/16 (LLVM x64) vs MSVC 8/8 | `sizeof(xs)` cho `int32 xs[3]` = 4 (dạng `sizeof(int32[3])` parser từ chối); đã ghi caveat ABI | `emitter.vyn:1349-1357`, `hir_builder.vyn:1563-1571` (thứ tự struct trước array) |
 
 #### I1d-1 — Vtable của specialization trỏ hàm base
 
@@ -579,6 +579,20 @@ Ba chỗ **không** sửa trong I1d, pin bằng fixture để không ai sửa nh
 
 Fixture pin: `hir/type/sizeof_array.vyn` (kỳ vọng = cỡ phần tử, có chú thích
 lý do), `hir/type/sizeof_max_align.vyn` (16/16).
+
+**Trạng thái (2026-12-03): xong** — hai fixture pin, không đổi code:
+`hir/type/sizeof_array.vyn` (`sizeof(xs)` cho `int32 xs[3]` = **4** = cỡ phần
+tử; `sizeof(Pair ps[4])` = 8) và `hir/type/sizeof_max_align.vyn`
+(`sizeof`/`alignof` `max_align_t` = 16, `{max_align_t, int8}` = 32). Đo lại
+thì thấy dạng ở bảng `:320` — `sizeof(int32[3])` — **không viết được**:
+`sizeof(<array type>)` là `expected ')' after sizeof type`, field mảng là
+`expected ';' after field declaration`; chỉ biến cục bộ `T name[N]` mang
+`array_size`. Fixture pin đúng cái đo được. Hướng khác từng nghi — phần tử
+rộng hơn field đầu (`W ws[3]`, `sizeof(W)` = 16) — **không phải** lỗi: IR
+là `alloca [3 x %struct.W]` và GEP `{i32 0, i32 k}`, bước nhảy đúng 16, `s8`/
+`s9`/`s12` chạy 0. Golden 1154 → 1156 fixture, `314` link không đổi; gate
+`13694` check, stage 1/2 + self-link trùng (`AC37335F...B690ED26`).
+Ghi ở I_NOTES round 15.
 
 **Gate cho từng bước**: `build.ps1 -TempRoot <dir> -SelfLink -Golden` sau mỗi
 bước; con số `checks`/`fixtures` tăng theo số fixture của bước đó. Chuỗi SHA

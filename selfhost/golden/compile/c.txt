@@ -2627,3 +2627,7 @@ vyn: '<OUT>\out.obj' generated
 selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn:13:17: error: member access on a pointer uses '->', not '.'
 @@ selfhost/corpus/codegen/273_detail_vtable.vyn 31 0
 vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/sizeof_array.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/sizeof_max_align.vyn 31 0
+vyn: '<OUT>\out.obj' generated
