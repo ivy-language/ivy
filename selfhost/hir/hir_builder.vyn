@@ -345,6 +345,14 @@ export struct HirBuilder {
     // there is no active mapping.
     long gmap_base_;
 
+    // I1d-2: the mangled names of the specializations whose fields are
+    // being built right now. A field that resolves to one of them is the
+    // specialization's own type (`Box<T> other` inside `Box`) and must not
+    // instantiate itself again.
+    long* bld_;
+    long bld_n_;
+    long bld_cap_;
+
     // --- lifetime lowering (H4.5) ---
     //
     // The declared lifetime names of every function: a contiguous pool the
@@ -642,6 +650,10 @@ export struct HirBuilder {
 
             this.gmap_base_ = -1;
 
+        this.bld_cap_ = 64;
+        this.bld_ = (long*) __vyn_alloc(this.bld_cap_ * 8);
+        this.bld_n_ = 0;
+
             this.ltn_cap_ = ntoks + 16;
             this.ltnm_ = (long*) __vyn_alloc(this.ltn_cap_ * 8);
             this.ltn_n_ = 0;
@@ -714,6 +726,7 @@ export struct HirBuilder {
             __vyn_free(this.inst_idx_);
             __vyn_free((void*)this.map_name_);
             __vyn_free(this.map_type_);
+        __vyn_free(this.bld_);
             __vyn_free(this.nt_name_);
             __vyn_free(this.nt_text_);
             __vyn_free(this.nt_type_);
@@ -1824,7 +1837,7 @@ export struct HirBuilder {
             // pointer depth is added.
             if (this.gmap_base_ >= 0) {
                 long mi = this.map_find(t.base, this.gmap_base_);
-                if (mi >= 0) {
+                if (mi >= 0 && t.tpl_n == 0) {
                     AType subst;
                     unsafe {
                         subst = this.map_type_[mi];
@@ -8864,9 +8877,44 @@ export struct HirBuilder {
         return p;
     }
 
-    // The mangled name of a specialization: "<name><arg,arg,...>".  An
-    // argument is the base name, " unsigned", " const" and the pointer
-    // stars; the arguments are separated by a comma without a space.
+    // I1d-2: one mangled argument, its template arguments included. It is
+    // printed recursively, so `H<W<int32_t>>` and `H<W<int64_t>>` are two
+    // specializations instead of one `H<W>`.
+    void mangle_one(AType a) {
+        this.sb_put(a.base);
+        if (a.tpl_n > 0) {
+            this.sb_put("<");
+            long j = 0;
+            while (j < a.tpl_n) {
+                AType sub;
+                unsafe {
+                    sub = a.tpl_args[j];
+                }
+                if (j > 0) {
+                    this.sb_put(",");
+                }
+                this.mangle_one(sub);
+                j = j + 1;
+            }
+            this.sb_put(">");
+        }
+        if (a.is_unsigned != 0) {
+            this.sb_put(" unsigned");
+        }
+        if (a.is_const != 0) {
+            this.sb_put(" const");
+        }
+        long d = 0;
+        while (d < a.ptr_depth) {
+            this.sb_put("*");
+            d = d + 1;
+        }
+    }
+
+    // The mangled name of a specialization: "<name><arg,arg,...>". An
+    // argument is its base name, its own `<...>` when it is a template-id
+    // (I1d-2), then " unsigned", " const" and the pointer stars; the
+    // arguments are separated by a comma without a space.
     const char* mangle_args(const char* name, AType* args, long n) {
         unsafe {
         this.sb_reset();
@@ -8878,18 +8926,7 @@ export struct HirBuilder {
             if (i > 0) {
                 this.sb_put(",");
             }
-            this.sb_put(a.base);
-            if (a.is_unsigned != 0) {
-                this.sb_put(" unsigned");
-            }
-            if (a.is_const != 0) {
-                this.sb_put(" const");
-            }
-            long d = 0;
-            while (d < a.ptr_depth) {
-                this.sb_put("*");
-                d = d + 1;
-            }
+            this.mangle_one(a);
             i = i + 1;
         }
         this.sb_put(">");
@@ -8922,7 +8959,7 @@ export struct HirBuilder {
             }
         }
         long mi = this.map_find(result.base, base);
-        if (mi >= 0) {
+        if (mi >= 0 && result.tpl_n == 0) {
             AType sub;
             unsafe { sub = this.map_type_[mi]; }
             if (result.is_const != 0) { sub.is_const = 1; }
@@ -9720,6 +9757,38 @@ export struct HirBuilder {
         return false;
     }
 
+    // I1d-2: the recursion guard for a specialization that contains its own
+    // type. While the fields of `name` are being built, resolving the same
+    // mangled name yields the name itself instead of entering the
+    // instantiation again (`Box<T> other` inside `Box`).
+    bool bld_has(const char* name) {
+        long i = 0;
+        while (i < this.bld_n_) {
+            unsafe {
+                if (this.seq((char*)this.bld_[i], name)) {
+                    return true;
+                }
+            }
+            i = i + 1;
+        }
+        return false;
+    }
+
+    void bld_push(const char* name) {
+        if (this.bld_n_ < this.bld_cap_) {
+            unsafe {
+                this.bld_[this.bld_n_] = (long)name;
+            }
+            this.bld_n_ = this.bld_n_ + 1;
+        }
+    }
+
+    void bld_pop() {
+        if (this.bld_n_ > 0) {
+            this.bld_n_ = this.bld_n_ - 1;
+        }
+    }
+
     long instantiate_struct_template(long tplAstIdx, const char* tplName,
                                      AType* args, long n, long line, long col) {
         unsafe {
@@ -9776,6 +9845,7 @@ export struct HirBuilder {
         // the method bodies are built (the oracle's `currentTypeMapping_`).
         long savedG = this.gmap_base_;
         this.gmap_base_ = mbase;
+        this.bld_push(mangled);
         // H10.13 (T4): the base classes of the template are copied into the
         // specialization too (the oracle dropped them).  The names are
         // substituted and appended to the parser's base table, so
@@ -9992,6 +10062,7 @@ export struct HirBuilder {
         this.gmap_base_ = savedG;
         this.map_n_ = mbase;
         this.nt_n_ = ntbase;
+        this.bld_pop();
         return gidx;
         }
     }
@@ -10006,6 +10077,22 @@ export struct HirBuilder {
         long tplIdx = this.find_struct_template(t.base);
         if (tplIdx < 0) {
             return t;
+        }
+        // I1d-2: the specialization is already being built (its own type is
+        // one of its fields), so its name is the field type.
+        long on = 0;
+        AType self = t;
+        unsafe {
+            const char* mg = this.mangle_args(t.base, t.tpl_args, t.tpl_n);
+            if (this.bld_has(mg)) {
+                on = 1;
+                self.base = mg;
+                self.tpl_n = 0;
+                self.tpl_args = (AType*)0;
+            }
+        }
+        if (on != 0) {
+            return self;
         }
         long spec = this.instantiate_struct_template(tplIdx, t.base, t.tpl_args,
                                                       t.tpl_n, line, col);

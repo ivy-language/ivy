@@ -3253,14 +3253,14 @@ function Box<int32_t>::get
       member .value : int32_t
         this
 
-@@ selfhost/corpus/codegen/212_template_struct_nested.vyn 779 0
+@@ selfhost/corpus/codegen/212_template_struct_nested.vyn 806 0
 function printf [extern "C"]
   return int(const char* fmt)
 
 function main
   return int32_t()
   block 0
-    alloca Wrap<Box> w
+    alloca Wrap<Box<int32_t>> w
     store
       member .value : int32_t
         member .inner : Box<int32_t>
@@ -3285,8 +3285,8 @@ function Box<int32_t>::get
       member .value : int32_t
         this
 
-function Wrap<Box>::outer
-  return Box<int32_t>(Wrap<Box>& this)
+function Wrap<Box<int32_t>>::outer
+  return Box<int32_t>(Wrap<Box<int32_t>>& this)
   block 0
     ret
       member .inner : Box<int32_t>
@@ -13542,12 +13542,12 @@ function Box<int32_t>::get
       member .value : int32_t
         this
 
-@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 86 0
+@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 95 0
 function f
   return void()
   block 0
     alloca Box<int32_t> b
-    alloca Box<Box> c
+    alloca Box<Box<int32_t>> c
 
 @@ selfhost/corpus/hir/template/05_nontype_param.vyn 141 0
 function f
@@ -20293,11 +20293,11 @@ function main
     ret
       int 3
 
-@@ selfhost/corpus/codegen/h10_P1_nested_template_id.vyn 251 0
+@@ selfhost/corpus/codegen/h10_P1_nested_template_id.vyn 260 0
 function main
   return int32_t()
   block 0
-    alloca Wrap<Box> w
+    alloca Wrap<Box<int32_t>> w
     store
       member .v : int32_t
         member .v : Box<int32_t>
@@ -21879,4 +21879,148 @@ function F<int32_t>::id
       binary '+' : int32_t
         ident k
         int 5
+
+@@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 1501 0
+function main
+  return int32_t()
+  block 0
+    alloca H<W<int32_t>> a
+    alloca H<W<int64_t>> b
+    store
+      member .v : int32_t
+        member .w : W<int32_t>
+          ident a
+      int 7
+    store
+      member .x : int32_t
+        ident a
+      int 1
+    store
+      member .v : int64_t
+        member .w : W<int64_t>
+          ident b
+      int 9000000000
+    store
+      member .x : int32_t
+        ident b
+      int 2
+    condbranch
+      binary '!=' : bool
+        int 4
+        int 4
+  block 1
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 6
+    ret
+      int 3
+  block 7
+    condbranch
+      binary '||' : bool
+        binary '!=' : bool
+          member .v : int32_t
+            member .w : W<int32_t>
+              ident a
+          int 7
+        binary '!=' : bool
+          member .x : int32_t
+            ident a
+          int 1
+  block 8
+    ret
+      int 4
+  block 9
+    condbranch
+      binary '||' : bool
+        binary '!=' : bool
+          member .v : int64_t
+            member .w : W<int64_t>
+              ident b
+          int 9000000000
+        binary '!=' : bool
+          member .x : int32_t
+            ident b
+          int 2
+  block 10
+    ret
+      int 5
+  block 11
+    ret
+      int 0
+  block 12
+    ret
+      int 6
+
+@@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 896 0
+function main
+  return int32_t()
+  block 0
+    alloca W<W<int32_t>> c
+    store
+      member .v : int32_t
+        member .v : W<int32_t>
+          ident c
+      int 5
+    alloca W<W<int64_t>> d
+    store
+      member .v : int64_t
+        member .v : W<int64_t>
+          ident d
+      int 9000000000
+    condbranch
+      binary '!=' : bool
+        int 4
+        int 4
+  block 1
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        member .v : int32_t
+          member .v : W<int32_t>
+            ident c
+        int 5
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch
+      binary '!=' : bool
+        member .v : int64_t
+          member .v : W<int64_t>
+            ident d
+        int 9000000000
+  block 6
+    ret
+      int 3
+  block 7
+    ret
+      int 0
+  block 8
+    ret
+      int 4
 

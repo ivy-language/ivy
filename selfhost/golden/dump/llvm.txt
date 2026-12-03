@@ -4797,26 +4797,26 @@ define i32 @main() {
 }
 
 @.str.0 = private unnamed_addr constant [23 x i8] c"a.value=%d a.get()=%d\0A\00"
-@@ selfhost/corpus/codegen/212_template_struct_nested.vyn 1763 0
+@@ selfhost/corpus/codegen/212_template_struct_nested.vyn 1835 0
 ; LLVM IR emitted by vyn
 %struct.Box_int32_t_ = type { i32 }
-%struct.Wrap_Box_ = type { %struct.Box_int32_t_ }
+%struct.Wrap_Box_int32_t__ = type { %struct.Box_int32_t_ }
 
 declare i32 @printf(ptr, ...)
 define i32 @vyn_main() {
-%w.0 = alloca %struct.Wrap_Box_
+%w.0 = alloca %struct.Wrap_Box_int32_t__
 %tmp.7 = alloca %struct.Box_int32_t_
 br label %bb0
 bb0:
-store %struct.Wrap_Box_ zeroinitializer, ptr %w.0
-%tmp.0 = getelementptr %struct.Wrap_Box_, ptr %w.0, i32 0, i32 0
+store %struct.Wrap_Box_int32_t__ zeroinitializer, ptr %w.0
+%tmp.0 = getelementptr %struct.Wrap_Box_int32_t__, ptr %w.0, i32 0, i32 0
 %tmp.1 = getelementptr %struct.Box_int32_t_, ptr %tmp.0, i32 0, i32 0
 store i32 9, ptr %tmp.1
 %tmp.2 = getelementptr i8, ptr @.str.0, i64 0
-%tmp.3 = getelementptr %struct.Wrap_Box_, ptr %w.0, i32 0, i32 0
+%tmp.3 = getelementptr %struct.Wrap_Box_int32_t__, ptr %w.0, i32 0, i32 0
 %tmp.4 = getelementptr %struct.Box_int32_t_, ptr %tmp.3, i32 0, i32 0
 %tmp.5 = load i32, ptr %tmp.4
-%tmp.6 = call %struct.Box_int32_t_ @"?outer@Wrap_Box_@@YHAAV@Z"(ptr %w.0)
+%tmp.6 = call %struct.Box_int32_t_ @"?outer@Wrap_Box_int32_t__@@YHAAV@Z"(ptr %w.0)
 store %struct.Box_int32_t_ %tmp.6, ptr %tmp.7
 %tmp.8 = getelementptr %struct.Box_int32_t_, ptr %tmp.7, i32 0, i32 0
 %tmp.9 = load i32, ptr %tmp.8
@@ -4835,13 +4835,13 @@ bb0:
 ret i32 %tmp.2
 }
 
-define %struct.Box_int32_t_ @"?outer@Wrap_Box_@@YHAAV@Z"(ptr %arg0) {
+define %struct.Box_int32_t_ @"?outer@Wrap_Box_int32_t__@@YHAAV@Z"(ptr %arg0) {
 %this.0 = alloca ptr
 store ptr %arg0, ptr %this.0
 br label %bb0
 bb0:
 %tmp.0 = load ptr, ptr %this.0
-%tmp.1 = getelementptr %struct.Wrap_Box_, ptr %tmp.0, i32 0, i32 0
+%tmp.1 = getelementptr %struct.Wrap_Box_int32_t__, ptr %tmp.0, i32 0, i32 0
 %tmp.2 = load %struct.Box_int32_t_, ptr %tmp.1
 ret %struct.Box_int32_t_ %tmp.2
 }
@@ -18292,18 +18292,18 @@ bb0:
 ret i32 %tmp.2
 }
 
-@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 335 0
+@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 366 0
 ; LLVM IR emitted by vyn
 %struct.Box_int32_t_ = type { i32 }
-%struct.Box_Box_ = type { %struct.Box_Box_ }
+%struct.Box_Box_int32_t__ = type { %struct.Box_int32_t_ }
 
 define void @"?f@@YXX@Z"() {
 %b.0 = alloca %struct.Box_int32_t_
-%c.1 = alloca %struct.Box_Box_
+%c.1 = alloca %struct.Box_Box_int32_t__
 br label %bb0
 bb0:
 store %struct.Box_int32_t_ zeroinitializer, ptr %b.0
-store %struct.Box_Box_ zeroinitializer, ptr %c.1
+store %struct.Box_Box_int32_t__ zeroinitializer, ptr %c.1
 ret void
 }
 
@@ -26911,20 +26911,20 @@ define i32 @main() {
   ret i32 %r
 }
 
-@@ selfhost/corpus/codegen/h10_P1_nested_template_id.vyn 686 0
+@@ selfhost/corpus/codegen/h10_P1_nested_template_id.vyn 731 0
 ; LLVM IR emitted by vyn
 %struct.Box_int32_t_ = type { i32 }
-%struct.Wrap_Box_ = type { %struct.Box_int32_t_ }
+%struct.Wrap_Box_int32_t__ = type { %struct.Box_int32_t_ }
 
 define i32 @vyn_main() {
-%w.0 = alloca %struct.Wrap_Box_
+%w.0 = alloca %struct.Wrap_Box_int32_t__
 br label %bb0
 bb0:
-store %struct.Wrap_Box_ zeroinitializer, ptr %w.0
-%tmp.0 = getelementptr %struct.Wrap_Box_, ptr %w.0, i32 0, i32 0
+store %struct.Wrap_Box_int32_t__ zeroinitializer, ptr %w.0
+%tmp.0 = getelementptr %struct.Wrap_Box_int32_t__, ptr %w.0, i32 0, i32 0
 %tmp.1 = getelementptr %struct.Box_int32_t_, ptr %tmp.0, i32 0, i32 0
 store i32 7, ptr %tmp.1
-%tmp.2 = getelementptr %struct.Wrap_Box_, ptr %w.0, i32 0, i32 0
+%tmp.2 = getelementptr %struct.Wrap_Box_int32_t__, ptr %w.0, i32 0, i32 0
 %tmp.3 = getelementptr %struct.Box_int32_t_, ptr %tmp.2, i32 0, i32 0
 %tmp.4 = load i32, ptr %tmp.3
 ret i32 %tmp.4
@@ -28874,6 +28874,156 @@ bb0:
 %tmp.0 = load i32, ptr %k.1
 %tmp.1 = add i32 %tmp.0, 5
 ret i32 %tmp.1
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+@@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 2667 0
+; LLVM IR emitted by vyn
+%struct.W_int32_t_ = type { i32 }
+%struct.H_W_int32_t__ = type { %struct.W_int32_t_, i32 }
+%struct.W_int64_t_ = type { i64 }
+%struct.H_W_int64_t__ = type { %struct.W_int64_t_, i32 }
+
+define i32 @vyn_main() {
+%a.0 = alloca %struct.H_W_int32_t__
+%b.1 = alloca %struct.H_W_int64_t__
+br label %bb0
+bb0:
+store %struct.H_W_int32_t__ zeroinitializer, ptr %a.0
+store %struct.H_W_int64_t__ zeroinitializer, ptr %b.1
+%tmp.0 = getelementptr %struct.H_W_int32_t__, ptr %a.0, i32 0, i32 0
+%tmp.1 = getelementptr %struct.W_int32_t_, ptr %tmp.0, i32 0, i32 0
+store i32 7, ptr %tmp.1
+%tmp.2 = getelementptr %struct.H_W_int32_t__, ptr %a.0, i32 0, i32 1
+store i32 1, ptr %tmp.2
+%tmp.3 = getelementptr %struct.H_W_int64_t__, ptr %b.1, i32 0, i32 0
+%tmp.4 = getelementptr %struct.W_int64_t_, ptr %tmp.3, i32 0, i32 0
+%tmp.5 = sext i32 9000000000 to i64
+store i64 %tmp.5, ptr %tmp.4
+%tmp.6 = getelementptr %struct.H_W_int64_t__, ptr %b.1, i32 0, i32 1
+store i32 2, ptr %tmp.6
+%tmp.7 = sext i32 4 to i64
+%tmp.8 = icmp ne i64 4, %tmp.7
+br i1 %tmp.8, label %bb2, label %bb1
+bb1:
+%tmp.9 = sext i32 8 to i64
+%tmp.10 = icmp ne i64 8, %tmp.9
+br i1 %tmp.10, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.11 = sext i32 8 to i64
+%tmp.12 = icmp ne i64 8, %tmp.11
+br i1 %tmp.12, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+%tmp.13 = sext i32 16 to i64
+%tmp.14 = icmp ne i64 16, %tmp.13
+br i1 %tmp.14, label %bb8, label %bb7
+bb6:
+ret i32 3
+bb7:
+%tmp.15 = getelementptr %struct.H_W_int32_t__, ptr %a.0, i32 0, i32 0
+%tmp.16 = getelementptr %struct.W_int32_t_, ptr %tmp.15, i32 0, i32 0
+%tmp.17 = load i32, ptr %tmp.16
+%tmp.18 = icmp ne i32 %tmp.17, 7
+br i1 %tmp.18, label %bb.i1, label %bb.i0
+bb.i0:
+%tmp.19 = getelementptr %struct.H_W_int32_t__, ptr %a.0, i32 0, i32 1
+%tmp.20 = load i32, ptr %tmp.19
+%tmp.21 = icmp ne i32 %tmp.20, 1
+br label %bb.i1
+bb.i1:
+%tmp.22 = phi i1 [ true, %bb7 ], [ %tmp.21, %bb.i0 ]
+br i1 %tmp.22, label %bb10, label %bb9
+bb8:
+ret i32 4
+bb9:
+%tmp.23 = getelementptr %struct.H_W_int64_t__, ptr %b.1, i32 0, i32 0
+%tmp.24 = getelementptr %struct.W_int64_t_, ptr %tmp.23, i32 0, i32 0
+%tmp.25 = load i64, ptr %tmp.24
+%tmp.26 = sext i32 9000000000 to i64
+%tmp.27 = icmp ne i64 %tmp.25, %tmp.26
+br i1 %tmp.27, label %bb.i3, label %bb.i2
+bb.i2:
+%tmp.28 = getelementptr %struct.H_W_int64_t__, ptr %b.1, i32 0, i32 1
+%tmp.29 = load i32, ptr %tmp.28
+%tmp.30 = icmp ne i32 %tmp.29, 2
+br label %bb.i3
+bb.i3:
+%tmp.31 = phi i1 [ true, %bb9 ], [ %tmp.30, %bb.i2 ]
+br i1 %tmp.31, label %bb12, label %bb11
+bb10:
+ret i32 5
+bb11:
+ret i32 0
+bb12:
+ret i32 6
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+@@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 1701 0
+; LLVM IR emitted by vyn
+%struct.W_int32_t_ = type { i32 }
+%struct.W_W_int32_t__ = type { %struct.W_int32_t_ }
+%struct.W_int64_t_ = type { i64 }
+%struct.W_W_int64_t__ = type { %struct.W_int64_t_ }
+
+define i32 @vyn_main() {
+%c.0 = alloca %struct.W_W_int32_t__
+%d.1 = alloca %struct.W_W_int64_t__
+br label %bb0
+bb0:
+store %struct.W_W_int32_t__ zeroinitializer, ptr %c.0
+%tmp.0 = getelementptr %struct.W_W_int32_t__, ptr %c.0, i32 0, i32 0
+%tmp.1 = getelementptr %struct.W_int32_t_, ptr %tmp.0, i32 0, i32 0
+store i32 5, ptr %tmp.1
+store %struct.W_W_int64_t__ zeroinitializer, ptr %d.1
+%tmp.2 = getelementptr %struct.W_W_int64_t__, ptr %d.1, i32 0, i32 0
+%tmp.3 = getelementptr %struct.W_int64_t_, ptr %tmp.2, i32 0, i32 0
+%tmp.4 = sext i32 9000000000 to i64
+store i64 %tmp.4, ptr %tmp.3
+%tmp.5 = sext i32 4 to i64
+%tmp.6 = icmp ne i64 4, %tmp.5
+br i1 %tmp.6, label %bb2, label %bb1
+bb1:
+%tmp.7 = sext i32 8 to i64
+%tmp.8 = icmp ne i64 8, %tmp.7
+br i1 %tmp.8, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.9 = getelementptr %struct.W_W_int32_t__, ptr %c.0, i32 0, i32 0
+%tmp.10 = getelementptr %struct.W_int32_t_, ptr %tmp.9, i32 0, i32 0
+%tmp.11 = load i32, ptr %tmp.10
+%tmp.12 = icmp ne i32 %tmp.11, 5
+br i1 %tmp.12, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+%tmp.13 = getelementptr %struct.W_W_int64_t__, ptr %d.1, i32 0, i32 0
+%tmp.14 = getelementptr %struct.W_int64_t_, ptr %tmp.13, i32 0, i32 0
+%tmp.15 = load i64, ptr %tmp.14
+%tmp.16 = sext i32 9000000000 to i64
+%tmp.17 = icmp ne i64 %tmp.15, %tmp.16
+br i1 %tmp.17, label %bb8, label %bb7
+bb6:
+ret i32 3
+bb7:
+ret i32 0
+bb8:
+ret i32 4
 }
 
 ; C1: C entry point — calls vyn_main()

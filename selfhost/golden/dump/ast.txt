@@ -17864,3 +17864,111 @@ function
         return
           int 14    return
       int 0
+@@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 1370 0
+function 
+  return int32_t main()
+  block
+    decl H a
+    decl H b
+    expr
+      assign =
+        member . v
+          member . w
+            ident a        int 7    expr
+      assign =
+        member . x
+          ident a        int 1    expr
+      assign =
+        member . v
+          member . w
+            ident b        int 9000000000    expr
+      assign =
+        member . x
+          ident b        int 2    if
+      binary !=
+        sizeof(W)
+        int 4      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(W)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(H)
+        int 8      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(H)
+        int 16      then
+      block
+        return
+          int 4    if
+      binary ||
+        binary !=
+          member . v
+            member . w
+              ident a          int 7        binary !=
+          member . x
+            ident a          int 1      then
+      block
+        return
+          int 5    if
+      binary ||
+        binary !=
+          member . v
+            member . w
+              ident b          int 9000000000        binary !=
+          member . x
+            ident b          int 2      then
+      block
+        return
+          int 6    return
+      int 0
+@@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 811 0
+function 
+  return int32_t main()
+  block
+    decl W c
+    expr
+      assign =
+        member . v
+          member . v
+            ident c        int 5    decl W d
+    expr
+      assign =
+        member . v
+          member . v
+            ident d        int 9000000000    if
+      binary !=
+        sizeof(W)
+        int 4      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(W)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        member . v
+          member . v
+            ident c        int 5      then
+      block
+        return
+          int 3    if
+      binary !=
+        member . v
+          member . v
+            ident d        int 9000000000      then
+      block
+        return
+          int 4    return
+      int 0

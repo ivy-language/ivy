@@ -3410,7 +3410,7 @@ function Box<int32_t>::get
       member . value
         this
 
-@@ selfhost/corpus/codegen/212_template_struct_nested.vyn 772 0
+@@ selfhost/corpus/codegen/212_template_struct_nested.vyn 808 0
 function printf [extern "C"]
   return int(const char* fmt)
   (declaration only)
@@ -3418,7 +3418,7 @@ function printf [extern "C"]
 function main
   return int32_t()
   block
-    decl Wrap<Box> w
+    decl Wrap<Box<int32_t>> w
     expr
       assign '=' : int32_t
         member . value
@@ -3432,7 +3432,7 @@ function main
           member . inner
             ident w
         member . value
-          call 'Wrap<Box>::outer' : Box<int32_t>
+          call 'Wrap<Box<int32_t>>::outer' : Box<int32_t>
             ident w
     return
       int 0
@@ -3444,8 +3444,8 @@ function Box<int32_t>::get
       member . value
         this
 
-function Wrap<Box>::outer
-  return Box<int32_t>(Wrap<Box>& this)
+function Wrap<Box<int32_t>>::outer
+  return Box<int32_t>(Wrap<Box<int32_t>>& this)
   block
     return
       member . inner
@@ -13866,12 +13866,12 @@ function Box<int32_t>::get
       member . value
         this
 
-@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 80 0
+@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 89 0
 function f
   return void()
   block
     decl Box<int32_t> b
-    decl Box<Box> c
+    decl Box<Box<int32_t>> c
 
 @@ selfhost/corpus/hir/template/05_nontype_param.vyn 138 0
 function f
@@ -20979,11 +20979,11 @@ function main
           ident m
         int 20
 
-@@ selfhost/corpus/codegen/h10_P1_nested_template_id.vyn 238 0
+@@ selfhost/corpus/codegen/h10_P1_nested_template_id.vyn 247 0
 function main
   return int32_t()
   block
-    decl Wrap<Box> w
+    decl Wrap<Box<int32_t>> w
     expr
       assign '=' : int32_t
         member . v
@@ -22556,4 +22556,144 @@ function F<int32_t>::id
       binary '+' : int32_t
         ident k
         int 5
+
+@@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 1477 0
+function main
+  return int32_t()
+  block
+    decl H<W<int32_t>> a
+    decl H<W<int64_t>> b
+    expr
+      assign '=' : int32_t
+        member . v
+          member . w
+            ident a
+        int 7
+    expr
+      assign '=' : int32_t
+        member . x
+          ident a
+        int 1
+    expr
+      assign '=' : int64_t
+        member . v
+          member . w
+            ident b
+        int 9000000000
+    expr
+      assign '=' : int32_t
+        member . x
+          ident b
+        int 2
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 4
+    if
+      binary '||' : bool
+        binary '!=' : bool
+          member . v
+            member . w
+              ident a
+          int 7
+        binary '!=' : bool
+          member . x
+            ident a
+          int 1
+      block
+        return
+          int 5
+    if
+      binary '||' : bool
+        binary '!=' : bool
+          member . v
+            member . w
+              ident b
+          int 9000000000
+        binary '!=' : bool
+          member . x
+            ident b
+          int 2
+      block
+        return
+          int 6
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 857 0
+function main
+  return int32_t()
+  block
+    decl W<W<int32_t>> c
+    expr
+      assign '=' : int32_t
+        member . v
+          member . v
+            ident c
+        int 5
+    decl W<W<int64_t>> d
+    expr
+      assign '=' : int64_t
+        member . v
+          member . v
+            ident d
+        int 9000000000
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        member . v
+          member . v
+            ident c
+        int 5
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        member . v
+          member . v
+            ident d
+        int 9000000000
+      block
+        return
+          int 4
+    return
+      int 0
 

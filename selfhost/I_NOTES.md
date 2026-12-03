@@ -368,6 +368,58 @@ Gate: `13471` checks over `1139` fixtures, `302` of them linking; stage 1,
 stage 2 and the self-link are the same binary
 (`24F70AAFCB4892E7E7E07D52805AB26DA913AAAB8D18DC37B73588789EEA0188`).
 
+### Review round 9: the mangled name of a nested argument (I1d-2)
+
+The mangled name of a specialization is the key `find_spec` caches on, so
+it has to carry every template argument. `mangle_args` printed `a.base` and
+the qualifiers but never `a.tpl_n`/`a.tpl_args`, so an argument that was
+itself a template-id collapsed to its bare name: `H<W<int32>>` and
+`H<W<int64>>` shared one `%struct.H_W_` and the second type reused the
+first layout (8 bytes instead of 16, no diagnostic). The same-looking
+variant `W<W<int32>>` went further: the field `T v` looked `T` up in the
+active mapping, found `W<int32_t>`, and then the two mapping lookups
+replaced the argument's own base name `W` with the specialization being
+built, so the field became the struct itself — LLVM refused the module
+with `identified structure type ... is recursive`.
+
+| Shape | Before | After |
+| --- | --- | --- |
+| `H<W<int32>>` and `H<W<int64>>` declared together | one `%struct.H_W_ = { %struct.W_int32_t_, i32 }`, both `sizeof` 8 | `H_W_int32_t__` (8) and `H_W_int64_t__` (16) |
+| `W<W<int32>>` | `%struct.W_W_ = type { %struct.W_W_ }`, LLVM error | `%struct.W_W_int32_t__ = type { %struct.W_int32_t_ }`, `sizeof` 4 |
+| `Box<T> other` inside `Box<T>` | self type (`%struct.Box_int32_t_`) | unchanged, through the new guard |
+
+Fixes:
+
+- `mangle_one` (`hir_builder.vyn:8883`) is the recursive half of
+ `mangle_args`: it prints the base name, then `<`…`>` for every
+ `tpl_args[j]` when `tpl_n > 0`, then the qualifiers and stars. The flat
+ primitive form is byte-identical, so no other name moves.
+- `resolve_alias` (`:1840`) and `substitute_type` (`:8962`) apply a
+ mapping entry only when the type has no template arguments
+ (`tpl_n == 0`): a bare `W` is the injected-class-name and means the
+ specialization being built, while `W<int32>` is a distinct type that
+ must keep its arguments.
+- `resolve_template_struct_type` (`:10083`) returns the specialization's
+ own mangled name while that name is on the `bld_` stack (`:9848`), so a
+ field of the template's own type (`Box<T> other`) does not instantiate
+ itself again; `find_spec` has no entry yet while the fields are built.
+
+Fixtures: `codegen/263_spec_mangle_nested.vyn` — both `H` specializations
+at once, `sizeof` 8/16 and a 64-bit value written into the larger one;
+`codegen/264_spec_nested_spec.vyn` — `W<W<int32>>` and `W<W<int64>>`,
+`sizeof` 4/8, the nested field read back.
+
+Three older fixtures used a nested template-id and change with the new
+name; all three are re-blessed:
+`hir/template/05_nested_specialization.vyn` (`Box<Box>` →
+`Box<Box<int32_t>>`), `codegen/212_template_struct_nested.vyn` and
+`codegen/h10_P1_nested_template_id.vyn` (`Wrap<Box<int32_t>>`). Their
+comments are updated to say what the mangle now does.
+
+Gate: `13499` checks over `1141` fixtures, `304` of them linking; stage
+1, stage 2 and the self-link are the same binary
+(`418E451D089F32214066EF6599E272DEA33A40584BE0F39513870CBAC7E3B618`).
+
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

@@ -1137,3 +1137,5 @@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn
 selfhost/corpus/codegen/261_init_list_poly.vyn
 selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn
 selfhost/corpus/codegen/262_spec_dispatch.vyn
+selfhost/corpus/codegen/263_spec_mangle_nested.vyn
+selfhost/corpus/codegen/264_spec_nested_spec.vyn

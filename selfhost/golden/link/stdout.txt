@@ -502,3 +502,5 @@ guard 9
 @@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 0 0
 @@ selfhost/corpus/codegen/261_init_list_poly.vyn 0 0
 @@ selfhost/corpus/codegen/262_spec_dispatch.vyn 0 0
+@@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 0 0
+@@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 0 0

@@ -348,7 +348,7 @@ nên `extra`/`id(int32)` không chiếm slot. Golden: +13 record của fixture m
 
 #### I1d-2 — Mangle bỏ template argument lồng nhau
 
-`mangle_args` (`:8870-8893`) in `a.base` rồi `unsigned`/`const`/`*`, không in
+`mangle_args` (`:8918`) in `a.base` rồi `unsigned`/`const`/`*`, không in
 `a.tpl_n`/`a.tpl_args`, nên argument là template-id bị cắt còn tên trần:
 `W<Box<int32>>` và `W<Box<int64>>` cùng thành `W_Box_`; `find_spec` (`:9656`)
 trả cache của cái tạo trước. Hệ quả: một `%struct.` cho hai kiểu khác kích
@@ -357,17 +357,34 @@ thước — ghi 8 byte vào field 4 byte, không chẩn đoán. Biến thể c�
 `%struct.W_W_ = type { %struct.W_W_ }` → LLVM `identified structure type ... is
 recursive` (không có diagnostic ở mức nguồn).
 
-- Sửa: mangle đệ quy — gặp argument có `tpl_n > 0` thì in `<`…`>` lồng bằng
-  chính `mangle_args` (giữ nguyên dạng phẳng cho primitive để tên IR cũ không
-  đổi quá nhiều). Sau khi sửa, `W<W<int32>>` là hai specialization khác nhau
-  (`W_`, `W_int32_t_`) và không còn tự chứa.
+- Sửa: `mangle_one` (`:8883`) in `a.base`, rồi `<`…`>` lồng khi `tpl_n > 0`,
+  rồi mới tới `unsigned`/`const`/`*`; `mangle_args` gọi nó cho từng
+  argument. Dạng phẳng của primitive giữ nguyên.
+- Hai chỗ tra map (`resolve_alias` `:1840`, `substitute_type` `:8962`) chỉ
+  thay entry khi type **không** có argument (`tpl_n == 0`): `Box` trần là
+  injected-class-name của spec đang dựng, còn `Box<int32>` là kiểu khác và
+  phải giữ argument. Một spec chứa chính nó (`Box<T> other` trong `Box<T>`)
+  được `resolve_template_struct_type` (`:10083`) trả về tên spec qua stack
+  `bld_` (`:9848` push) thay vì instantiate lại — nếu không thì đệ quy vô
+  hạn, vì `find_spec` chưa có entry khi các field đang dựng.
 - Fixture: `codegen/263_spec_mangle_nested.vyn` (hai `H<W<i32>>`/`H<W<i64>>`
   cùng tồn tại, `sizeof` 8/16, ghi/đọc giá trị 64-bit) và
   `264_spec_nested_spec.vyn` (`W<W<int32>>`, `sizeof` = 4).
-- Gate: tên mangled trong `--llvm` của fixture mới; **không** re-bless fixture
-  cũ nào ngoài hai cái này (mangle primitive không đổi).
+- Gate: tên mangled trong `--llvm` của fixture mới; ba fixture cũ dùng
+  template-id lồng đổi tên trong dump — `hir/template/05_nested_specialization.vyn`
+  (`Box<Box>` → `Box<Box<int32_t>>`), `codegen/212_template_struct_nested.vyn`
+  và `codegen/h10_P1_nested_template_id.vyn` (cùng `Wrap<Box<int32_t>>`); cả
+  ba được re-bless, mọi fixture còn lại không đổi.
 - Rủi ro: `find_spec` cache theo tên — nếu hai tên khác nhau sinh cùng spec
   thì có hai slot; chấp nhận (giống C++), vì tên khác nghĩa là kiểu khác.
+
+**Trạng thái (2026-12-03): xong** — `H<W<int32_t>>`/`H<W<int64_t>>` thành
+hai specialization (`%struct.H_W_int32_t__` 8 byte, `%struct.H_W_int64_t__`
+16 byte), `sizeof` 8/16 và giá trị 64-bit đọc lại đúng; `W<W<int32_t>>`
+cho `%struct.W_W_int32_t__ = type { %struct.W_int32_t_ }` (`sizeof` 4) thay
+cho struct tự chứa, `W<W<int64_t>>` tương tự (8 byte). Golden: +13 record
+mỗi fixture mới, ba fixture cũ đổi 12 record; `13499` check / `1141`
+fixture / `304` link, stage1/2/self-link `418E451D089F32214066EF6599E272DEA33A40584BE0F39513870CBAC7E3B618`.
 
 #### I1d-3 — Base và field khai báo bằng template-id
 

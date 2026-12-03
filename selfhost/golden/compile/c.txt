@@ -1050,11 +1050,8 @@ vyn: '<OUT>\out.obj' generated
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_method_call.vyn 31 0
 vyn: '<OUT>\out.obj' generated
-@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 208 1
-selfhost/corpus/hir/template/05_nested_specialization.vyn:0:0: error: LLVM IR parse error: vyn: vyn-module:5:1: error: identified structure type 'struct.Box_Box_' is recursive
-define void @"?f@@YXX@Z"() {
-^
-
+@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 31 0
+vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_nontype_param.vyn 31 0
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_order.vyn 31 0
@@ -2599,4 +2596,8 @@ vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 98 1
 selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value
 @@ selfhost/corpus/codegen/262_spec_dispatch.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 31 0
 vyn: '<OUT>\out.obj' generated
