@@ -18253,3 +18253,126 @@ function
         return
           int 8    return
       int 0
+@@ selfhost/corpus/codegen/269_enum_size.vyn 1589 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(E8)
+        int 1      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(E64)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(S)
+        int 2      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(T)
+        int 16      then
+      block
+        return
+          int 4    decl S s =
+      init-list (2)
+        ident A8        int 3    decl int32_t se =
+      member . e
+        ident s    if
+      binary !=
+        ident se        int 0      then
+      block
+        return
+          int 5    if
+      binary !=
+        member . x
+          ident s        int 3      then
+      block
+        return
+          int 6    decl S a
+    expr
+      assign =
+        member . e
+          index
+            ident a            int 1        ident B8    expr
+      assign =
+        member . x
+          index
+            ident a            int 1        int 7    decl int32_t ab =
+      member . e
+        index
+          ident a          int 1    if
+      binary !=
+        ident ab        int 1      then
+      block
+        return
+          int 7    if
+      binary !=
+        member . x
+          index
+            ident a            int 1        int 7      then
+      block
+        return
+          int 8    if
+      binary !=
+        sizeof(expr)
+          index
+            ident a            int 0        int 2      then
+      block
+        return
+          int 9    return
+      int 0
+@@ selfhost/corpus/codegen/270_nullptr_size.vyn 943 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(nullptr_t)
+        int 8      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(N)
+        int 16      then
+      block
+        return
+          int 2    decl N n
+    expr
+      assign =
+        member . k
+          ident n        int 5    if
+      binary !=
+        member . k
+          ident n        int 5      then
+      block
+        return
+          int 3    decl N a
+    expr
+      assign =
+        member . k
+          index
+            ident a            int 1        int 9    if
+      binary !=
+        member . k
+          index
+            ident a            int 1        int 9      then
+      block
+        return
+          int 4    if
+      binary !=
+        sizeof(expr)
+          index
+            ident a            int 0        int 16      then
+      block
+        return
+          int 5    return
+      int 0

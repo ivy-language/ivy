@@ -545,6 +545,59 @@ stage1/stage2/self-link identical
 bytes); `267`/`268` re-blessed (+13 records each), no older record changed.
 
 
+### Review round 12: `sizeof` of an enum and of `nullptr_t` (I1d-5)
+
+`type_size` (`hir_builder.vyn:1547`) matched every primitive by name and a
+struct through `find_struct`, but it had no branch for an enum and none for
+`nullptr_t`, so both reached the 4-byte default. The emitter sizes a field
+from the declaration (`%struct.S = type { i8, i8 }`,
+`%struct.N = type { ptr, i32 }`), so `sizeof` disagreed with the printed
+layout and with the stride of an array of the struct.
+
+| Type | Before | After | Printed |
+| --- | --- | --- | --- |
+| `enum E8 : int8` | 4 | 1 | `i8` |
+| `enum E64 : int64` | 4 | 8 | `i64` |
+| `struct S { E8 e; int8 x; }` | 8 (`E8` 4 + `x` 1, align 4) | 2 | `{ i8, i8 }` |
+| `struct T { E64 q; int32 r; }` | 8 (`E64` 4 + `r` 4) | 16 | `{ i64, i32 }` |
+| `nullptr_t` | 4 | 8 | `ptr` |
+| `struct N { nullptr_t p; int32 k; }` | 8 (`p` 4 + `k` 4) | 16 | `{ ptr, i32 }` |
+
+Fixes:
+
+- `type_size` asks `find_enum` (`:2287`) for the type and returns the size of
+ the enum's `underlying` (the parser defaults it to `int`), so an unscoped
+ enum without an underlying type keeps sizing 4.
+- `nullptr_t` returns 8 explicitly: it is a pointer, but the pointer branch
+ only looks at `ptr_depth`, and `nullptr_t` has none.
+- Case 3 of the row needed no code: `find_struct` already scans the
+ specialization names (`:2179`) and returns their global index, so a type
+ that still spells a specialization by its mangled name resolves through
+ `struct_size`/`struct_align` like any struct. Measured on `W<int64> {T a; T
+ b;}` inside `H { W<int64> w; int32 k; }`: `sizeof(W<int64>)` 16 and
+ `sizeof(H)` 24. I1d-1 added the scan and I1d-3 removed the path that stored
+ the bare name; a `find_spec` fallback in `type_size` would be dead code and
+ is not added.
+
+Fixtures: `codegen/269_enum_size.vyn` (`E8`/`E64`, `S`/`T`
+`sizeof`, an `S[2]` array with an `int8` field written at index 1, runtime
+enumerator values) and `codegen/270_nullptr_size.vyn` (`sizeof(nullptr_t)`,
+`sizeof(N)`, `N[2]` stride 16).
+
+Limits: an enum field cannot be compared with an enumerator constant
+(`s.e != A8` reports `'!=' between incompatible types`) - the constant folds
+to an integer literal while the field keeps the enum type; the fixture
+converts the field to its integer type first. `sizeof` of an array type still
+returns the element size (`sizeof(a[0])` is used, never `sizeof(a)`); that pin
+is older and out of scope here.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13583,
+failures: 0`, `GOLDEN CHECK PASS (1147 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`AA78EF51DF93C9B2A626AD05E207EBDEEC9FDAF1A8DDAEB7388AA5BF57484F7E` (`27252224`
+bytes); `269`/`270` re-blessed (+14 checks each), no older record changed.
+
+
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

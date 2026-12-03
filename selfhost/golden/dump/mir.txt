@@ -22443,3 +22443,174 @@ function main
     ret
       int 8
 
+@@ selfhost/corpus/codegen/269_enum_size.vyn 1585 0
+function main
+  return int32_t()
+  block 0
+    condbranch
+      binary '!=' : bool
+        int 1
+        int 1
+  block 1
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        int 2
+        int 2
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 6
+    ret
+      int 3
+  block 7
+    alloca S s
+      init-list : S (2)
+        int 0
+        int 3
+    alloca int32_t se
+      member .e : E8
+        ident s
+    condbranch
+      binary '!=' : bool
+        ident se
+        int 0
+  block 8
+    ret
+      int 4
+  block 9
+    condbranch
+      binary '!=' : bool
+        member .x : int8_t
+          ident s
+        int 3
+  block 10
+    ret
+      int 5
+  block 11
+    alloca S a
+    store
+      member .e : E8
+        index : S
+          ident a
+          int 1
+      int 1
+    store
+      member .x : int8_t
+        index : S
+          ident a
+          int 1
+      int 7
+    alloca int32_t ab
+      member .e : E8
+        index : S
+          ident a
+          int 1
+    condbranch
+      binary '!=' : bool
+        ident ab
+        int 1
+  block 12
+    ret
+      int 6
+  block 13
+    condbranch
+      binary '!=' : bool
+        member .x : int8_t
+          index : S
+            ident a
+            int 1
+        int 7
+  block 14
+    ret
+      int 7
+  block 15
+    condbranch
+      binary '!=' : bool
+        int 2
+        int 2
+  block 16
+    ret
+      int 8
+  block 17
+    ret
+      int 0
+  block 18
+    ret
+      int 9
+
+@@ selfhost/corpus/codegen/270_nullptr_size.vyn 907 0
+function main
+  return int32_t()
+  block 0
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 1
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 2
+    ret
+      int 1
+  block 3
+    alloca N n
+    store
+      member .k : int32_t
+        ident n
+      int 5
+    condbranch
+      binary '!=' : bool
+        member .k : int32_t
+          ident n
+        int 5
+  block 4
+    ret
+      int 2
+  block 5
+    alloca N a
+    store
+      member .k : int32_t
+        index : N
+          ident a
+          int 1
+      int 9
+    condbranch
+      binary '!=' : bool
+        member .k : int32_t
+          index : N
+            ident a
+            int 1
+        int 9
+  block 6
+    ret
+      int 3
+  block 7
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 8
+    ret
+      int 4
+  block 9
+    ret
+      int 0
+  block 10
+    ret
+      int 5
+

@@ -623,3 +623,7 @@ vyn: '<OUT>\app.exe' generated
 vyn: '<OUT>\app.exe' generated
 @@ selfhost/corpus/codegen/268_init_list_base_poly.vyn 31 0
 vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/269_enum_size.vyn 31 0
+vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/270_nullptr_size.vyn 31 0
+vyn: '<OUT>\app.exe' generated

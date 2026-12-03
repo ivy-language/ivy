@@ -1582,6 +1582,21 @@ export struct HirBuilder {
             this.seq(t.base, "uint128_t")) {
             return 16;
         }
+        // I1d-5: an enum is as wide as its underlying type. The size table
+        // had no enum branch, so `enum E8 : int8` fell through to the 4-byte
+        // default and a struct holding it sized 5 while the emitter already
+        // printed `i8` for the field (I1c pinned only the no-enum case).
+        long ei = this.find_enum(t.base);
+        if (ei >= 0) {
+            AEnum ed = this.pa.get_enum(ei);
+            return this.type_size(ed.underlying);
+        }
+        // I1d-5: `nullptr_t` is a pointer -- 8 bytes -- but the branch above
+        // only looks at `ptr_depth`, and no scalar branch named the type, so
+        // `sizeof(nullptr_t)` was 4 while a field of it printed `ptr`.
+        if (this.seq(t.base, "nullptr_t")) {
+            return 8;
+        }
         long si = this.find_struct(t.base);
         if (si >= 0) {
             return this.struct_size(si);

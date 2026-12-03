@@ -508,3 +508,5 @@ guard 9
 @@ selfhost/corpus/codegen/266_template_base_param.vyn 0 0
 @@ selfhost/corpus/codegen/267_init_list_base.vyn 0 0
 @@ selfhost/corpus/codegen/268_init_list_base_poly.vyn 0 0
+@@ selfhost/corpus/codegen/269_enum_size.vyn 0 0
+@@ selfhost/corpus/codegen/270_nullptr_size.vyn 0 0

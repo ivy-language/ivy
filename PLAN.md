@@ -478,6 +478,17 @@ lệch `%struct` và bước nhảy con trỏ:
   (Case 3 không có fixture riêng: sau I1d-3 nó không còn đường tới.)
 - Gate: `sizeof` của fixture enum dùng bảng HIR, nên record `--hir` cũng đổi.
 
+**Trạng thái (2026-12-03): xong** — `sizeof(E8 : int8)` = 1,
+`sizeof(E64 : int64)` = 8, `sizeof(S { E8; int8 })` = 2,
+`sizeof(T { E64; int32 })` = 16, `sizeof(nullptr_t)` = 8,
+`sizeof(N { nullptr_t; int32 })` = 16; `S[2]` stride 2, `N[2]` stride 16.
+Case 3 không cần code: `find_struct` (`:2179`) đã quét `spc_name_` từ I1d-1
+(`sizeof(W<int64>)` = 16, `sizeof(H { W<int64> w; int32 k; })` = 24), nên thêm
+`find_spec` vào `type_size` là code chết — ghi ở I_NOTES round 12. Golden:
+1145 → 1147, link 308 → 310, +14 check mỗi fixture, không record cũ nào đổi;
+gate `13583` check / `1147` fixture, stage 1, stage 2 và self-link trùng
+(`AA78EF51...484F7E`), CI xanh.
+
 #### I1d-6 — Guard đệ quy cho specialization
 
 `walk_by_value` chỉ chạy trong `build_structs` trên struct AST (`:4057`), không

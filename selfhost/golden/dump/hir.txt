@@ -23091,3 +23091,164 @@ function main
     return
       int 0
 
+@@ selfhost/corpus/codegen/269_enum_size.vyn 1560 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 1
+        int 1
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 2
+        int 2
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 4
+    decl S s =
+      init-list : S (2)
+        int 0
+        int 3
+    decl int32_t se =
+      member . e
+        ident s
+    if
+      binary '!=' : bool
+        ident se
+        int 0
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        member . x
+          ident s
+        int 3
+      block
+        return
+          int 6
+    decl S a
+    expr
+      assign '=' : E8
+        member . e
+          index : S
+            ident a
+            int 1
+        int 1
+    expr
+      assign '=' : int8_t
+        member . x
+          index : S
+            ident a
+            int 1
+        int 7
+    decl int32_t ab =
+      member . e
+        index : S
+          ident a
+          int 1
+    if
+      binary '!=' : bool
+        ident ab
+        int 1
+      block
+        return
+          int 7
+    if
+      binary '!=' : bool
+        member . x
+          index : S
+            ident a
+            int 1
+        int 7
+      block
+        return
+          int 8
+    if
+      binary '!=' : bool
+        int 2
+        int 2
+      block
+        return
+          int 9
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/270_nullptr_size.vyn 910 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 2
+    decl N n
+    expr
+      assign '=' : int32_t
+        member . k
+          ident n
+        int 5
+    if
+      binary '!=' : bool
+        member . k
+          ident n
+        int 5
+      block
+        return
+          int 3
+    decl N a
+    expr
+      assign '=' : int32_t
+        member . k
+          index : N
+            ident a
+            int 1
+        int 9
+    if
+      binary '!=' : bool
+        member . k
+          index : N
+            ident a
+            int 1
+        int 9
+      block
+        return
+          int 4
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 5
+    return
+      int 0
+
