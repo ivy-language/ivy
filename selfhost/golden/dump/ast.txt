@@ -10698,12 +10698,13 @@ function
   block
     decl Box b
 
-@@ selfhost/corpus/hir/template/05_own_type_field.vyn 52 0
+@@ selfhost/corpus/hir/template/05_own_type_field.vyn 163 1
 function 
   return void f()
   block
     decl Box b
 
+selfhost/corpus/hir/template/05_own_type_field.vyn:6:52: error: struct 'Box<int32_t>' contains itself by value
 @@ selfhost/corpus/hir/template/05_param_type.vyn 42 0
 function 
   return void f(Box b)
@@ -18375,4 +18376,182 @@ function
       block
         return
           int 5    return
+      int 0
+@@ selfhost/corpus/hir/type/e_58_self_spec.vyn 186 1
+function 
+  return int32_t main()
+  block
+    decl Node n
+    return
+      int 0
+selfhost/corpus/hir/type/e_58_self_spec.vyn:8:13: error: struct 'Node<int32_t>' contains itself by value
+@@ selfhost/corpus/codegen/271_spec_field_spec.vyn 2775 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(W)
+        int 8      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(W)
+        int 16      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(A)
+        int 24      then
+      block
+        return
+          int 3    decl A x
+    expr
+      assign =
+        member . q
+          ident x        int 9    expr
+      assign =
+        member . a
+          member . a
+            member . w
+              ident x        int 3    expr
+      assign =
+        member . b
+          member . a
+            member . w
+              ident x        int 4    expr
+      assign =
+        member . a
+          member . b
+            member . w
+              ident x        int 5    expr
+      assign =
+        member . b
+          member . b
+            member . w
+              ident x        int 6    if
+      binary !=
+        member . q
+          ident x        int 9      then
+      block
+        return
+          int 4    if
+      binary !=
+        member . a
+          member . a
+            member . w
+              ident x        int 3      then
+      block
+        return
+          int 5    if
+      binary !=
+        member . b
+          member . a
+            member . w
+              ident x        int 4      then
+      block
+        return
+          int 6    if
+      binary !=
+        member . a
+          member . b
+            member . w
+              ident x        int 5      then
+      block
+        return
+          int 7    if
+      binary !=
+        member . b
+          member . b
+            member . w
+              ident x        int 6      then
+      block
+        return
+          int 8    decl W y
+    expr
+      assign =
+        member . a
+          member . a
+            ident y        int 11    expr
+      assign =
+        member . b
+          member . a
+            ident y        int 12    expr
+      assign =
+        member . a
+          member . b
+            ident y        int 13    expr
+      assign =
+        member . b
+          member . b
+            ident y        int 14    if
+      binary !=
+        member . a
+          member . a
+            ident y        int 11      then
+      block
+        return
+          int 9    if
+      binary !=
+        member . b
+          member . a
+            ident y        int 12      then
+      block
+        return
+          int 10    if
+      binary !=
+        member . a
+          member . b
+            ident y        int 13      then
+      block
+        return
+          int 11    if
+      binary !=
+        member . b
+          member . b
+            ident y        int 14      then
+      block
+        return
+          int 12    return
+      int 0
+@@ selfhost/corpus/codegen/274_own_type_pointer.vyn 846 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(Box)
+        int 16      then
+      block
+        return
+          int 1    decl Box b
+    expr
+      assign =
+        member . value
+          ident b        int 7    decl int32_t pv =
+      int 0    unsafe
+      block
+        expr
+          assign =
+            member . other
+              ident b            prefix &
+              ident b        decl Box* p =
+          member . other
+            ident b        expr
+          assign =
+            ident pv            member -> value
+              ident p    if
+      binary !=
+        member . value
+          ident b        int 7      then
+      block
+        return
+          int 2    if
+      binary !=
+        ident pv        int 7      then
+      block
+        return
+          int 3    return
       int 0

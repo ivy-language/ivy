@@ -509,6 +509,23 @@ nhầm (qua gốc mangle I1d-2).
 - Điều kiện xong: (a) probe `W<W<int32>>` và `Node<T>` không còn đi tới LLVM;
   (b) `A` ở I1d-6b biên dịch và `sizeof` = 16.
 
+**Trạng thái (2026-12-03): xong** — `layout_spec` (`:9576`) gọi
+`walk_by_value(gidx)` trước khi tính size, nên `Node<T> { T v; Node<T> next; }`
+báo `struct 'Node<int32_t>' contains itself by value` tại field
+(`e_58_self_spec.vyn:8:13`) thay vì đẩy
+`%struct.Node_int32_t_ = { i32, %struct.Node_int32_t_ }` tới LLVM; hai probe
+`Node<int32>`/`W<W<int32>>` không còn đi tới LLVM. Cặp `flat_off_`/`flat_align_`
+được save/restore trong `layout_struct` (`:1825`-`:1829`) và `layout_spec`
+(`:9631`-`:9635`) — chọn "mỗi lời gọi dùng cục bộ của mình" thay vì thêm mảng
+`spc_flat_`. `W<W<int32>>` = 16, `struct A { int64; W<W<int32>> }` = 24,
+`sizeof(Box<int32>)` = 16 (`{ i32, ptr }`), ghi/đọc đủ (fixture 271, 274). Case
+(b) không tái hiện trên `3c1345f`: `A` biên dịch, `sizeof` = 16 — sửa
+mangle-root I1d-2 đã đóng; ghi ở I_NOTES round 13. `05_own_type_field.vyn` đổi
+ngữ nghĩa: `Box<T> other` giờ là lỗi nguồn, 8 record re-bless. Golden: 1147 →
+1150 fixture, link 310 → 312; gate `13622` check / `1150` fixture,
+stage 1, stage 2 và self-link trùng (`03BC50FE...EF3EF3`), CI xanh.
+
+
 #### I1d-7 — Chẩn đoán còn thiếu (không phải layout)
 
 Bốn lỗi chỉ sống ở mức chẩn đoán/kiểu, đo được nhưng không đụng `sizeof`:

@@ -1058,11 +1058,8 @@ vyn: '<OUT>\out.obj' generated
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_overloaded_methods.vyn 31 0
 vyn: '<OUT>\out.obj' generated
-@@ selfhost/corpus/hir/template/05_own_type_field.vyn 205 1
-selfhost/corpus/hir/template/05_own_type_field.vyn:0:0: error: LLVM IR parse error: vyn: vyn-module:4:1: error: identified structure type 'struct.Box_int32_t_' is recursive
-define void @"?f@@YXX@Z"() {
-^
-
+@@ selfhost/corpus/hir/template/05_own_type_field.vyn 111 1
+selfhost/corpus/hir/template/05_own_type_field.vyn:6:52: error: struct 'Box<int32_t>' contains itself by value
 @@ selfhost/corpus/hir/template/05_param_type.vyn 31 0
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_param_type_order.vyn 31 0
@@ -2612,4 +2609,10 @@ vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/codegen/269_enum_size.vyn 31 0
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/codegen/270_nullptr_size.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_58_self_spec.vyn 105 1
+selfhost/corpus/hir/type/e_58_self_spec.vyn:8:13: error: struct 'Node<int32_t>' contains itself by value
+@@ selfhost/corpus/codegen/271_spec_field_spec.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/274_own_type_pointer.vyn 31 0
 vyn: '<OUT>\out.obj' generated

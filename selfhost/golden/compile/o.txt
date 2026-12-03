@@ -1204,3 +1204,6 @@ selfhost/corpus/pp/predef/undef_line.vyn:1:8: error: cannot #undef predefined ma
 @@ selfhost/corpus/codegen/268_init_list_base_poly.vyn 0 0
 @@ selfhost/corpus/codegen/269_enum_size.vyn 0 0
 @@ selfhost/corpus/codegen/270_nullptr_size.vyn 0 0
+@@ selfhost/corpus/hir/type/e_58_self_spec.vyn 0 0
+@@ selfhost/corpus/codegen/271_spec_field_spec.vyn 0 0
+@@ selfhost/corpus/codegen/274_own_type_pointer.vyn 0 0

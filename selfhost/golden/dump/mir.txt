@@ -13592,12 +13592,8 @@ function Box<int32_t>::get
       member .value : int32_t
         this
 
-@@ selfhost/corpus/hir/template/05_own_type_field.vyn 64 0
-function f
-  return void()
-  block 0
-    alloca Box<int32_t> b
-
+@@ selfhost/corpus/hir/template/05_own_type_field.vyn 111 1
+selfhost/corpus/hir/template/05_own_type_field.vyn:6:52: error: struct 'Box<int32_t>' contains itself by value
 @@ selfhost/corpus/hir/template/05_param_type.vyn 52 0
 function f
   return void(Box<int32_t> b)
@@ -22613,4 +22609,231 @@ function main
   block 10
     ret
       int 5
+
+@@ selfhost/corpus/hir/type/e_58_self_spec.vyn 105 1
+selfhost/corpus/hir/type/e_58_self_spec.vyn:8:13: error: struct 'Node<int32_t>' contains itself by value
+@@ selfhost/corpus/codegen/271_spec_field_spec.vyn 3152 0
+function main
+  return int32_t()
+  block 0
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 1
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        int 24
+        int 24
+  block 4
+    ret
+      int 2
+  block 5
+    alloca A x
+    store
+      member .q : int64_t
+        ident x
+      int 9
+    store
+      member .a : int32_t
+        member .a : W<int32_t>
+          member .w : W<W<int32_t>>
+            ident x
+      int 3
+    store
+      member .b : int32_t
+        member .a : W<int32_t>
+          member .w : W<W<int32_t>>
+            ident x
+      int 4
+    store
+      member .a : int32_t
+        member .b : W<int32_t>
+          member .w : W<W<int32_t>>
+            ident x
+      int 5
+    store
+      member .b : int32_t
+        member .b : W<int32_t>
+          member .w : W<W<int32_t>>
+            ident x
+      int 6
+    condbranch
+      binary '!=' : bool
+        member .q : int64_t
+          ident x
+        int 9
+  block 6
+    ret
+      int 3
+  block 7
+    condbranch
+      binary '!=' : bool
+        member .a : int32_t
+          member .a : W<int32_t>
+            member .w : W<W<int32_t>>
+              ident x
+        int 3
+  block 8
+    ret
+      int 4
+  block 9
+    condbranch
+      binary '!=' : bool
+        member .b : int32_t
+          member .a : W<int32_t>
+            member .w : W<W<int32_t>>
+              ident x
+        int 4
+  block 10
+    ret
+      int 5
+  block 11
+    condbranch
+      binary '!=' : bool
+        member .a : int32_t
+          member .b : W<int32_t>
+            member .w : W<W<int32_t>>
+              ident x
+        int 5
+  block 12
+    ret
+      int 6
+  block 13
+    condbranch
+      binary '!=' : bool
+        member .b : int32_t
+          member .b : W<int32_t>
+            member .w : W<W<int32_t>>
+              ident x
+        int 6
+  block 14
+    ret
+      int 7
+  block 15
+    alloca W<W<int32_t>> y
+    store
+      member .a : int32_t
+        member .a : W<int32_t>
+          ident y
+      int 11
+    store
+      member .b : int32_t
+        member .a : W<int32_t>
+          ident y
+      int 12
+    store
+      member .a : int32_t
+        member .b : W<int32_t>
+          ident y
+      int 13
+    store
+      member .b : int32_t
+        member .b : W<int32_t>
+          ident y
+      int 14
+    condbranch
+      binary '!=' : bool
+        member .a : int32_t
+          member .a : W<int32_t>
+            ident y
+        int 11
+  block 16
+    ret
+      int 8
+  block 17
+    condbranch
+      binary '!=' : bool
+        member .b : int32_t
+          member .a : W<int32_t>
+            ident y
+        int 12
+  block 18
+    ret
+      int 9
+  block 19
+    condbranch
+      binary '!=' : bool
+        member .a : int32_t
+          member .b : W<int32_t>
+            ident y
+        int 13
+  block 20
+    ret
+      int 10
+  block 21
+    condbranch
+      binary '!=' : bool
+        member .b : int32_t
+          member .b : W<int32_t>
+            ident y
+        int 14
+  block 22
+    ret
+      int 11
+  block 23
+    ret
+      int 0
+  block 24
+    ret
+      int 12
+
+@@ selfhost/corpus/codegen/274_own_type_pointer.vyn 858 0
+function main
+  return int32_t()
+  block 0
+    condbranch
+      binary '!=' : bool
+        int 16
+        int 16
+  block 1
+    alloca Box<int32_t> b
+    store
+      member .value : int32_t
+        ident b
+      int 7
+    alloca int32_t pv
+      int 0
+    store [unsafe]
+      member .other : Box<int32_t>*
+        ident b
+      prefix '&' : Box<int32_t>* [lt: local]
+        ident b
+    alloca Box<int32_t>* p [unsafe]
+      member .other : Box<int32_t>*
+        ident b
+    store [unsafe]
+      ident pv
+      member ->value : int32_t
+        ident p
+    condbranch
+      binary '!=' : bool
+        member .value : int32_t
+          ident b
+        int 7
+  block 2
+    ret
+      int 1
+  block 3
+    condbranch
+      binary '!=' : bool
+        ident pv
+        int 7
+  block 4
+    ret
+      int 2
+  block 5
+    ret
+      int 0
+  block 6
+    ret
+      int 3
 

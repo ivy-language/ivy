@@ -13916,12 +13916,8 @@ function Box<int32_t>::get
       member . value
         this
 
-@@ selfhost/corpus/hir/template/05_own_type_field.vyn 60 0
-function f
-  return void()
-  block
-    decl Box<int32_t> b
-
+@@ selfhost/corpus/hir/template/05_own_type_field.vyn 111 1
+selfhost/corpus/hir/template/05_own_type_field.vyn:6:52: error: struct 'Box<int32_t>' contains itself by value
 @@ selfhost/corpus/hir/template/05_param_type.vyn 50 0
 function f
   return void(Box<int32_t> b)
@@ -23249,6 +23245,232 @@ function main
       block
         return
           int 5
+    return
+      int 0
+
+@@ selfhost/corpus/hir/type/e_58_self_spec.vyn 105 1
+selfhost/corpus/hir/type/e_58_self_spec.vyn:8:13: error: struct 'Node<int32_t>' contains itself by value
+@@ selfhost/corpus/codegen/271_spec_field_spec.vyn 2912 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 24
+        int 24
+      block
+        return
+          int 3
+    decl A x
+    expr
+      assign '=' : int64_t
+        member . q
+          ident x
+        int 9
+    expr
+      assign '=' : int32_t
+        member . a
+          member . a
+            member . w
+              ident x
+        int 3
+    expr
+      assign '=' : int32_t
+        member . b
+          member . a
+            member . w
+              ident x
+        int 4
+    expr
+      assign '=' : int32_t
+        member . a
+          member . b
+            member . w
+              ident x
+        int 5
+    expr
+      assign '=' : int32_t
+        member . b
+          member . b
+            member . w
+              ident x
+        int 6
+    if
+      binary '!=' : bool
+        member . q
+          ident x
+        int 9
+      block
+        return
+          int 4
+    if
+      binary '!=' : bool
+        member . a
+          member . a
+            member . w
+              ident x
+        int 3
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        member . b
+          member . a
+            member . w
+              ident x
+        int 4
+      block
+        return
+          int 6
+    if
+      binary '!=' : bool
+        member . a
+          member . b
+            member . w
+              ident x
+        int 5
+      block
+        return
+          int 7
+    if
+      binary '!=' : bool
+        member . b
+          member . b
+            member . w
+              ident x
+        int 6
+      block
+        return
+          int 8
+    decl W<W<int32_t>> y
+    expr
+      assign '=' : int32_t
+        member . a
+          member . a
+            ident y
+        int 11
+    expr
+      assign '=' : int32_t
+        member . b
+          member . a
+            ident y
+        int 12
+    expr
+      assign '=' : int32_t
+        member . a
+          member . b
+            ident y
+        int 13
+    expr
+      assign '=' : int32_t
+        member . b
+          member . b
+            ident y
+        int 14
+    if
+      binary '!=' : bool
+        member . a
+          member . a
+            ident y
+        int 11
+      block
+        return
+          int 9
+    if
+      binary '!=' : bool
+        member . b
+          member . a
+            ident y
+        int 12
+      block
+        return
+          int 10
+    if
+      binary '!=' : bool
+        member . a
+          member . b
+            ident y
+        int 13
+      block
+        return
+          int 11
+    if
+      binary '!=' : bool
+        member . b
+          member . b
+            ident y
+        int 14
+      block
+        return
+          int 12
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/274_own_type_pointer.vyn 929 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 1
+    decl Box<int32_t> b
+    expr
+      assign '=' : int32_t
+        member . value
+          ident b
+        int 7
+    decl int32_t pv =
+      int 0
+    unsafe
+      block
+        expr
+          assign '=' : Box<int32_t>*
+            member . other
+              ident b
+            prefix '&' : Box<int32_t>*
+              ident b
+        decl Box<int32_t>* p =
+          member . other
+            ident b
+        expr
+          assign '=' : int32_t
+            ident pv
+            member -> value
+              ident p
+    if
+      binary '!=' : bool
+        member . value
+          ident b
+        int 7
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        ident pv
+        int 7
+      block
+        return
+          int 3
     return
       int 0
 

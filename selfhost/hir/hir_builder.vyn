@@ -1778,6 +1778,12 @@ export struct HirBuilder {
     // natural alignment and the size is rounded up to the struct's.
     void layout_struct(long si) {
         AStruct sd = this.get_struct(si);
+        // I1d-6: `add_flat_fields` lays fields out into the one shared
+        // `flat_off_`/`flat_align_` cursor; a parser struct is laid out
+        // after every spec it mentions, but the cursor is still saved
+        // below so a nested layout cannot leak into the caller's walk.
+        long saved_off = this.flat_off_;
+        long saved_align = this.flat_align_;
         long offset = 0;
         long align = 1;
         long poly = 0;
@@ -1817,6 +1823,10 @@ export struct HirBuilder {
         this.add_flat_fields(si, 0);
         long total = this.align_up(this.flat_off_, this.flat_align_);
         align = this.flat_align_;
+        // I1d-6: hand the shared cursor back to the caller (see the save
+        // at the top of this layout).
+        this.flat_off_ = saved_off;
+        this.flat_align_ = saved_align;
         unsafe {
             this.ssize_[si] = total;
             this.salign_[si] = align;
@@ -9565,6 +9575,17 @@ export struct HirBuilder {
     // the template.
     void layout_spec(long gidx, AStruct tpl) {
         AStruct sd = this.get_struct(gidx);
+        // I1d-6: the cycle check `build_structs` runs for parser structs.
+        // A specialization skipped it, so `Node<T> { Node<T> next; }` was
+        // exported with its own type as a field and the LLVM verifier
+        // reported "identified structure type ... is recursive" instead
+        // of this diagnostic.
+        this.walk_by_value(gidx);
+        // I1d-6: `add_flat_fields` walks one shared cursor, and laying a
+        // specialization out from inside another (a field or base type)
+        // would leave it pointing into the inner layout; save it.
+        long saved_off = this.flat_off_;
+        long saved_align = this.flat_align_;
         long offset = 0;
         long align = 1;
         long poly = 0;
@@ -9608,6 +9629,10 @@ export struct HirBuilder {
  this.add_flat_fields(gidx, 0);
  long total = this.align_up(this.flat_off_, this.flat_align_);
  align = this.flat_align_;
+ // I1d-6: hand the shared cursor back to the caller (see the save
+ // at the top of this layout).
+ this.flat_off_ = saved_off;
+ this.flat_align_ = saved_align;
         long k = gidx - this.pa.struct_count();
         if (k >= 0 && k < this.spc_n_) {
             unsafe {

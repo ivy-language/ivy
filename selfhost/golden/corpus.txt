@@ -1145,3 +1145,6 @@ selfhost/corpus/codegen/267_init_list_base.vyn
 selfhost/corpus/codegen/268_init_list_base_poly.vyn
 selfhost/corpus/codegen/269_enum_size.vyn
 selfhost/corpus/codegen/270_nullptr_size.vyn
+selfhost/corpus/hir/type/e_58_self_spec.vyn
+selfhost/corpus/codegen/271_spec_field_spec.vyn
+selfhost/corpus/codegen/274_own_type_pointer.vyn

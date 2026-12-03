@@ -1,4 +1,7 @@
-// A field whose type is the template's own type: the template name is
-// mapped to the specialization name.
+// A field whose type is the template's own type: the template name maps to
+// the specialization name, which makes the field a by-value cycle now. The
+// layout walk (`walk_by_value`, called from `layout_spec`) reports it at the
+// field instead of exporting `%struct.Box_int32_t_ = { i32,
+// %struct.Box_int32_t_ }` and failing in the LLVM verifier on compile.
 template <typename T> struct Box { T value; Box<T> other; };
 void f() { Box<int32> b; }

@@ -18384,18 +18384,8 @@ bb0:
 ret i32 %tmp.2
 }
 
-@@ selfhost/corpus/hir/template/05_own_type_field.vyn 232 0
-; LLVM IR emitted by vyn
-%struct.Box_int32_t_ = type { i32, %struct.Box_int32_t_ }
-
-define void @"?f@@YXX@Z"() {
-%b.0 = alloca %struct.Box_int32_t_
-br label %bb0
-bb0:
-store %struct.Box_int32_t_ zeroinitializer, ptr %b.0
-ret void
-}
-
+@@ selfhost/corpus/hir/template/05_own_type_field.vyn 111 1
+selfhost/corpus/hir/template/05_own_type_field.vyn:6:52: error: struct 'Box<int32_t>' contains itself by value
 @@ selfhost/corpus/hir/template/05_param_type.vyn 226 0
 ; LLVM IR emitted by vyn
 %struct.Box_int32_t_ = type { i32 }
@@ -29703,3 +29693,203 @@ define i32 @main() {
 @.str.0 = private unnamed_addr constant [30 x i8] c"index out of bounds (line 14)\00"
 @.str.1 = private unnamed_addr constant [30 x i8] c"index out of bounds (line 15)\00"
 declare void @__vyn_panic(ptr, i32)
+@@ selfhost/corpus/hir/type/e_58_self_spec.vyn 105 1
+selfhost/corpus/hir/type/e_58_self_spec.vyn:8:13: error: struct 'Node<int32_t>' contains itself by value
+@@ selfhost/corpus/codegen/271_spec_field_spec.vyn 5130 0
+; LLVM IR emitted by vyn
+%struct.W_int32_t_ = type { i32, i32 }
+%struct.W_W_int32_t__ = type { %struct.W_int32_t_, %struct.W_int32_t_ }
+%struct.A = type { i64, %struct.W_W_int32_t__ }
+
+define i32 @vyn_main() {
+%x.0 = alloca %struct.A
+%y.1 = alloca %struct.W_W_int32_t__
+br label %bb0
+bb0:
+%tmp.0 = sext i32 8 to i64
+%tmp.1 = icmp ne i64 8, %tmp.0
+br i1 %tmp.1, label %bb2, label %bb1
+bb1:
+%tmp.2 = sext i32 16 to i64
+%tmp.3 = icmp ne i64 16, %tmp.2
+br i1 %tmp.3, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.4 = sext i32 24 to i64
+%tmp.5 = icmp ne i64 24, %tmp.4
+br i1 %tmp.5, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+store %struct.A zeroinitializer, ptr %x.0
+%tmp.6 = getelementptr %struct.A, ptr %x.0, i32 0, i32 0
+%tmp.7 = sext i32 9 to i64
+store i64 %tmp.7, ptr %tmp.6
+%tmp.8 = getelementptr %struct.A, ptr %x.0, i32 0, i32 1
+%tmp.9 = getelementptr %struct.W_W_int32_t__, ptr %tmp.8, i32 0, i32 0
+%tmp.10 = getelementptr %struct.W_int32_t_, ptr %tmp.9, i32 0, i32 0
+store i32 3, ptr %tmp.10
+%tmp.11 = getelementptr %struct.A, ptr %x.0, i32 0, i32 1
+%tmp.12 = getelementptr %struct.W_W_int32_t__, ptr %tmp.11, i32 0, i32 0
+%tmp.13 = getelementptr %struct.W_int32_t_, ptr %tmp.12, i32 0, i32 1
+store i32 4, ptr %tmp.13
+%tmp.14 = getelementptr %struct.A, ptr %x.0, i32 0, i32 1
+%tmp.15 = getelementptr %struct.W_W_int32_t__, ptr %tmp.14, i32 0, i32 1
+%tmp.16 = getelementptr %struct.W_int32_t_, ptr %tmp.15, i32 0, i32 0
+store i32 5, ptr %tmp.16
+%tmp.17 = getelementptr %struct.A, ptr %x.0, i32 0, i32 1
+%tmp.18 = getelementptr %struct.W_W_int32_t__, ptr %tmp.17, i32 0, i32 1
+%tmp.19 = getelementptr %struct.W_int32_t_, ptr %tmp.18, i32 0, i32 1
+store i32 6, ptr %tmp.19
+%tmp.20 = getelementptr %struct.A, ptr %x.0, i32 0, i32 0
+%tmp.21 = load i64, ptr %tmp.20
+%tmp.22 = sext i32 9 to i64
+%tmp.23 = icmp ne i64 %tmp.21, %tmp.22
+br i1 %tmp.23, label %bb8, label %bb7
+bb6:
+ret i32 3
+bb7:
+%tmp.24 = getelementptr %struct.A, ptr %x.0, i32 0, i32 1
+%tmp.25 = getelementptr %struct.W_W_int32_t__, ptr %tmp.24, i32 0, i32 0
+%tmp.26 = getelementptr %struct.W_int32_t_, ptr %tmp.25, i32 0, i32 0
+%tmp.27 = load i32, ptr %tmp.26
+%tmp.28 = icmp ne i32 %tmp.27, 3
+br i1 %tmp.28, label %bb10, label %bb9
+bb8:
+ret i32 4
+bb9:
+%tmp.29 = getelementptr %struct.A, ptr %x.0, i32 0, i32 1
+%tmp.30 = getelementptr %struct.W_W_int32_t__, ptr %tmp.29, i32 0, i32 0
+%tmp.31 = getelementptr %struct.W_int32_t_, ptr %tmp.30, i32 0, i32 1
+%tmp.32 = load i32, ptr %tmp.31
+%tmp.33 = icmp ne i32 %tmp.32, 4
+br i1 %tmp.33, label %bb12, label %bb11
+bb10:
+ret i32 5
+bb11:
+%tmp.34 = getelementptr %struct.A, ptr %x.0, i32 0, i32 1
+%tmp.35 = getelementptr %struct.W_W_int32_t__, ptr %tmp.34, i32 0, i32 1
+%tmp.36 = getelementptr %struct.W_int32_t_, ptr %tmp.35, i32 0, i32 0
+%tmp.37 = load i32, ptr %tmp.36
+%tmp.38 = icmp ne i32 %tmp.37, 5
+br i1 %tmp.38, label %bb14, label %bb13
+bb12:
+ret i32 6
+bb13:
+%tmp.39 = getelementptr %struct.A, ptr %x.0, i32 0, i32 1
+%tmp.40 = getelementptr %struct.W_W_int32_t__, ptr %tmp.39, i32 0, i32 1
+%tmp.41 = getelementptr %struct.W_int32_t_, ptr %tmp.40, i32 0, i32 1
+%tmp.42 = load i32, ptr %tmp.41
+%tmp.43 = icmp ne i32 %tmp.42, 6
+br i1 %tmp.43, label %bb16, label %bb15
+bb14:
+ret i32 7
+bb15:
+store %struct.W_W_int32_t__ zeroinitializer, ptr %y.1
+%tmp.44 = getelementptr %struct.W_W_int32_t__, ptr %y.1, i32 0, i32 0
+%tmp.45 = getelementptr %struct.W_int32_t_, ptr %tmp.44, i32 0, i32 0
+store i32 11, ptr %tmp.45
+%tmp.46 = getelementptr %struct.W_W_int32_t__, ptr %y.1, i32 0, i32 0
+%tmp.47 = getelementptr %struct.W_int32_t_, ptr %tmp.46, i32 0, i32 1
+store i32 12, ptr %tmp.47
+%tmp.48 = getelementptr %struct.W_W_int32_t__, ptr %y.1, i32 0, i32 1
+%tmp.49 = getelementptr %struct.W_int32_t_, ptr %tmp.48, i32 0, i32 0
+store i32 13, ptr %tmp.49
+%tmp.50 = getelementptr %struct.W_W_int32_t__, ptr %y.1, i32 0, i32 1
+%tmp.51 = getelementptr %struct.W_int32_t_, ptr %tmp.50, i32 0, i32 1
+store i32 14, ptr %tmp.51
+%tmp.52 = getelementptr %struct.W_W_int32_t__, ptr %y.1, i32 0, i32 0
+%tmp.53 = getelementptr %struct.W_int32_t_, ptr %tmp.52, i32 0, i32 0
+%tmp.54 = load i32, ptr %tmp.53
+%tmp.55 = icmp ne i32 %tmp.54, 11
+br i1 %tmp.55, label %bb18, label %bb17
+bb16:
+ret i32 8
+bb17:
+%tmp.56 = getelementptr %struct.W_W_int32_t__, ptr %y.1, i32 0, i32 0
+%tmp.57 = getelementptr %struct.W_int32_t_, ptr %tmp.56, i32 0, i32 1
+%tmp.58 = load i32, ptr %tmp.57
+%tmp.59 = icmp ne i32 %tmp.58, 12
+br i1 %tmp.59, label %bb20, label %bb19
+bb18:
+ret i32 9
+bb19:
+%tmp.60 = getelementptr %struct.W_W_int32_t__, ptr %y.1, i32 0, i32 1
+%tmp.61 = getelementptr %struct.W_int32_t_, ptr %tmp.60, i32 0, i32 0
+%tmp.62 = load i32, ptr %tmp.61
+%tmp.63 = icmp ne i32 %tmp.62, 13
+br i1 %tmp.63, label %bb22, label %bb21
+bb20:
+ret i32 10
+bb21:
+%tmp.64 = getelementptr %struct.W_W_int32_t__, ptr %y.1, i32 0, i32 1
+%tmp.65 = getelementptr %struct.W_int32_t_, ptr %tmp.64, i32 0, i32 1
+%tmp.66 = load i32, ptr %tmp.65
+%tmp.67 = icmp ne i32 %tmp.66, 14
+br i1 %tmp.67, label %bb24, label %bb23
+bb22:
+ret i32 11
+bb23:
+ret i32 0
+bb24:
+ret i32 12
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+
+@@ selfhost/corpus/codegen/274_own_type_pointer.vyn 1274 0
+; LLVM IR emitted by vyn
+%struct.Box_int32_t_ = type { i32, ptr }
+
+define i32 @vyn_main() {
+%b.0 = alloca %struct.Box_int32_t_
+%pv.1 = alloca i32
+%p.2 = alloca ptr
+br label %bb0
+bb0:
+%tmp.0 = sext i32 16 to i64
+%tmp.1 = icmp ne i64 16, %tmp.0
+br i1 %tmp.1, label %bb2, label %bb1
+bb1:
+store %struct.Box_int32_t_ zeroinitializer, ptr %b.0
+%tmp.2 = getelementptr %struct.Box_int32_t_, ptr %b.0, i32 0, i32 0
+store i32 7, ptr %tmp.2
+store i32 0, ptr %pv.1
+%tmp.3 = getelementptr %struct.Box_int32_t_, ptr %b.0, i32 0, i32 1
+store ptr %b.0, ptr %tmp.3
+%tmp.4 = getelementptr %struct.Box_int32_t_, ptr %b.0, i32 0, i32 1
+%tmp.5 = load ptr, ptr %tmp.4
+store ptr %tmp.5, ptr %p.2
+%tmp.6 = load ptr, ptr %p.2
+%tmp.7 = getelementptr %struct.Box_int32_t_, ptr %tmp.6, i32 0, i32 0
+%tmp.8 = load i32, ptr %tmp.7
+store i32 %tmp.8, ptr %pv.1
+%tmp.9 = getelementptr %struct.Box_int32_t_, ptr %b.0, i32 0, i32 0
+%tmp.10 = load i32, ptr %tmp.9
+%tmp.11 = icmp ne i32 %tmp.10, 7
+br i1 %tmp.11, label %bb4, label %bb3
+bb2:
+ret i32 1
+bb3:
+%tmp.12 = load i32, ptr %pv.1
+%tmp.13 = icmp ne i32 %tmp.12, 7
+br i1 %tmp.13, label %bb6, label %bb5
+bb4:
+ret i32 2
+bb5:
+ret i32 0
+bb6:
+ret i32 3
+}
+
+; C1: C entry point — calls vyn_main()
+define i32 @main() {
+  %r = call i32 @vyn_main()
+  ret i32 %r
+}
+

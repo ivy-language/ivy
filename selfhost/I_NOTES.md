@@ -598,6 +598,61 @@ stage1/stage2/self-link identical
 bytes); `269`/`270` re-blessed (+14 checks each), no older record changed.
 
 
+### Review round 13: the specialization layout walk (I1d-6)
+
+`walk_by_value` ran only from `build_structs` over the parser's struct AST
+(`:4057`); a specialization never reached it, so `template <typename T> struct
+Node { T v; Node<T> next; }` was exported with its own mangled name as a
+field and the LLVM verifier stopped the module with `identified structure
+type 'struct.Node_int32_t_' is recursive` instead of a source diagnostic.
+Case (b) of the row (`struct A { int64 a; W<W<int32>> w; }` reported `contains
+itself by value`) does not reproduce on `3c1345f`: `A` compiles and prints
+`{ i64, %struct.W_W_int32_t__ }`, and the earlier probe `p6b` passed; the
+mangled-root fix from I1d-2 (round 9) closed it, so only (a) needed code.
+
+`layout_spec` (`hir_builder.vyn:9576`) now calls `this.walk_by_value(gidx)`
+before it sizes anything. The spec is already in `spc_name_` (added at
+`:9986` before the call at `:9987`), so a field of its own type resolves back
+to `gidx` and the existing `fi == si` test reports `struct 'Node<int32_t>'
+contains itself by value` at the field (`e_58_self_spec.vyn:8:13`), the same
+message `e_56`/`e_57` produce for a parser struct and a spec reached through
+one.
+
+`add_flat_fields` walks one shared `flat_off_`/`flat_align_` pair, so a
+nested layout started from inside a walk left the cursor pointing into the
+inner layout. `layout_struct` (`:1779`) and `layout_spec` save the pair and
+restore it after reading their own `align` (`:1825`-`:1829`,
+`:9631`-`:9635`). A nested specialization now sizes and works:
+`W<W<int32>>` is 16 (`{ %struct.W_int32_t_, %struct.W_int32_t_ }`), a parser
+struct holding it 24, and the four `int32` leaves round-trip.
+
+Fixtures `hir/type/e_58_self_spec.vyn` (recursive spec -> diagnostic) and
+`codegen/271_spec_field_spec.vyn` (`sizeof(W<int32>)` 8, `sizeof(W<W<int32>>)`
+16, `sizeof(A)` 24, every leaf written and read back).
+
+One older fixture changes semantically: `hir/template/05_own_type_field.vyn`
+(`Box<T> { T value; Box<T> other; }`) passed every mode because a spec was
+never walked -- `--hir` printed `decl Box<int32_t> b` and only the default
+`compile` failed in the LLVM verifier. It now reports `struct 'Box<int32_t>'
+contains itself by value` at `other` (line 6, column 52) and its 8 records are
+re-blessed. A pointer to the own type stays legal (the walk skips
+`ptr_depth > 0`): `codegen/274_own_type_pointer.vyn` sizes `Box<int32>` 16
+(`{ i32, ptr }`) and round-trips `b.other = &b; p->value`.
+
+Limits: mutual recursion between two specializations (`A<int32> { B<int32> b;
+}` and `B<int32> { A<int32> a; }`) is still not diagnosed at the source:
+while `A` is being substituted its name is not yet in `spc_name_`, so `B`'s
+field keeps the mangled name and only the LLVM verifier sees the cycle. That
+shape stays a limit this round, not a fix.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13622,
+failures: 0`, `GOLDEN CHECK PASS (1150 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`03BC50FE54809998402D2CEEDEDB79961EF6DC1B54AD2256B81CA2623EF3EF3F` (`27252736`
+bytes); three new fixtures and `05_own_type_field` re-blessed (+39 checks), no
+other fixture changed.
+
+
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

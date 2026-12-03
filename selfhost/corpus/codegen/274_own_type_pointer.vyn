@@ -1,0 +1,19 @@
+// A field may hold a pointer to the specification's own type: the cycle
+// walk (`walk_by_value`) skips pointer and reference fields, so
+// `Box<int32_t>*` only needs the name to resolve for the layout and the GEP,
+// and the struct is 16 bytes (`{ i32, ptr }`, align 8).
+template <typename T> struct Box { T value; Box<T>* other; };
+int32 main() {
+    if (sizeof(Box<int32>) != 16) { return 1; }
+    Box<int32> b;
+    b.value = 7;
+    int32 pv = 0;
+    unsafe {
+        b.other = &b;
+        Box<int32>* p = b.other;
+        pv = p->value;
+    }
+    if (b.value != 7) { return 2; }
+    if (pv != 7) { return 3; }
+    return 0;
+}
