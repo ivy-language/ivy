@@ -22697,3 +22697,217 @@ function main
     return
       int 0
 
+@@ selfhost/corpus/codegen/265_spec_as_base.vyn 1879 0
+function D<int32_t>::id
+  return int32_t(D<int32_t>& this)
+  block
+    return
+      member . v
+        this
+
+function main
+  return int32_t()
+  block
+    decl int32_t s =
+      int 8
+    if
+      binary '!=' : bool
+        ident s
+        int 8
+      block
+        return
+          int 1
+    decl int32_t t =
+      int 4
+    if
+      binary '!=' : bool
+        ident t
+        int 4
+      block
+        return
+          int 2
+    decl X x
+    expr
+      assign '=' : int32_t
+        member . v
+          ident x
+        int 5
+    expr
+      assign '=' : int32_t
+        member . k
+          ident x
+        int 7
+    if
+      binary '!=' : bool
+        call 'D<int32_t>::id' : int32_t
+          ident x
+        int 5
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        binary '+' : int32_t
+          member . v
+            ident x
+          member . k
+            ident x
+        int 12
+      block
+        return
+          int 4
+    decl X a
+    expr
+      assign '=' : int32_t
+        member . v
+          index : X
+            ident a
+            int 1
+        int 9
+    if
+      binary '!=' : bool
+        member . v
+          index : X
+            ident a
+            int 1
+        int 9
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 6
+    decl Holder h
+    expr
+      assign '=' : int32_t
+        member . v
+          member . d
+            ident h
+        int 11
+    if
+      binary '!=' : bool
+        member . v
+          member . d
+            ident h
+        int 11
+      block
+        return
+          int 7
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 8
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 9
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/266_template_base_param.vyn 1608 0
+function main
+  return int32_t()
+  block
+    decl int32_t d =
+      int 16
+    if
+      binary '!=' : bool
+        ident d
+        int 16
+      block
+        return
+          int 1
+    decl int32_t e =
+      int 24
+    if
+      binary '!=' : bool
+        ident e
+        int 24
+      block
+        return
+          int 2
+    decl E<int32_t> x
+    expr
+      assign '=' : int32_t
+        member . a
+          ident x
+        int 3
+    expr
+      assign '=' : int32_t
+        member . extra
+          ident x
+        int 4
+    expr
+      assign '=' : int64_t
+        member . b
+          ident x
+        int 9000000000
+    if
+      binary '!=' : bool
+        call 'D<int32_t>::get' : int32_t
+          ident x
+        int 3
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        member . extra
+          ident x
+        int 4
+      block
+        return
+          int 4
+    if
+      binary '!=' : bool
+        member . b
+          ident x
+        int 9000000000
+      block
+        return
+          int 5
+    decl E<int32_t> arr
+    expr
+      assign '=' : int32_t
+        member . a
+          index : E<int32_t>
+            ident arr
+            int 1
+        int 9
+    if
+      binary '!=' : bool
+        member . a
+          index : E<int32_t>
+            ident arr
+            int 1
+        int 9
+      block
+        return
+          int 6
+    if
+      binary '!=' : bool
+        int 24
+        int 24
+      block
+        return
+          int 7
+    return
+      int 0
+
+function D<int32_t>::get
+  return int32_t(D<int32_t>& this)
+  block
+    return
+      member . a
+        this
+

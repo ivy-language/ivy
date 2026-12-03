@@ -4067,6 +4067,19 @@ export struct HirBuilder {
             // I1b: report a by-value cycle before the layout reads it. The
             // layout itself is safe now (an uncomputed size reads 0), so this
             // is the only place the cycle can be diagnosed.
+            // I1d-3: a base class written as a template-id is a specialization.
+            // Resolve it before the layout walks the base chain and store the
+            // resolved name back, so the layout, the member lookup and the
+            // exported base list agree on the same type.
+            long rbk = 0;
+            while (rbk < sd.nbases) {
+                AType rbt = this.pa.base_type_at(sd.bstart + rbk);
+                rbt = this.resolve_template_struct_type(
+                    this.substitute_type(this.resolve_alias(rbt), this.gmap_base_),
+                    sd.line, sd.col);
+                this.pa.set_base(sd.bstart + rbk, rbt);
+                rbk = rbk + 1;
+            }
             this.walk_by_value(i);
             this.layout_struct(i);
             // H6.2e: export the definition (name + resolved field types) so
@@ -5658,7 +5671,11 @@ export struct HirBuilder {
         e.sval = a.sval;
         e.flag = a.flag;
         e.a = base;
-        e.type = this.resolve_alias(f.type);
+        // I1d-3: the field's type may be a template-id (`Box<int32>`);
+        // the node keeps the specialization name so the MIR and the
+        // emitter can size it and find its fields.
+        e.type = this.resolve_template_struct_type(
+            this.resolve_alias(f.type), a.line, a.col);
         return this.push_expr(e);
     }
 
@@ -9854,13 +9871,10 @@ export struct HirBuilder {
         long bstart = this.pa.base_count();
         long bk = 0;
         while (bk < tpl.nbases) {
-            this.load_base(tpl, bk);
-            AType bt = this.ty_empty();
-            bt.base = this.base_name_;
+            AType bt = this.pa.base_type_at(tpl.bstart + bk);
             bt = this.resolve_template_struct_type(
-                this.substitute_type(this.resolve_alias(bt), mbase),
-                tpl.line, tpl.col);
-            this.pa.push_base(bt.base);
+            this.substitute_type(this.resolve_alias(bt), mbase), tpl.line, tpl.col);
+            this.pa.push_base(bt);
             bk = bk + 1;
         }
         // The substituted fields.

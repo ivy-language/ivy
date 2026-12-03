@@ -419,6 +419,72 @@ comments are updated to say what the mangle now does.
 Gate: `13499` checks over `1141` fixtures, `304` of them linking; stage
 1, stage 2 and the self-link are the same binary
 (`418E451D089F32214066EF6599E272DEA33A40584BE0F39513870CBAC7E3B618`).
+### Review round 10: base and field written as a template-id (I1d-3)
+
+`AType` carries the template arguments of a base, but the parser's base pool
+was a `long*` behind `push_base(const char*)` / `base_at`, so
+`struct X : D<int32>` recorded only `D`. `build_structs` looked `D` up in
+the struct table, found nothing, and `walk_by_value` never saw the base:
+`%struct.X` was `{ i32 }`, `sizeof` 4, and every inherited member reported
+`no member`. A field declared with a template-id failed the same lookup
+later, in the member expression: the node kept
+`resolve_alias(f.type)`, so `h.d.v` on `Holder { D<int32> d; }` reported
+`'Box' is not a struct type` (the field type had collapsed to the bare
+name). `instantiate_struct_template` rebuilt each base from a bare
+`base_name_`, so `template <typename U> struct E : D<U>` dropped the
+argument and `E<int32>` had no base fields at all.
+
+| Shape | Before | After |
+| --- | --- | --- |
+| `struct X : D<int32> { int32 k; }` | `%struct.X = type { i32 }`, `sizeof` 4, `x.v`/`x.id()` errors | `{ i32, i32 }`, `sizeof` 8, `v` = 5, `id()` = 5 |
+| `Holder { D<int32> d; }`, `h.d.v` | `'Box' is not a struct type` (field type collapsed to a bare name) | `%struct.D_int32_t_` field, `h.d.v` reads back |
+| `template <typename U> struct E : D<U>` | `%struct.E_int32_t_ = type { i32 }`, `sizeof` 4 | `{ i32, i64, i32 }`, `sizeof` 24, 64-bit `b` round-trips |
+
+Fixes:
+
+- `bpool_` (`parsing/parser.vyn:224`) is an `AType*` (48 bytes per entry);
+ `push_base(AType)` stores the whole type, `base_type_at` bounds-checks and
+ returns an empty entry outside the range, `base_at` keeps the `const char*`
+ reader for the existing consumers, and `set_base` writes a resolved base
+ back. `parse_struct` passes `bt` instead of `bt.base`.
+- `build_structs` (`hir/hir_builder.vyn:4074`) resolves every base through
+ `substitute_type(resolve_alias(base), gmap_base_)` and
+ `resolve_template_struct_type` before `walk_by_value`, then stores it with
+ `set_base` — the layout, the member lookup and the exported base list see
+ the same specialization name. The pass runs inside `build_structs` because
+ instantiation appends specs to the struct table: a base can be a
+ specialization created during the loop, and the loop only walks the
+ original count.
+- `instantiate_struct_template` (`:9874`) starts each base from
+ `base_type_at(tpl.bstart + bk)` instead of rebuilding it from
+ `base_name_`, so a base written with the template's own parameter (`D<U>`)
+ is substituted with the instantiation map.
+- Member access (`:5677`) keeps the resolved field type
+ (`resolve_template_struct_type(resolve_alias(f.type))`), so a field
+ declared with a template-id reaches the MIR and the emitter as the
+ specialization.
+- `app/pipeline.vyn` copies a specialization's bases with `push_base(bt)`.
+
+Fixtures: `codegen/265_spec_as_base.vyn` — `struct X : D<int32>` (inherited
+`v`, `x.id()`, `sizeof(X)` = 8, `X[2]` stride 8) plus
+`Holder { D<int32> d; }` for the field-template-id path;
+`codegen/266_template_base_param.vyn` — `template <typename U> struct E :
+D<U>`, `sizeof(D<int32>)` = 16, `sizeof(E<int32>)` = 24 (20 bytes of fields
+rounded to the 8-byte base alignment), `E<int32>[2]` stride 24, `b`
+round-trips as a 64-bit value.
+
+Limits: a specialization that contains itself by a concrete template-id
+field (`template <typename T> struct D { D<int32> d; T v; }`) still emits
+`%struct.D_int32_t_ = type { %struct.D_int32_t_, i32 }` — the field is not
+cycled because the layout of a spec is not walked by `walk_by_value`
+(`I1d-6`). A direct self-base (`struct D : D`) is rejected at parse time as
+an unknown base type, so no base cycle can reach the layout this round.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13527,
+failures: 0`, `GOLDEN CHECK PASS (1143 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link `22F5FFB7146E7073AA748790A59C805B89E1275EE6DC181944044E5AA8D4F1FD`;
+hai fixture mới được re-bless (+13 record mỗi fixture), mọi record cũ không đổi.
+
 
 ## I2 — measure before migrating
 

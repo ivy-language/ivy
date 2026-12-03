@@ -220,8 +220,9 @@ export struct Parser {
     long argblk_n_;
     long argblk_cap_;
 
-    // base-class name pool (struct inheritance)
-    long* bpool_;
+    // base-class pool (struct inheritance); I1d-3: an entry keeps the
+    // template arguments of a base written as a template-id
+    AType* bpool_;
     long b_n_;
     long b_cap_;
 
@@ -407,7 +408,7 @@ export struct Parser {
         this.reqpool_ = (long*) __vyn_alloc(this.req_cap_ * 8);
         this.argstack_ = (AType*) __vyn_alloc(this.argst_cap_ * 48);
         this.argblk_ = (long*) __vyn_alloc(this.argblk_cap_ * 8);
-        this.bpool_ = (long*) __vyn_alloc(this.b_cap_ * 8);
+        this.bpool_ = (AType*) __vyn_alloc(this.b_cap_ * 48);
         // H7.3: exported-declaration flags start cleared.
         this.fexp_ = (long*) __vyn_alloc(this.fn_cap_ * 8);
         this.sexp_ = (long*) __vyn_alloc(this.st_cap_ * 8);
@@ -2117,21 +2118,50 @@ export struct Parser {
         this.st_n_ = this.st_n_ + 1;
     }
 
-    void push_base(const char* name) {
+    // I1d-3: a base class keeps its whole type, so `struct X : D<int32>`
+    // stores the template-id and not just the name.
+    void push_base(AType b) {
         if (this.b_n_ >= this.b_cap_) {
             return;
         }
         unsafe {
-            this.bpool_[this.b_n_] = (long) name;
+            this.bpool_[this.b_n_] = b;
         }
         this.b_n_ = this.b_n_ + 1;
     }
 
-    const char* base_at(long i) {
-        unsafe {
-            return (char*)this.bpool_[i];
+    AType base_type_at(long i) {
+        if (i < 0 || i >= this.b_n_) {
+            AType e;
+            e.base = "";
+            unsafe { e.tpl_args = (AType*)0; }
+            e.tpl_n = 0;
+            e.is_unsigned = 0;
+            e.is_const = 0;
+            e.is_ref = 0;
+            e.ptr_depth = 0;
+            e.array_size = 0;
+            return e;
         }
-        return "";
+        AType r;
+        unsafe { r = this.bpool_[i]; }
+        return r;
+    }
+
+    const char* base_at(long i) {
+        AType r = this.base_type_at(i);
+        return r.base;
+    }
+
+    // I1d-3: the resolved base type (a specialization name with no
+    // template arguments) replaces what the source wrote.
+    void set_base(long i, AType b) {
+        if (i < 0 || i >= this.b_n_) {
+            return;
+        }
+        unsafe {
+            this.bpool_[i] = b;
+        }
     }
 
     long push_enum(AEnum e) {
@@ -4593,7 +4623,7 @@ export struct Parser {
                     break;
                 }
                 AType bt = this.parse_type();
-                this.push_base(bt.base);
+                this.push_base(bt);
                 if (this.at(",")) {
                     this.next();
                     continue;

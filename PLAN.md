@@ -387,28 +387,50 @@ mỗi fixture mới, ba fixture cũ đổi 12 record; `13499` check / `1141`
 fixture / `304` link, stage1/2/self-link `418E451D089F32214066EF6599E272DEA33A40584BE0F39513870CBAC7E3B618`.
 
 #### I1d-3 — Base và field khai báo bằng template-id
+Parser giữ `bt.tpl_args` trong `AType` nhưng `bpool_` (`:224`) là `long*` và
+`push_base`/`base_at` (`:2120`) chỉ đi qua `const char*`, nên bảng base của
+AST rơi về tên trần `D`. `build_structs` (`:4067`) tra `find_struct` với tên
+trần, không có struct `D`, nên `walk_by_value` không thấy base: `%struct.X`
+chỉ còn field riêng (`{ i32 }`), `sizeof` = 4, mọi member kế thừa báo
+`no member`. Cùng gốc, field khai báo bằng template-id (`Box<int32> b;`)
+được member access (`:5658`) trả `resolve_alias` nên `bt.base` là `Box`;
+`h.b.v` báo `'Box' is not a struct type`. Trong
+`instantiate_struct_template` (`:9854`) base cũng được chép lại từ
+`base_name_` thay vì từ `bpool_`, nên `template <typename U> struct E : D<U>`
+mất argument của `U` và `E<int32>` không có field base.
 
-Parser giữ `bt.tpl_args` trong `AType` nhưng `push_base` (`parser.vyn:4596`) chỉ
-nhận `bt.base`, nên bảng base của AST rơi về tên trần `D`. HIR copy base ở
-`instantiate_struct_template` (`:9719`) với `resolve_template_struct_type`,
-nhưng tên trần không phải specialization nên không có gì để resolve; `%struct.X`
-in ra chỉ còn field riêng (`{ i32 }`), `sizeof` = 4, và mọi member kế thừa báo
-`no member`. Field thì khác: layout đúng (build_struct resolve ở `:4097`) nhưng
-nhánh member access `:5648` trả `resolve_alias` nên `h.b.v` báo
-`'Box' is not a struct type`.
-
-- Sửa 3a: `Push_base` nhận cả `AType` (hoặc thêm `bargs` bên cạnh `bnames`),
-  `instantiate_struct_template` dựng `bt` có `tpl_args` từ bảng đó trước
-  `resolve_template_struct_type`.
-- Sửa 3b: `:5648` dùng `resolve_template_struct_type` (đã thử: `Holder` với
-  `Box<int32>` biên dịch lại, `sizeof(h.body)` theo spec — 16 với
-  `Bx<int64>{i64,i32}`). Lưu ý: `resolve_template_struct_type` chỉ dùng
-  `tpl_args`, không đọc `base` mangled, nên sau 3a phải cho nó trả về spec đã
-  có khi `base` đã mangled (`find_spec`).
+- Sửa 3a: `bpool_` thành `AType*` (48 byte mỗi entry); `push_base(AType)`,
+ `base_type_at(long)` (bounds-check, entry rỗng khi ngoài range), `base_at`
+ giữ kiểu trả `const char*` cho người đọc cũ, `set_base` ghi lại base đã
+ resolve. Call site `:4596` thành `this.push_base(bt);`.
+- `build_structs`: trước `walk_by_value(i)` resolve từng base qua
+ `substitute_type(resolve_alias(base), gmap_base_)` rồi
+ `resolve_template_struct_type` và `set_base` — layout, member lookup và
+ base export cùng thấy một tên spec.
+- `instantiate_struct_template`: base bắt đầu từ
+ `base_type_at(tpl.bstart + bk)` rồi substitute + resolve và `push_base(bt)`;
+ base viết bằng tham số template nhận đúng spec.
+- Member access: `e.type` của field dùng `resolve_template_struct_type` để
+ node giữ tên spec, không cắt còn `Box`; MIR/emitter mới tìm được struct.
 - Fixture: `codegen/265_spec_as_base.vyn` (`struct X : D<int32>`, field kế
-  thừa, `sizeof`, `x.id()`), `266_template_base_param.vyn`
-  (`template E<U> : D<U>`, `E<int32>` = 20 byte, stride khớp).
-- Đo trước/sau trên cùng probe: trước `sizeof(X)`=4, sau phải bằng `sizeof(D<int32>)`+4.
+ thừa, `x.id()`, mảng `X[2]`, `Holder { D<int32> d; }` cho đường field
+ template-id) và `codegen/266_template_base_param.vyn` (`E<U> : D<U>`,
+ `sizeof(D<int32>)` = 16, `sizeof(E<int32>)` = 24 — 20 byte field, align 8
+ → 24, stride mảng 24).
+- Gate: `--llvm` của 265/266 có `%struct.D_int32_t_`; mọi fixture cũ không
+ đổi; hai fixture mới được re-bless.
+- Rủi ro: không đổi cách tính layout, chỉ export đúng kiểu; spec làm base
+ vẫn không có RTTI slot theo ghi chú ABI.
+
+**Trạng thái (2026-12-03): xong** — `struct X : D<int32_t_>` có
+`%struct.X = type { i32, i32 }` (`sizeof` 8), `x.v` = 5 và `x.id()` = 5, mảng
+`X[2]` stride 8; `Holder { D<int32_t_> d; }` cho
+`%struct.Holder = type { %struct.D_int32_t_ }` với `h.d.v` = 11;
+`E<int32_t_> : D<int32_t_>` cho `%struct.E_int32_t_ = type { i32, i64, i32 }`
+(`sizeof` 24 — 20 byte field align 8 —, stride mảng 24, `x.b` đọc lại
+9000000000 dạng 64-bit). Golden: +13 record mỗi fixture mới, mọi record cũ
+không đổi; `13527` check / `1143` fixture / `306` link, stage1/2/self-link
+`22F5FFB7146E7073AA748790A59C805B89E1275EE6DC181944044E5AA8D4F1FD`.
 
 #### I1d-4 — Init-list: danh sách phẳng ở HIR
 

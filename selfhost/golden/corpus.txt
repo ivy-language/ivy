@@ -1139,3 +1139,5 @@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn
 selfhost/corpus/codegen/262_spec_dispatch.vyn
 selfhost/corpus/codegen/263_spec_mangle_nested.vyn
 selfhost/corpus/codegen/264_spec_nested_spec.vyn
+selfhost/corpus/codegen/265_spec_as_base.vyn
+selfhost/corpus/codegen/266_template_base_param.vyn

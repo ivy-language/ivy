@@ -17972,3 +17972,157 @@ function
         return
           int 4    return
       int 0
+@@ selfhost/corpus/codegen/265_spec_as_base.vyn 1805 0
+function 
+  return int32_t main()
+  block
+    decl int32_t s =
+      sizeof(X)
+    if
+      binary !=
+        ident s        int 8      then
+      block
+        return
+          int 1    decl int32_t t =
+      sizeof(D)
+    if
+      binary !=
+        ident t        int 4      then
+      block
+        return
+          int 2    decl X x
+    expr
+      assign =
+        member . v
+          ident x        int 5    expr
+      assign =
+        member . k
+          ident x        int 7    if
+      binary !=
+        call
+          member . id
+            ident x        int 5      then
+      block
+        return
+          int 3    if
+      binary !=
+        binary +
+          member . v
+            ident x          member . k
+            ident x        int 12      then
+      block
+        return
+          int 4    decl X a
+    expr
+      assign =
+        member . v
+          index
+            ident a            int 1        int 9    if
+      binary !=
+        member . v
+          index
+            ident a            int 1        int 9      then
+      block
+        return
+          int 5    if
+      binary !=
+        sizeof(expr)
+          index
+            ident a            int 1        int 8      then
+      block
+        return
+          int 6    decl Holder h
+    expr
+      assign =
+        member . v
+          member . d
+            ident h        int 11    if
+      binary !=
+        member . v
+          member . d
+            ident h        int 11      then
+      block
+        return
+          int 7    if
+      binary !=
+        sizeof(expr)
+          member . d
+            ident h        int 4      then
+      block
+        return
+          int 8    if
+      binary !=
+        sizeof(Holder)
+        int 4      then
+      block
+        return
+          int 9    return
+      int 0
+@@ selfhost/corpus/codegen/266_template_base_param.vyn 1453 0
+function 
+  return int32_t main()
+  block
+    decl int32_t d =
+      sizeof(D)
+    if
+      binary !=
+        ident d        int 16      then
+      block
+        return
+          int 1    decl int32_t e =
+      sizeof(E)
+    if
+      binary !=
+        ident e        int 24      then
+      block
+        return
+          int 2    decl E x
+    expr
+      assign =
+        member . a
+          ident x        int 3    expr
+      assign =
+        member . extra
+          ident x        int 4    expr
+      assign =
+        member . b
+          ident x        int 9000000000    if
+      binary !=
+        call
+          member . get
+            ident x        int 3      then
+      block
+        return
+          int 3    if
+      binary !=
+        member . extra
+          ident x        int 4      then
+      block
+        return
+          int 4    if
+      binary !=
+        member . b
+          ident x        int 9000000000      then
+      block
+        return
+          int 5    decl E arr
+    expr
+      assign =
+        member . a
+          index
+            ident arr            int 1        int 9    if
+      binary !=
+        member . a
+          index
+            ident arr            int 1        int 9      then
+      block
+        return
+          int 6    if
+      binary !=
+        sizeof(expr)
+          index
+            ident arr            int 1        int 24      then
+      block
+        return
+          int 7    return
+      int 0

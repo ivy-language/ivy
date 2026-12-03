@@ -22024,3 +22024,225 @@ function main
     ret
       int 4
 
+@@ selfhost/corpus/codegen/265_spec_as_base.vyn 1891 0
+function D<int32_t>::id
+  return int32_t(D<int32_t>& this)
+  block 0
+    ret
+      member .v : int32_t
+        this
+
+function main
+  return int32_t()
+  block 0
+    alloca int32_t s
+      int 8
+    condbranch
+      binary '!=' : bool
+        ident s
+        int 8
+  block 1
+    alloca int32_t t
+      int 4
+    condbranch
+      binary '!=' : bool
+        ident t
+        int 4
+  block 2
+    ret
+      int 1
+  block 3
+    alloca X x
+    store
+      member .v : int32_t
+        ident x
+      int 5
+    store
+      member .k : int32_t
+        ident x
+      int 7
+    condbranch
+      binary '!=' : bool
+        call : int32_t
+          ident x
+        int 5
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch
+      binary '!=' : bool
+        binary '+' : int32_t
+          member .v : int32_t
+            ident x
+          member .k : int32_t
+            ident x
+        int 12
+  block 6
+    ret
+      int 3
+  block 7
+    alloca X a
+    store
+      member .v : int32_t
+        index : X
+          ident a
+          int 1
+      int 9
+    condbranch
+      binary '!=' : bool
+        member .v : int32_t
+          index : X
+            ident a
+            int 1
+        int 9
+  block 8
+    ret
+      int 4
+  block 9
+    condbranch
+      binary '!=' : bool
+        int 8
+        int 8
+  block 10
+    ret
+      int 5
+  block 11
+    alloca Holder h
+    store
+      member .v : int32_t
+        member .d : D<int32_t>
+          ident h
+      int 11
+    condbranch
+      binary '!=' : bool
+        member .v : int32_t
+          member .d : D<int32_t>
+            ident h
+        int 11
+  block 12
+    ret
+      int 6
+  block 13
+    condbranch
+      binary '!=' : bool
+        int 4
+        int 4
+  block 14
+    ret
+      int 7
+  block 15
+    condbranch
+      binary '!=' : bool
+        int 4
+        int 4
+  block 16
+    ret
+      int 8
+  block 17
+    ret
+      int 0
+  block 18
+    ret
+      int 9
+
+@@ selfhost/corpus/codegen/266_template_base_param.vyn 1572 0
+function main
+  return int32_t()
+  block 0
+    alloca int32_t d
+      int 16
+    condbranch
+      binary '!=' : bool
+        ident d
+        int 16
+  block 1
+    alloca int32_t e
+      int 24
+    condbranch
+      binary '!=' : bool
+        ident e
+        int 24
+  block 2
+    ret
+      int 1
+  block 3
+    alloca E<int32_t> x
+    store
+      member .a : int32_t
+        ident x
+      int 3
+    store
+      member .extra : int32_t
+        ident x
+      int 4
+    store
+      member .b : int64_t
+        ident x
+      int 9000000000
+    condbranch
+      binary '!=' : bool
+        call : int32_t
+          ident x
+        int 3
+  block 4
+    ret
+      int 2
+  block 5
+    condbranch
+      binary '!=' : bool
+        member .extra : int32_t
+          ident x
+        int 4
+  block 6
+    ret
+      int 3
+  block 7
+    condbranch
+      binary '!=' : bool
+        member .b : int64_t
+          ident x
+        int 9000000000
+  block 8
+    ret
+      int 4
+  block 9
+    alloca E<int32_t> arr
+    store
+      member .a : int32_t
+        index : E<int32_t>
+          ident arr
+          int 1
+      int 9
+    condbranch
+      binary '!=' : bool
+        member .a : int32_t
+          index : E<int32_t>
+            ident arr
+            int 1
+        int 9
+  block 10
+    ret
+      int 5
+  block 11
+    condbranch
+      binary '!=' : bool
+        int 24
+        int 24
+  block 12
+    ret
+      int 6
+  block 13
+    ret
+      int 0
+  block 14
+    ret
+      int 7
+
+function D<int32_t>::get
+  return int32_t(D<int32_t>& this)
+  block 0
+    ret
+      member .a : int32_t
+        this
+

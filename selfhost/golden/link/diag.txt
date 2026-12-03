@@ -615,3 +615,7 @@ vyn: '<OUT>\app.exe' generated
 vyn: '<OUT>\app.exe' generated
 @@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 31 0
 vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/265_spec_as_base.vyn 31 0
+vyn: '<OUT>\app.exe' generated
+@@ selfhost/corpus/codegen/266_template_base_param.vyn 31 0
+vyn: '<OUT>\app.exe' generated

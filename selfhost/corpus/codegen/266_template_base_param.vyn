@@ -1,0 +1,33 @@
+// A base written with the template's own parameter: `template <typename
+// U> struct E : D<U>` recorded the base as a bare `D`, so `E<int32>`
+// kept no D fields. The base type is part of the specialisation now and
+// is substituted with the instantiation map, so `E<int32>` derives from
+// `D<int32_t>` (`{ i32, i64 }`). The size is the flattened layout
+// rounded to the base alignment: 20 bytes of fields align to 8, so the
+// struct is 24 bytes and the array stride is 24.
+template <typename T> struct D {
+    T a;
+    int64 b;
+    T get() { return this.a; }
+};
+template <typename U> struct E : D<U> {
+    U extra;
+};
+int32 main() {
+    int32 d = sizeof(D<int32>);
+    if (d != 16) { return 1; }
+    int32 e = sizeof(E<int32>);
+    if (e != 24) { return 2; }
+    E<int32> x;
+    x.a = 3;
+    x.extra = 4;
+    x.b = 9000000000;
+    if (x.get() != 3) { return 3; }
+    if (x.extra != 4) { return 4; }
+    if (x.b != 9000000000) { return 5; }
+    E<int32> arr[2];
+    arr[1].a = 9;
+    if (arr[1].a != 9) { return 6; }
+    if (sizeof(arr[1]) != 24) { return 7; }
+    return 0;
+}

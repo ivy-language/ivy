@@ -1198,3 +1198,5 @@ selfhost/corpus/pp/predef/undef_line.vyn:1:8: error: cannot #undef predefined ma
 @@ selfhost/corpus/codegen/262_spec_dispatch.vyn 0 0
 @@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 0 0
 @@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 0 0
+@@ selfhost/corpus/codegen/265_spec_as_base.vyn 0 0
+@@ selfhost/corpus/codegen/266_template_base_param.vyn 0 0
