@@ -721,7 +721,9 @@ failures: 0`, `GOLDEN CHECK PASS (1154 fixtures)`, `BOOTSTRAP PASS`,
 stage1/stage2/self-link identical
 `A38FAA648DD22D3940D8CF4220E749BBE20FF5B257E1854D06810E872DBE0D7A` (`27257344`
 bytes); four new fixtures plus `e_59_private_member` and
-`57_class_field_types` re-blessed (+50 checks), no other fixture changed.
+`57_class_field_types` re-blessed (+50 checks), no other fixture changed;
+CI `selfhost-dogfood.yml` green on `33e587c` (both the `pull_request` and
+`workflow_dispatch` runs).
 
 
 ## I2 — measure before migrating

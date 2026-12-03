@@ -558,8 +558,8 @@ thành diagnostic nguồn `use '->'` (`:5783-5787`, `e_60`). Mục 4 không tái
 hiện: parser không có `namespace`, struct tên `detail` có thân virtual vẫn
 link và chạy (`273` trả 0) — ghi ở I_NOTES round 14. Access-control đầy đủ
 (`protected` cross-class, `friend`) để I1d-8. Golden: 1154 fixture, 314 link; gate
-`13672` check, stage 1/2 + self-link trùng (`A38FAA64...D7A`), CI xanh sau
-khi push.
+`13672` check, stage 1/2 + self-link trùng (`A38FAA64...D7A`), CI xanh trên
+`33e587c` (cả `pull_request` và `workflow_dispatch`).
 
 #### I1d-8 — Phần cố ý để lại
 
