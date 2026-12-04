@@ -548,18 +548,21 @@ ghi vào `CHANGELOG` của I6.
 `hir_builder.vyn:551`, `:10058` cùng bước 88); `parse_struct_members`
 (`parser.vyn:4408`) mặc định `class` là private và đóng dấu từng field
 (`:4587-4588`). `build_member` từ chối field ngoài struct khai báo
-(`hir_builder.vyn:5802`, `in_member_of` `:4291`): `Box::peek` vẫn đọc
+(`hir_builder.vyn:5806`, `in_member_of` `:4291`): `Box::peek` vẫn đọc
 `this.hidden`, còn `main` báo `'Box::hidden' is private` + cascade
 `left-hand side of assignment is not assignable` (`e_59`, 4 dòng cho 2 field).
 `static_cast` giữa con trỏ lớp liên quan nhận cả hai chiều qua
 `is_base_or_derived` (`:2110`, `:7685-7688`), target resolve spec (`:7636`);
 con trỏ không liên quan vẫn `cannot convert` (`272` chạy 0). `.` trên con trỏ
-thành diagnostic nguồn `use '->'` (`:5783-5787`, `e_60`). Mục 4 không tái
+thành diagnostic nguồn `use '->'` (`:5785-5789`, `e_60`). Mục 4 không tái
 hiện: parser không có `namespace`, struct tên `detail` có thân virtual vẫn
 link và chạy (`273` trả 0) — ghi ở I_NOTES round 14. Access-control đầy đủ
 (`protected` cross-class, `friend`) để I1d-8. Golden: 1154 fixture, 314 link; gate
 `13672` check, stage 1/2 + self-link trùng (`A38FAA64...D7A`), CI xanh trên
-`33e587c` (cả `pull_request` và `workflow_dispatch`).
+`33e587c` (cả `pull_request` và `workflow_dispatch`). Breaking của
+bước này đã ghi sớm vào
+`CHANGELOG.md` §0.7.0 (mục `I1d-7`), theo yêu cầu chấp nhận breaking luôn
+thay vì chờ `I6`.
 
 #### I1d-8 — Phần cố ý để lại
 
@@ -720,10 +723,11 @@ ownership link hai chiều; không trang nào còn hứa provenance trong 0.7.
 
 1. `buildinfo.vyn:19` → `0.7.0`, `build.ps1:52` → `0.7.0`, comment `:23`/`:40`,
    ví dụ ở `bootstrap/README.md:46`.
-2. `CHANGELOG.md` mục `0.7.0`: mọi breaking (I1 drops, I1b `sizeof` của struct kế thừa
-   và `new` trên struct đa hình, I3b) theo dạng *cũ → mới*, kèm
-   hướng migrate; mọi tính năng mới (`static_assert`, trừ con trỏ trong `unsafe`,
-   `unverified { }`).
+2. `CHANGELOG.md` mục `0.7.0`: đã có sẵn mục `I1d-7` (breaking, ghi ở
+   `I1d-7`); bổ sung các breaking còn lại (I1 drops, I1b `sizeof` của struct
+   kế thừa và `new` trên struct đa hình, I3b) theo dạng *cũ → mới*, kèm
+   hướng migrate; mọi tính năng mới (`static_assert`, trừ con trỏ trong
+   `unsafe`, `unverified { }`).
 3. README + `docs/` index: bỏ mọi câu *chưa có*; ghi rõ lộ trình 7.x (§8).
 4. Chạy 7 cổng §6; tag `0.7.0` (khi user yêu cầu).
 

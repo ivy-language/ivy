@@ -665,7 +665,7 @@ reproduce and its report cannot be expressed in the grammar.
    `hir/hir_builder.vyn:551`, `:10058`). `parse_struct_members(bare, is_class)`
    (`parsing/parser.vyn:4408`) starts at private for `class` and stamps each
    field (`:4587-4588`). `build_member` rejects a field outside the declaring
-   struct (`hir/hir_builder.vyn:5802`): `in_member_of` (`:4291`) compares
+   struct (`hir/hir_builder.vyn:5806`): `in_member_of` (`:4291`) compares
    `current_fn_name()` with `<struct>::`, so `Box::peek` keeps reading
    `this.hidden`, while `main` reports at `e_59_private_member.vyn:20:6`
    `'Box::hidden' is private` and then the existing failed-member cascade
@@ -687,7 +687,7 @@ reproduce and its report cannot be expressed in the grammar.
 3. **`.` on a pointer** was accepted by the HIR and stopped in the emitter
    with `invalid getelementptr indices`. `build_member` now reports
    `member access on a pointer uses '->', not '.'`
-   (`hir/hir_builder.vyn:5783-5787`) and returns the failed-member node;
+   (`hir/hir_builder.vyn:5785-5789`) and returns the failed-member node;
    `hir/type/e_60_dot_on_pointer.vyn` pins one diagnostic at `p.v`.
 
 4. **Method with a body in `detail::`.** Not reproducible, and the reported
@@ -724,6 +724,12 @@ bytes); four new fixtures plus `e_59_private_member` and
 `57_class_field_types` re-blessed (+50 checks), no other fixture changed;
 CI `selfhost-dogfood.yml` green on `33e587c` (both the `pull_request` and
 `workflow_dispatch` runs).
+
+Breaking landed early: `CHANGELOG.md` §0.7.0 now carries the `I1d-7` section
+(field `private`/`protected`, `class` default access, `.` on a pointer,
+related-pointer `static_cast`), by decision to accept the break instead of
+waiting for `I6`. `I6` only completes the section with
+`I1`/`I1b`/`I1c`/`I1d-2`/`I3b`; `PLAN.md` §I1d-7 and §I6 item 2 record that.
 
 
 ### Review round 15: the deliberate non-fixes (I1d-8)
