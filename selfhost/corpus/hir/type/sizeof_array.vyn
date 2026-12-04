@@ -1,0 +1,36 @@
+// `sizeof(A[N])` reports the ELEMENT size, not the array's: mir/emitter
+// check the struct before the array (`emitter.vyn:1349-1357`, HIR
+// `hir_builder.vyn:1563-1571` do the same). Given on purpose, pinned here so
+// a later fix has to move this fixture with it.
+//
+// In this subset only a local spelled `T name[N]` reaches the array case:
+// both `sizeof(A[3])` and a struct field `int32 a[3]` are rejected by the
+// parser (`expected ';' after field declaration`), so `xs` is the only
+// operand that carries `array_size`.
+//
+// The fix is not local: reporting `N * element` here while the pointer
+// stride still advances one element means `sizeof` and the GEP disagree, and
+// an array field on the stack would need N times the space. It has to land
+// together with the array-field layout, outside I1d.
+struct Pair { int32 x; int32 y; };
+
+int32 main() {
+    // The element size is the number the two sides agree on today: an array
+    // of `Pair` is still indexed in `sizeof(Pair)` steps.
+    Pair ps[4];
+    ps[0].x = 1;
+    ps[3].y = 9;
+    if (ps[3].y != 9) { return 1; }
+    if (sizeof(Pair) != 8) { return 2; }
+    if (sizeof(ps) != 8) { return 3; }
+
+    // Element size, not 3 * 4: `sizeof(xs)` folds to 4.
+    int32 xs[3];
+    xs[0] = 5;
+    xs[1] = 6;
+    xs[2] = 7;
+    if (sizeof(xs) != 4) { return 4; }
+    if (sizeof(int32) != 4) { return 5; }
+    if (sizeof(int8) != 1) { return 6; }
+    return 0;
+}

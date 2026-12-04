@@ -1,0 +1,39 @@
+// A base class written as a template-id is a specialization: `push_base`
+// kept only `bt.base`, so `struct X : D<int32>` recorded the base as `D`,
+// `layout_struct` found no struct of that name and `%struct.X` was
+// `{ i32 }` - sizeof 4 and no inherited member. The base is resolved
+// before the layout now, so X holds D<int32_t>'s field and `x.id()`
+// reaches the specialisation's method. A field declared with a
+// template-id (`Holder.d`) used to fail the same lookup later, in the
+// member expression: `'Box' is not a struct type`.
+template <typename T> struct D {
+    T v;
+    T id() { return this.v; }
+};
+struct X : D<int32> {
+    int32 k;
+};
+struct Holder {
+    D<int32> d;
+};
+int32 main() {
+    int32 s = sizeof(X);
+    if (s != 8) { return 1; }
+    int32 t = sizeof(D<int32>);
+    if (t != 4) { return 2; }
+    X x;
+    x.v = 5;
+    x.k = 7;
+    if (x.id() != 5) { return 3; }
+    if (x.v + x.k != 12) { return 4; }
+    X a[2];
+    a[1].v = 9;
+    if (a[1].v != 9) { return 5; }
+    if (sizeof(a[1]) != 8) { return 6; }
+    Holder h;
+    h.d.v = 11;
+    if (h.d.v != 11) { return 7; }
+    if (sizeof(h.d) != 4) { return 8; }
+    if (sizeof(Holder) != 4) { return 9; }
+    return 0;
+}

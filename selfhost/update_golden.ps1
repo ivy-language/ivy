@@ -38,7 +38,7 @@
 
 param(
     [Parameter(Mandatory=$true)][string]$Driver,
-    # Required provenance tag, e.g. H10.4.  Only H10.* is accepted.
+    # Required provenance tag, e.g. H10.4 or I1.  H10.* and I<n> are accepted.
     [Parameter(Mandatory=$true)][string]$Reason,
     # Fixture file-name wildcard (matched with -like), e.g. "h10_*" or "*".
     [Alias("Filter")][Parameter(Mandatory=$true)][string]$Fixture,
@@ -71,8 +71,8 @@ $repo = Split-Path $PSScriptRoot -Parent
 Set-Location $repo
 
 # --- argument validation -------------------------------------------------------
-if ($Reason -notmatch '^H10\.[0-9]+$') {
-    Fail ("-Reason must look like H10.4 (got '" + $Reason + "'); this gate is for post-oracle fixes")
+if ($Reason -notmatch '^(H10\.[0-9]+|I[0-9]+[a-z]?)$') {
+    Fail ("-Reason must look like H10.4 or I1 (got '" + $Reason + "'); provenance is a post-oracle roadmap step")
 }
 if (-not (Test-Path -LiteralPath $Driver)) { Fail ("driver not found: " + $Driver) }
 $driverPath = (Resolve-Path -LiteralPath $Driver).Path
@@ -650,7 +650,10 @@ foreach ($file in ($script:TsvUpdates.Keys | Sort-Object)) {
 
 $newCorpus = @($corpus)
 foreach ($rel in $newFixtures) { $newCorpus += $rel }
-$newCorpus = @($newCorpus | Sort-Object -Unique)
+# Append-only: keep the existing order.  The old `Sort-Object -Unique` used
+# the current culture, so `04_legacy_lt_def_multi.vyn` sorted before
+# `04_legacy_lt_def.vyn` and every update rewrote the whole file; the list
+# is a set for check_golden.ps1, so its order carries no meaning.
 $corpusChanged = ($newFixtures.Count -gt 0)
 
 $nondetText = ""

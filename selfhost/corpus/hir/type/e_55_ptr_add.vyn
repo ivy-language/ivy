@@ -1,0 +1,9 @@
+int32 main() {
+    unsafe {
+        int32 v = 1;
+        int32* p = &v;
+        int32* q = &v;
+        int32* r = p + q;
+    }
+    return 0;
+}

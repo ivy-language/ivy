@@ -1,2 +1,1 @@
-selfhost/corpus/codegen/138_new_struct_noparen.vyn
 selfhost/corpus/codegen/226_structured_binding_mixed.vyn

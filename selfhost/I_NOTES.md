@@ -4,6 +4,775 @@ Running notes for the `I` series in [PLAN.md](../PLAN.md).  One section per
 package.  Every number below names the command that produced it, and nothing
 here changes the language.
 
+## I1 — dropped structures and the two implementations
+
+`spec/vyn07.md` is the link-only 0.7 contract: it names the two features 0.7
+implements and points at `spec/dropped.md` for every reason and replacement
+instead of copying them.  `spec/dropped.md` is now **Accepted** and is the only
+place the drop list lives.
+
+### Implemented
+
+| feature | site | fixtures | measured |
+| --- | --- | --- | --- |
+| `static_assert(cond[, "msg"]);` | `parser.vyn:3617` (`parse_static_assert`, statement kind 17) → `hir_builder.vyn:5317` (folds with `eval_const_expr`, returns the empty statement `new_stmt(13, ...)`) | `hir/constexpr/63_static_assert_ok.vyn`, `e_11_static_assert_false.vyn`, `e_12_static_assert_nonconst.vyn` | true: `--hir` exit 0 and no MIR/codegen branch sees the statement, so `--llvm` emits nothing for it; false: `static assertion failed: "one plus one is two"`; non-constant: `static_assert condition is not a constant expression`; both exit 1 |
+| `p - q` | `hir_builder.vyn:6979` (result type `int64`) → `emitter.vyn` `lower_binary` (`sub` on the two `ptrtoint`s, then `sdiv` by `sizeof(*p)`; `:3001` at this commit) | `codegen/250_ptr_sub.vyn`, `hir/type/e_55_ptr_add.vyn`, `hir/type/e_11_binary_ptr_sub.vyn` | `250_ptr_sub.vyn` exits 0 through the `link` section (`d == 3`, `e == 2`, `z == 0`); `p + q` is still rejected; different pointee types give `'-' between incompatible types` |
+
+`static_assert` is **block scope only**: outside a function body the parser does
+not treat it as a statement, so 0.7 documents that limit (`vyn07.md` §2) rather
+than pretending namespace scope works.
+
+`e_11_binary_ptr_sub.vyn` changed meaning: it used to pin `pointer subtraction
+is not supported`; it now pins the mixed-pointee diagnostic.  It is the only
+pre-existing fixture whose records changed.
+
+### Dropped (11 sites, 6 structures)
+
+| structure | sites | fixture |
+| --- | --- | --- |
+| `union` | `parser.vyn:3439` (declaration), `:3382` (expression) | `parser/err/i1_union.vyn` |
+| `constinit` | `parser.vyn:3445`, `:3390` | `parser/err/i1_constinit.vyn` |
+| `try` / `catch` / `throw` | `parser.vyn:3560`, `:3407` | `parser/err/i1_exceptions.vyn` |
+| `goto` / label | `parser.vyn:3552`, `:3415` | `parser/err/i1_goto.vyn` |
+| `final` | `parser.vyn:4577` | `parser/err/i1_final.vyn` |
+| `using namespace` | `parser.vyn:4703` | `parser/err/i1_using_namespace.vyn` |
+| `p + q` | `hir_builder.vyn:6970` | `hir/type/e_55_ptr_add.vyn` |
+
+Every message names the feature **and** the replacement, and none contains
+`yet`.  `union` and `constinit` used to fall through to the generic
+`expected a type` at namespace scope, so I1 added `dropped_decl_keyword()`
+(`parser.vyn:3436`) and hooked it into `parse_top` and `parse_statement`: a
+dropped keyword where a declaration is expected is reported as the feature, not
+as a missing type.  `parse_top` is hooked before the `extern` branch, so
+`union`/`constinit` never reach the type parser at file scope.
+
+### Golden
+
+`update_golden.ps1` only accepted `H10.x` provenance, so a post-oracle step
+could not be recorded without mislabelling it; `update_golden.ps1:74` now
+accepts `H10.<n>` or `I<n>` (`I1`).  The same script rewrote
+`golden/corpus.txt` with `Sort-Object -Unique`, which sorts by the current
+culture and therefore put `04_legacy_lt_def_multi.vyn` before
+`04_legacy_lt_def.vyn`; the list is a *set* for `check_golden.ps1`, so it is
+now append-only (`update_golden.ps1:651`) and an update adds one line instead
+of reordering the file.
+
+Fourteen fixtures were re-baselined with `-Reason I1` — the thirteen new ones
+plus `e_11_binary_ptr_sub.vyn` — in several invocations of
+`update_golden.ps1 -Driver <stage1> -Reason I1 -Fixture <pattern> -Runtime <run>\rt.obj -VymDir <run>\std-vym`.
+Note that `-Fixture` matches the whole file name with `-like`, so a value
+without `.vyn` matches nothing.  Records and gate checks are counted
+differently, which is where `+113` and `+124` come from for the first pass:
+
+- **records: +113** for the first eleven fixtures = 91 `@@` headers (8 each for
+  the ten that never link — lex, tokens, ast, hir, mir, llvm, c, o — and 11 for
+  `250_ptr_sub`, which also gets `link/{diag,stdout,stderr}`) + 22 rows in
+  `compile/{objects,preproc}.tsv`;
+- **checks: +124** = those 91 records + 33 hash checks: `check_golden.ps1`
+  adds `object` + `module interface` (`-c`, lines 448-449) and
+  `preprocessed file` (`-o`, line 469) per fixture, i.e. 3 × 11;
+- each later fixture adds 13 records (the ten non-linking sections plus the
+  three `link/` records) and 14 checks (13 + one `object` hash — a `codegen/`
+  fixture is linked, so `-o` writes no `.i`);
+- `link_fixtures` counts `corpus/codegen/*` fixtures that link, i.e. every one
+  of them: the `243/244_import_*` pair is not in `corpus.txt` at all, so the
+  count is 290 at `0b0498d` (292 files − 2), 291 at `2b688e1` (with `251`),
+  292 with `252`, 293 with `253`, 294 with `254`, 295 with `255` and 298 with the
+  three `I1b` fixtures. The
+  `291` this note carried before I1 was stale.
+
+The `expected:I1` provenance is **self-referential**: the C++ oracle was retired
+at H9.9, so these records say "stage1 of this commit", not "clang agrees".
+
+### Gate
+
+`powershell -NoProfile -File selfhost/build.ps1 -TempRoot <scratch> -SelfLink -Golden -Stage1File <file>`
+
+```
+stage1/stage2/self-link: identical (SHA A5E55D3C..., measured with I1b applied on top of 48698b9)
+checks: 13404, failures: 0
+GOLDEN CHECK PASS (1134 fixtures)
+BOOTSTRAP PASS
+```
+
+The pre-I1 baseline is `13155` checks over `1114` fixtures: the eleven
+fixtures of the first pass take it to `13279`, `251` to `13293`, `252` to
+`13307`, `253` to `13321`, `254` to `13335`, `255` to `13349` and the four
+`I1b` fixtures to `13404` over `1134` fixtures (three `codegen/` at 14 checks each, one
+`hir/type/` error fixture at 13). Every count in this note was measured by the
+`-Golden` build itself and re-checked by a separate `check_golden.ps1` run.
+
+**The SHA is machine-specific.**  It is the hash of a stage-1 executable whose
+`--version` string carries the commit and whose bytes depend on the toolchain
+that linked it: the same commit produced `8F8094B9...` and `96B25E33...` here
+and `6ACA8AC6...` on a reviewer's machine.  Within one machine the number is
+reproducible across TempRoots, which is what the gate uses it for; do not put
+an absolute SHA in a merge checklist.
+
+### Review round (PR #2)
+
+Three defects were found by re-measuring the feature; the first one was wider
+than the review measured, so it is fixed at its root:
+
+- **elements were sized as their scalar base.**  `sizeof_type()`
+  (`emitter.vyn:1313`) keys its scalar table on `base` and ignored
+  `ptr_depth`, so `int32** - int32**` divided by 4 (IR `sdiv ..., 4`) while
+  `p + n` advanced by 8 and `q - base` returned 2.  A pointer is now 8 bytes
+  there, and the ptr-diff branch (`emitter.vyn:3001`) just asks for
+  `sizeof_type(element)`.  Fixture `codegen/251_ptr_sub_ptrptr.vyn`
+  (`int32**` → 1, `void**` → 2, `link` record exits 0).  This fix was still
+  incomplete for structs — see round 3 below.
+- **`--ast` dropped the statement.**  `ast.vyn`'s `dump_stmt` had no branch for
+  statement kind 17, so it padded and printed nothing and the neighbouring
+  `return` was pulled onto a space-padded line.  `ast.vyn:812` now prints
+  `static_assert[ "msg"]` plus the condition; `s.sval` is the raw token text
+  (quotes included), so it is printed as-is.  All three records changed
+  (`63_static_assert_ok` 351 B, `e_11_static_assert_false` 299 B,
+  `e_12_static_assert_nonconst` 228 → 286 B — that one has no message, but the
+  statement itself was missing from its record, which is the bug).
+- **docs said kind 14.**  `spec/vyn07.md` §2 and the `parse_static_assert`
+  comment named the HIR statement `static_assert` lowers to as kind 14, but
+  `hir_builder.vyn:5317` (`build_stmt`, `a.kind == 17`) emits
+  `new_stmt(13, ...)` (14 is `switch`).  Both now say 13.
+
+`spec/dropped.md` gained §2.7: four spellings of the dropped structures still
+fall through to the generic parser message (`virtual void f() final`,
+`using namespace` inside a function, `union` inside a struct body, a bare
+label).  They are compile errors either way; only the message differs, and the
+`i1_*` fixtures pin the forms that do have a hook.
+
+### Review round 3: the size of a struct is its layout
+
+`sizeof_type` still was not the layout the emitter prints: it summed the field
+sizes and rounded the total up to 8, while `layout_struct`
+(`hir_builder.vyn:1550`) and LLVM align every field.  Measured with stage 1 of
+`46979ec` by a reviewer and re-measured here:
+
+| program | `sizeof` / LLVM | IR before | IR after |
+|---|---|---|---|
+| `struct P { int32 x; int32 y; int32 z; }`, `(&p+1)-&p` | 12 | `sdiv ..., 16` → 0 | `sdiv ..., 12` → 1 |
+| `struct N { int8 a; int16 b; }`, `(&n+1)-&n` | 4 | `sdiv ..., 8` → 0 | `sdiv ..., 4` → 1 |
+| `struct Q { int8 a; int32 b; int8 c; }`, `new Q()` | 12 | `__vyn_alloc(i64 8)` | `__vyn_alloc(i64 12)` |
+
+`struct Pair { int32* a; int32* b; }` of `252` is 16 bytes both ways, so that
+fixture could not catch this: the pointer fix and the padding bug cancelled.
+
+`sizeof_type` now delegates to `struct_size` (`emitter.vyn:1420`), which
+describes the layout the emitter prints — see round 4 for why it is the
+printed one and not `layout_struct`.  `new T` (`emitter.vyn:4315`) and `p - q`
+(`:3001`) share it, so the allocation, the `getelementptr` stride and the
+divisor cannot disagree.
+
+Three existing records moved, all to the smaller correct size:
+`137_new_struct` 8 → 4 (the struct is a single `int32`),
+`151_new_struct_pad` 16 → 12, `153_new_nested_struct` 16 → 12.  Fixture
+`codegen/253_struct_layout.vyn` pins the three shapes above; its `static_assert`s
+also show that `sizeof()` (folded in HIR) and the emitter now agree.
+
+### Review round 4: a struct with a base class crashed the compiler
+
+The round-3 `struct_size` walked the base subobjects — `find_struct` on
+`MStruct.bnames`, then `align_up(off, struct_align(base)) + struct_size(base)`
+— and recursed into itself.  Any struct with a base class (an empty base is
+enough) reached through `sizeof_type` by `p - q` or `new T` then aborted the
+compiler with an access violation:
+
+```vyn
+struct E { };
+struct C : public E { int8 c; };
+int32 main() { unsafe { C c; if ((&c + 1) - &c != 1) { return 1; } } return 0; }
+```
+
+`8e85ba6`: exit `-1073741819` (`0xC0000005`); stage 1 of `46979ec`: exit 0.
+Golden stayed green because no fixture used `new` or `p - q` on a derived
+struct (`239`–`240` only build one on the stack).
+
+The base walk is also **wrong in principle**: `%struct.Name` is printed with
+the inherited fields flattened (`C : E { int8 c; }` prints `type { i8 }`),
+there is no base subobject, so a size that adds one describes a layout the
+emitter never emits — and `p + n` (opaque `getelementptr` over the printed
+type) would keep a different stride from `p - q`.  `struct_size` now walks
+`MStruct.fields` only — the vptr when polymorphic, then every field (inherited
+ones are already at the front), each aligned with `sizeof_align`, the total
+rounded up to the struct alignment.  `base_field_count` and the whole
+`bnames` path are gone, which removes the crash and the second layout with it.
+
+`254_struct_inherit.vyn` pins the shapes that used to abort: empty base, two
+bases, three levels, a polymorphic base, each with `(&x + 1) - &x` and, where
+an object is allocated, `new` plus field writes.  Gate after the rewrite:
+`checks: 13335, failures: 0`, `GOLDEN CHECK PASS (1129 fixtures)`,
+`BOOTSTRAP PASS` — and the three round-3 records did **not** move again, which
+is the check that the printed layout agrees with `layout_struct` for a struct
+without bases.
+
+Two size bugs were left open here, both older than I1 and fixed in round 6
+(`I1b`): `sizeof(T)` folded in HIR from `layout_struct`, which counted base
+subobjects, so an inherited struct reported more than the printed type
+(`sizeof(PolyD)` 32 vs `{ptr, i32, i32}` = 16); and `max_align_t` printed
+`i8` while `sizeof_type` sized it 8, so `struct S { max_align_t m; int8 b; }`
+printed `{ i8, i8 }` (stride 2) and was still sized 16 - the divisor and the
+`__vyn_alloc` disagreed for that one field type, before and after this commit.
+
+### Review round 5: a grandparent's field was dropped
+
+`mir_builder` flattened only the *direct* bases' fields into
+`MStruct.fields`, so `L3 : L2 : L1` produced the run `{m, z}` and `v` did not
+exist in the MIR struct at all.  `find_field` returned -1, `lower_member_addr`
+fell back to index 0 whenever `strict == 0`, and `p->v = 123456` stored four
+bytes into `m`'s slot - which the printed `{i16, i8}` (4 bytes) and the
+`__vyn_alloc` that now matches it did not reserve.  A read of the same field
+raised `internal: field not found in struct` instead, on the second access in
+the same function.
+
+`MirBuilder::push_hfields` (`mir_builder.vyn:3844`, called from `build()` at
+`:4037`) walks the bases depth first - a grandparent's run before its child's -
+and then copies the struct's own fields, which is the order `%struct.Name`
+prints.  `%struct.L3` becomes `{i32, i16, i8}`, the field is found, the store
+lands inside the object and `struct_size` reserves 8 bytes for it.
+
+`255_struct_deep_inherit.vyn` pins a three-level chain on the stack and on the
+heap plus a polymorphic three-level chain (`R : Q : P`), whose vtable run the
+same flattening feeds.  It is the only fixture whose records moved: the
+single-level `239`/`240`/`254` shapes and every other golden stayed byte-equal,
+so this changes no layout that was already right.
+
+### Review round 6: layout, `new` and `sizeof` agree (I1b)
+
+I1 settled that a struct's size is the layout the emitter prints. Measuring
+that same path turned up four older bugs; every one reproduces identically on
+the stage 1 of `46979ec` (before I1) and of `185a495`, so none is a regression.
+
+| # | Shape | Before | After |
+| --- | --- | --- | --- |
+| 1 | `new P(5)` on `struct P { virtual ...; int32 x; }`, then `p->id()` | run `-1073741819` | exit 0, `x == 5`, dispatch reaches `P::id` |
+| 2 | `struct S { S s; int32 x; };` | compile `-1073741571` (`0xC00000FD`) | `error: struct 'S' contains itself by value` |
+| 3 | `sizeof(PolyD)` vs `%struct.PolyD` | 32 vs 16 | 16 vs 16 |
+| 4 | `struct S { max_align_t m; int8 b; }` | `(&s + 1) - &s` = 0, `sizeof(max_align_t)` = 8 | 16-byte `i128`, `sizeof(S)` = 32, stride 32 |
+
+Fixes, each on the single source of truth it belongs to:
+
+- `lower_new` (`emitter.vyn:4313`) finds the struct before branching, stores
+ `zeroinitializer`, calls the existing `init_vptr` (`:4759`, the helper the
+ `alloca` path already used) and offsets the argument loop by one slot when
+ `MStruct.is_poly`. The vptr is part of the printed type but not of
+ `MStruct.fields`, so argument 0 used to land on it and no vtable was ever
+ written on the heap path.
+- `layout_struct` (`hir_builder.vyn:1672`) accumulates the *flattened* field
+ list — bases depth-first through `add_flat_fields`, then the struct's own
+ fields, one vptr when polymorphic. A base no longer contributes its size, its
+ padding or a second vptr to the total.
+- `walk_by_value` (same file) rejects a by-value cycle before layout
+ (`err_struct_contains_itself`), instead of letting `sizeof_type`/`struct_size`
+ recurse until the compiler's own stack overflows.
+- `max_align_t` is `i128`/16 everywhere: `llvm_type`, `sizeof_type`
+ (`emitter.vyn:1313`) and HIR `type_size`.
+
+Fixtures: `codegen/256_new_poly_args.vyn` (`new` on a polymorphic struct,
+named and inherited field, virtual dispatch, no-argument `new`),
+`257_sizeof_layout.vyn` (`sizeof` equals the printed layout and the pointer
+stride), `258_max_align_t.vyn` (`i128` stride) and
+`hir/type/e_56_struct_contains_itself.vyn` (clean diagnostic at the field).
+Nine existing fixtures were re-blessed with `-Reason I1b`: the eight `new`
+fixtures whose IR now zero-initializes and sets the vptr (`138`, `147`, `151`,
+`153`, `252`, `253`, `254`, `255`) and
+`hir/constexpr/15_sizeof_struct_virtual_base.vyn`, whose `sizeof` folded 32
+where the printed type is 16. Records: +71 (`+39` from the three new codegen
+fixtures, `+10` from the new error fixture, `+22` rewritten).
+
+Gate: `13404` checks over `1134` fixtures, `298` of them linking.
+
+### Rename regression fixed here
+
+`app/cli.vyn:250` said `legacy .vyn still accepted` — the rename rewrote both
+sides of the sentence.  `.ivy` is the legacy extension; the help text now says
+so.  The string is not in golden, which is why the rename gate did not catch it.
+
+### Review round 7: the gaps round 6 left open (I1c)
+
+Four independent reviews (DeepSeek V4.1 Flash, GPT-6 Luna, Claude Haiku 5.5,
+DeepAI Cyber) all returned "needs work". Three findings that two or more models
+agreed on reproduce on the stage 1 of round 6; two more come from reading the
+code. Round 6's fixtures could not catch any of them: they only exercise
+`layout_struct` and non-template `new`.
+
+| # | Shape | Before | After |
+| --- | --- | --- | --- |
+| 1 | `sizeof(D<int32>)` vs pointer stride, `template <typename T> struct D : PB` | 32 vs 16 | 16 vs 16 |
+| 2 | `struct S { Box<S> b; }` | `cvis_` indexed at `nstructs + k` in a table sized `nstructs + 1` | diagnostic; no out-of-bounds write |
+| 3 | `P p = {5}` on a polymorphic struct | `x` lost, `p.id() + p.x` = 7 | `x == 5`, 12 |
+| 4 | `new Box<int64>(9000000000)` | `error: cannot initialize variable ... with a value of type 'Box*'` | exit 0, value round-trips |
+| 5 | base edge back onto the path; base chain deeper than 64 | silently returned / silently truncated | `struct 'S' contains itself by value` / `struct nesting is too deep` |
+
+Fixes:
+
+- `layout_spec` (`hir_builder.vyn:9446`) seeds `flat_off_`/`flat_align_` and
+  calls `add_flat_fields`, the same run `layout_struct` uses, instead of
+  adding whole base subobjects.
+- `cvis_` (`hir_builder.vyn:446`) is sized for the global index space
+  (`nstructs + ntoks + 17`) and zeroed over it.
+- `walk_by_value` (`:1646`) separates "finished" (2) from "on the path" (1)
+  for every edge, bases included. The parser rejects `struct A : A` before
+  layout, so the fixture pins the specialization cycle, which does reproduce.
+- `lower_init_list_into` (`emitter.vyn:4415`) calls `init_vptr` after the
+  zero store and shifts element indices by one slot when the struct is
+  polymorphic.
+- `build_new` (`hir_builder.vyn:7569`) resolves `a.type` through
+  `resolve_alias`/`resolve_template_struct_type` before adding the pointer.
+- `add_flat_fields` (`:1599`) reports `err_struct_nests_too_deep` instead of
+  laying out a truncated struct.
+
+Fixtures: `codegen/259_new_template_args.vyn` (`new Box<int32>(42)` and
+`new Box<int64>(9e9)`, `sizeof` 4/8), `260_sizeof_spec_layout.vyn` (spec with
+a polymorphic base: `sizeof` = stride = 16), `261_init_list_poly.vyn`
+(`P p = {5}`: `x == 5`, dispatch 7) and `hir/type/e_57_cycle_via_spec.vyn`
+(cycle through `Box<S>`). Records: +49.
+
+Gate: `13457` checks over `1138` fixtures, `301` of them linking; stage 1,
+stage 2 and the self-link are the same binary
+(`F0EF4FF5845B653C0D0E766FBC766267032265385E7DB8DA804C5401FDC6669F`).
+
+### Review round 8: the vtable of a specialization (I1d-1)
+
+Round 7 fixed what a specialization *is laid out as*. The second review
+round then asked what a specialization *dispatches to*, and the vtable was
+empty of its own methods: `instantiate_struct_template` built them with
+`add_function_at` but never copied the three flags `build_method_signature`
+sets, and MIR only fills a slot for a function that carries them
+(`mir_builder.vyn:4086`). The vtable of a specialization therefore held
+exactly the slots copied from its bases, so an override was silently
+unreachable and every call ran the base method.
+
+| Shape | Before | After |
+| --- | --- | --- |
+| `template <typename T> struct D : PB { virtual int32 id() ... }`, slot 0 of `@_ZTVD_int32_t_` | `PB::id` | `D_int32_t_::id` |
+| the same override written without `virtual` | `PB::id` | `E_int32_t_::id` |
+| `F<T> : PB` with `extra()` and an `id(int32)` overload | `[PB::id, PB::val]` | unchanged, no extra slot |
+
+Fixes:
+
+- `instantiate_struct_template` (`hir_builder.vyn:9943`) sets `is_virtual`,
+ `is_pure` and `vtable_of` on the specialization's method, mirroring
+ `build_method_signature` (`:4007-4019`).
+- `spec_overrides_base` (`:9694`) walks the template's base chain and matches
+ the bare method name plus the AST parameter types (`spec_same_params`,
+ `:9655`), because a derived method with the base's signature overrides it
+ even without the keyword.
+- Slot order is untouched: `vtable_put` replaces the slot with the same bare
+ name and appends only names it has not seen, so the base layout survives.
+
+Fixture: `codegen/262_spec_dispatch.vyn` — the three shapes above, each
+called on the object and through a pointer, `sizeof(D<int32>)` 16, and the
+fields of the specializations still written and read. Records: +13.
+
+Gate: `13471` checks over `1139` fixtures, `302` of them linking; stage 1,
+stage 2 and the self-link are the same binary
+(`24F70AAFCB4892E7E7E07D52805AB26DA913AAAB8D18DC37B73588789EEA0188`).
+
+### Review round 9: the mangled name of a nested argument (I1d-2)
+
+The mangled name of a specialization is the key `find_spec` caches on, so
+it has to carry every template argument. `mangle_args` printed `a.base` and
+the qualifiers but never `a.tpl_n`/`a.tpl_args`, so an argument that was
+itself a template-id collapsed to its bare name: `H<W<int32>>` and
+`H<W<int64>>` shared one `%struct.H_W_` and the second type reused the
+first layout (8 bytes instead of 16, no diagnostic). The same-looking
+variant `W<W<int32>>` went further: the field `T v` looked `T` up in the
+active mapping, found `W<int32_t>`, and then the two mapping lookups
+replaced the argument's own base name `W` with the specialization being
+built, so the field became the struct itself — LLVM refused the module
+with `identified structure type ... is recursive`.
+
+| Shape | Before | After |
+| --- | --- | --- |
+| `H<W<int32>>` and `H<W<int64>>` declared together | one `%struct.H_W_ = { %struct.W_int32_t_, i32 }`, both `sizeof` 8 | `H_W_int32_t__` (8) and `H_W_int64_t__` (16) |
+| `W<W<int32>>` | `%struct.W_W_ = type { %struct.W_W_ }`, LLVM error | `%struct.W_W_int32_t__ = type { %struct.W_int32_t_ }`, `sizeof` 4 |
+| `Box<T> other` inside `Box<T>` | self type (`%struct.Box_int32_t_`) | unchanged, through the new guard |
+
+Fixes:
+
+- `mangle_one` (`hir_builder.vyn:8883`) is the recursive half of
+ `mangle_args`: it prints the base name, then `<`…`>` for every
+ `tpl_args[j]` when `tpl_n > 0`, then the qualifiers and stars. The flat
+ primitive form is byte-identical, so no other name moves.
+- `resolve_alias` (`:1840`) and `substitute_type` (`:8962`) apply a
+ mapping entry only when the type has no template arguments
+ (`tpl_n == 0`): a bare `W` is the injected-class-name and means the
+ specialization being built, while `W<int32>` is a distinct type that
+ must keep its arguments.
+- `resolve_template_struct_type` (`:10083`) returns the specialization's
+ own mangled name while that name is on the `bld_` stack (`:9848`), so a
+ field of the template's own type (`Box<T> other`) does not instantiate
+ itself again; `find_spec` has no entry yet while the fields are built.
+
+Fixtures: `codegen/263_spec_mangle_nested.vyn` — both `H` specializations
+at once, `sizeof` 8/16 and a 64-bit value written into the larger one;
+`codegen/264_spec_nested_spec.vyn` — `W<W<int32>>` and `W<W<int64>>`,
+`sizeof` 4/8, the nested field read back.
+
+Three older fixtures used a nested template-id and change with the new
+name; all three are re-blessed:
+`hir/template/05_nested_specialization.vyn` (`Box<Box>` →
+`Box<Box<int32_t>>`), `codegen/212_template_struct_nested.vyn` and
+`codegen/h10_P1_nested_template_id.vyn` (`Wrap<Box<int32_t>>`). Their
+comments are updated to say what the mangle now does.
+
+Gate: `13499` checks over `1141` fixtures, `304` of them linking; stage
+1, stage 2 and the self-link are the same binary
+(`418E451D089F32214066EF6599E272DEA33A40584BE0F39513870CBAC7E3B618`).
+### Review round 10: base and field written as a template-id (I1d-3)
+
+`AType` carries the template arguments of a base, but the parser's base pool
+was a `long*` behind `push_base(const char*)` / `base_at`, so
+`struct X : D<int32>` recorded only `D`. `build_structs` looked `D` up in
+the struct table, found nothing, and `walk_by_value` never saw the base:
+`%struct.X` was `{ i32 }`, `sizeof` 4, and every inherited member reported
+`no member`. A field declared with a template-id failed the same lookup
+later, in the member expression: the node kept
+`resolve_alias(f.type)`, so `h.d.v` on `Holder { D<int32> d; }` reported
+`'Box' is not a struct type` (the field type had collapsed to the bare
+name). `instantiate_struct_template` rebuilt each base from a bare
+`base_name_`, so `template <typename U> struct E : D<U>` dropped the
+argument and `E<int32>` had no base fields at all.
+
+| Shape | Before | After |
+| --- | --- | --- |
+| `struct X : D<int32> { int32 k; }` | `%struct.X = type { i32 }`, `sizeof` 4, `x.v`/`x.id()` errors | `{ i32, i32 }`, `sizeof` 8, `v` = 5, `id()` = 5 |
+| `Holder { D<int32> d; }`, `h.d.v` | `'Box' is not a struct type` (field type collapsed to a bare name) | `%struct.D_int32_t_` field, `h.d.v` reads back |
+| `template <typename U> struct E : D<U>` | `%struct.E_int32_t_ = type { i32 }`, `sizeof` 4 | `{ i32, i64, i32 }`, `sizeof` 24, 64-bit `b` round-trips |
+
+Fixes:
+
+- `bpool_` (`parsing/parser.vyn:224`) is an `AType*` (48 bytes per entry);
+ `push_base(AType)` stores the whole type, `base_type_at` bounds-checks and
+ returns an empty entry outside the range, `base_at` keeps the `const char*`
+ reader for the existing consumers, and `set_base` writes a resolved base
+ back. `parse_struct` passes `bt` instead of `bt.base`.
+- `build_structs` (`hir/hir_builder.vyn:4074`) resolves every base through
+ `substitute_type(resolve_alias(base), gmap_base_)` and
+ `resolve_template_struct_type` before `walk_by_value`, then stores it with
+ `set_base` — the layout, the member lookup and the exported base list see
+ the same specialization name. The pass runs inside `build_structs` because
+ instantiation appends specs to the struct table: a base can be a
+ specialization created during the loop, and the loop only walks the
+ original count.
+- `instantiate_struct_template` (`:9874`) starts each base from
+ `base_type_at(tpl.bstart + bk)` instead of rebuilding it from
+ `base_name_`, so a base written with the template's own parameter (`D<U>`)
+ is substituted with the instantiation map.
+- Member access (`:5677`) keeps the resolved field type
+ (`resolve_template_struct_type(resolve_alias(f.type))`), so a field
+ declared with a template-id reaches the MIR and the emitter as the
+ specialization.
+- `app/pipeline.vyn` copies a specialization's bases with `push_base(bt)`.
+
+Fixtures: `codegen/265_spec_as_base.vyn` — `struct X : D<int32>` (inherited
+`v`, `x.id()`, `sizeof(X)` = 8, `X[2]` stride 8) plus
+`Holder { D<int32> d; }` for the field-template-id path;
+`codegen/266_template_base_param.vyn` — `template <typename U> struct E :
+D<U>`, `sizeof(D<int32>)` = 16, `sizeof(E<int32>)` = 24 (20 bytes of fields
+rounded to the 8-byte base alignment), `E<int32>[2]` stride 24, `b`
+round-trips as a 64-bit value.
+
+Limits: a specialization that contains itself by a concrete template-id
+field (`template <typename T> struct D { D<int32> d; T v; }`) still emits
+`%struct.D_int32_t_ = type { %struct.D_int32_t_, i32 }` — the field is not
+cycled because the layout of a spec is not walked by `walk_by_value`
+(`I1d-6`). A direct self-base (`struct D : D`) is rejected at parse time as
+an unknown base type, so no base cycle can reach the layout this round.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13527,
+failures: 0`, `GOLDEN CHECK PASS (1143 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link `22F5FFB7146E7073AA748790A59C805B89E1275EE6DC181944044E5AA8D4F1FD`;
+hai fixture mới được re-bless (+13 record mỗi fixture), mọi record cũ không đổi.
+
+
+### Review round 11: braced initializer against a struct with a base (I1d-4)
+
+HIR `build_struct_init` (`hir_builder.vyn:4781`) took `nf = sd.nfields` and
+`sd.fields[target]` of the struct itself, while an initializer is laid down
+against `MStruct.fields`, which `push_hfields` (`mir_builder.vyn:3844`)
+builds base-first. The two lists agree only while the struct has no base —
+the case fixture I1c pinned. With a base, `X x = {5, 7}` reported `too many
+initializers for struct 'X'` (nf = 1) and `{.v = 3}` reported `no field named
+'v'`; `{.k = 4}` wrote 4 into `v` (flat element 0), and `Q q = {4, 6}` over a
+polymorphic base failed the same way even though the emitter would have
+shifted the index by one for the vptr.
+
+| Shape | Before | After |
+| --- | --- | --- |
+| positional `X x = {5, 7}` | `too many initializers for struct 'X'`, nf = 1 | flat `{ v, k }`: `v` = 5, `k` = 7, `sizeof` 8 |
+| designated `X y = {.v = 3, .k = 9}`, `{.k = 4}` | `no field named 'v'`; `{.k = 4}` wrote `v` | `v`/`k` set by name, the skipped field stays 0 |
+| `Q q = {4, 6}`, `Q : P<int32>` | `too many initializers for struct 'Q'` | GEP index 1/2 (vptr at 0): `v` = 4, `k` = 6, `id()` = 4 |
+
+Fixes:
+
+- `flat_fields(si, depth)` (`:1661`) appends every base's fields depth-first
+ (each base resolved through `base_type_at` + `resolve_alias` +
+ `resolve_template_struct_type`, the same order `add_flat_fields` prints) and
+ then the struct's own fields to the scratch `ffbuf_`, and returns the count;
+ the recursive walk is bounded at 64 like `add_flat_fields`.
+- `ffbuf_` (`:197`) is an `AField*` — 72 bytes per entry, `total_fields + 16`
+ entries — allocated and freed next to the `ilres_`/`ilini_` scratch pools
+ (`:550`, `:726`). It holds the raw `AStruct` fields, so the element's type is
+ resolved at use, as before.
+- `build_struct_init` sets `nf` from `flat_fields` (`:4784`) and the designator
+ search and the element type read the flat buffer (`:4815`, `:4869`);
+ `ilres_`/`ilini_` were already sized from `total_fields` and are indexed by
+ the flat target without a change.
+- The list is rebuilt at the top of every element (`:4796`): a nested braced
+ initializer would reuse the one scratch buffer (today only a declaration
+ initializer can be braced, so this is a guard, not a path a fixture reaches).
+
+Fixtures: `codegen/267_init_list_base.vyn` — `struct X : D<int32>` with
+positional `{5, 7}`, designated `{.v = 3, .k = 9}`, the skipped field of
+`{.k = 4}`, `sizeof` 8 and `x.id()`; `codegen/268_init_list_base_poly.vyn` —
+`struct Q : P<int32>` with a virtual base: positional and designated values
+land at GEP index 1/2, `sizeof(Q)` 16, `id()` dispatches to the base method.
+
+Limits: a braced list inside a braced list (`H h = {{11}}` for
+`H { D<int32> d; int32 k; }`) is not parsed — the parser accepts a braced
+initializer only as a declaration initializer and the element type is then
+seen as `int`, so brace elision is untested and unsupported this round.
+Designator order is not enforced: `{.k = 9, .v = 3}` is accepted (the cursor
+advances past `k` and the named lookup still finds `v`), matching the
+pre-I1d-4 behaviour; a field named twice still diagnoses and the last value
+wins.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13555,
+failures: 0`, `GOLDEN CHECK PASS (1145 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`E275EE0BD2552082272058DB5A7E133DB6574FA9B34A08ECD777AD6719DEB6A1` (`27251712`
+bytes); `267`/`268` re-blessed (+13 records each), no older record changed.
+
+
+### Review round 12: `sizeof` of an enum and of `nullptr_t` (I1d-5)
+
+`type_size` (`hir_builder.vyn:1547`) matched every primitive by name and a
+struct through `find_struct`, but it had no branch for an enum and none for
+`nullptr_t`, so both reached the 4-byte default. The emitter sizes a field
+from the declaration (`%struct.S = type { i8, i8 }`,
+`%struct.N = type { ptr, i32 }`), so `sizeof` disagreed with the printed
+layout and with the stride of an array of the struct.
+
+| Type | Before | After | Printed |
+| --- | --- | --- | --- |
+| `enum E8 : int8` | 4 | 1 | `i8` |
+| `enum E64 : int64` | 4 | 8 | `i64` |
+| `struct S { E8 e; int8 x; }` | 8 (`E8` 4 + `x` 1, align 4) | 2 | `{ i8, i8 }` |
+| `struct T { E64 q; int32 r; }` | 8 (`E64` 4 + `r` 4) | 16 | `{ i64, i32 }` |
+| `nullptr_t` | 4 | 8 | `ptr` |
+| `struct N { nullptr_t p; int32 k; }` | 8 (`p` 4 + `k` 4) | 16 | `{ ptr, i32 }` |
+
+Fixes:
+
+- `type_size` asks `find_enum` (`:2287`) for the type and returns the size of
+ the enum's `underlying` (the parser defaults it to `int`), so an unscoped
+ enum without an underlying type keeps sizing 4.
+- `nullptr_t` returns 8 explicitly: it is a pointer, but the pointer branch
+ only looks at `ptr_depth`, and `nullptr_t` has none.
+- Case 3 of the row needed no code: `find_struct` already scans the
+ specialization names (`:2179`) and returns their global index, so a type
+ that still spells a specialization by its mangled name resolves through
+ `struct_size`/`struct_align` like any struct. Measured on `W<int64> {T a; T
+ b;}` inside `H { W<int64> w; int32 k; }`: `sizeof(W<int64>)` 16 and
+ `sizeof(H)` 24. I1d-1 added the scan and I1d-3 removed the path that stored
+ the bare name; a `find_spec` fallback in `type_size` would be dead code and
+ is not added.
+
+Fixtures: `codegen/269_enum_size.vyn` (`E8`/`E64`, `S`/`T`
+`sizeof`, an `S[2]` array with an `int8` field written at index 1, runtime
+enumerator values) and `codegen/270_nullptr_size.vyn` (`sizeof(nullptr_t)`,
+`sizeof(N)`, `N[2]` stride 16).
+
+Limits: an enum field cannot be compared with an enumerator constant
+(`s.e != A8` reports `'!=' between incompatible types`) - the constant folds
+to an integer literal while the field keeps the enum type; the fixture
+converts the field to its integer type first. `sizeof` of an array type still
+returns the element size (`sizeof(a[0])` is used, never `sizeof(a)`); that pin
+is older and out of scope here.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13583,
+failures: 0`, `GOLDEN CHECK PASS (1147 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`AA78EF51DF93C9B2A626AD05E207EBDEEC9FDAF1A8DDAEB7388AA5BF57484F7E` (`27252224`
+bytes); `269`/`270` re-blessed (+14 checks each), no older record changed.
+
+
+### Review round 13: the specialization layout walk (I1d-6)
+
+`walk_by_value` ran only from `build_structs` over the parser's struct AST
+(`:4057`); a specialization never reached it, so `template <typename T> struct
+Node { T v; Node<T> next; }` was exported with its own mangled name as a
+field and the LLVM verifier stopped the module with `identified structure
+type 'struct.Node_int32_t_' is recursive` instead of a source diagnostic.
+Case (b) of the row (`struct A { int64 a; W<W<int32>> w; }` reported `contains
+itself by value`) does not reproduce on `3c1345f`: `A` compiles and prints
+`{ i64, %struct.W_W_int32_t__ }`, and the earlier probe `p6b` passed; the
+mangled-root fix from I1d-2 (round 9) closed it, so only (a) needed code.
+
+`layout_spec` (`hir_builder.vyn:9576`) now calls `this.walk_by_value(gidx)`
+before it sizes anything. The spec is already in `spc_name_` (added at
+`:9986` before the call at `:9987`), so a field of its own type resolves back
+to `gidx` and the existing `fi == si` test reports `struct 'Node<int32_t>'
+contains itself by value` at the field (`e_58_self_spec.vyn:8:13`), the same
+message `e_56`/`e_57` produce for a parser struct and a spec reached through
+one.
+
+`add_flat_fields` walks one shared `flat_off_`/`flat_align_` pair, so a
+nested layout started from inside a walk left the cursor pointing into the
+inner layout. `layout_struct` (`:1779`) and `layout_spec` save the pair and
+restore it after reading their own `align` (`:1825`-`:1829`,
+`:9631`-`:9635`). A nested specialization now sizes and works:
+`W<W<int32>>` is 16 (`{ %struct.W_int32_t_, %struct.W_int32_t_ }`), a parser
+struct holding it 24, and the four `int32` leaves round-trip.
+
+Fixtures `hir/type/e_58_self_spec.vyn` (recursive spec -> diagnostic) and
+`codegen/271_spec_field_spec.vyn` (`sizeof(W<int32>)` 8, `sizeof(W<W<int32>>)`
+16, `sizeof(A)` 24, every leaf written and read back).
+
+One older fixture changes semantically: `hir/template/05_own_type_field.vyn`
+(`Box<T> { T value; Box<T> other; }`) passed every mode because a spec was
+never walked -- `--hir` printed `decl Box<int32_t> b` and only the default
+`compile` failed in the LLVM verifier. It now reports `struct 'Box<int32_t>'
+contains itself by value` at `other` (line 6, column 52) and its 8 records are
+re-blessed. A pointer to the own type stays legal (the walk skips
+`ptr_depth > 0`): `codegen/274_own_type_pointer.vyn` sizes `Box<int32>` 16
+(`{ i32, ptr }`) and round-trips `b.other = &b; p->value`.
+
+Limits: mutual recursion between two specializations (`A<int32> { B<int32> b;
+}` and `B<int32> { A<int32> a; }`) is still not diagnosed at the source:
+while `A` is being substituted its name is not yet in `spc_name_`, so `B`'s
+field keeps the mangled name and only the LLVM verifier sees the cycle. That
+shape stays a limit this round, not a fix.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13622,
+failures: 0`, `GOLDEN CHECK PASS (1150 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`03BC50FE54809998402D2CEEDEDB79961EF6DC1B54AD2256B81CA2623EF3EF3F` (`27252736`
+bytes); three new fixtures and `05_own_type_field` re-blessed (+39 checks), no
+other fixture changed.
+
+
+### Review round 14: access labels, related pointers, dot on pointer, `detail` body (I1d-7)
+
+Row §I1d-7 lists four independent gaps. Three needed code; item 4 does not
+reproduce and its report cannot be expressed in the grammar.
+
+1. **`private`/`protected` were parsed but never stored.** `AField` gains
+   `is_private` and `is_protected` (`parsing/ast.vyn:207-208`), so the record
+   is 88 bytes (`parsing/module_io.vyn:713`); every raw field pool moves from
+   72 to 88 with it (`parsing/module_io.vyn:765`, `parsing/parser.vyn:399`,
+   `hir/hir_builder.vyn:551`, `:10058`). `parse_struct_members(bare, is_class)`
+   (`parsing/parser.vyn:4408`) starts at private for `class` and stamps each
+   field (`:4587-4588`). `build_member` rejects a field outside the declaring
+   struct (`hir/hir_builder.vyn:5806`): `in_member_of` (`:4291`) compares
+   `current_fn_name()` with `<struct>::`, so `Box::peek` keeps reading
+   `this.hidden`, while `main` reports at `e_59_private_member.vyn:20:6`
+   `'Box::hidden' is private` and then the existing failed-member cascade
+   `left-hand side of assignment is not assignable`; `protected` mirrors it
+   with `'Box::guarded' is protected`. Two denied stores produce four lines,
+   which is what the fixture pins.
+
+2. **`static_cast` between related class pointers.** The pointer-to-pointer
+   rule accepted only the exact base name or `void`, so `static_cast<D*>(pb)`
+   for `D : PB` reported `cannot convert from 'D' to 'PB'` in both directions.
+   `build_cast` resolves the target through `resolve_template_struct_type`
+   (`hir/hir_builder.vyn:7636`) and accepts either direction when
+   `is_base_or_derived` (`:2110`) walks the direct base list transitively
+   (`:7685-7688`); single inheritance puts the base at offset 0, so the cast
+   lowers to the operand. Unrelated pointers keep the diagnostic (`X`/`Y` and
+   `B`/`M` probes). `codegen/272_static_cast_base.vyn` covers plain `PB`/`D`
+   and `TB`/`TD<int32>`, up and down, and returns 0.
+
+3. **`.` on a pointer** was accepted by the HIR and stopped in the emitter
+   with `invalid getelementptr indices`. `build_member` now reports
+   `member access on a pointer uses '->', not '.'`
+   (`hir/hir_builder.vyn:5785-5789`) and returns the failed-member node;
+   `hir/type/e_60_dot_on_pointer.vyn` pins one diagnostic at `p.v`.
+
+4. **Method with a body in `detail::`.** Not reproducible, and the reported
+   shape cannot be written: the parser has no `namespace` production
+   (`namespace detail { ... }` is `expected a type`), and a plain struct
+   literally named `detail` with a virtual body plus a derived `override`
+   links and dispatches on `0aaeef9` and on this build.
+   `codegen/273_detail_vtable.vyn` returns 0; no code change for this item.
+
+One older fixture changes semantics: `hir/type/57_class_field_types.vyn`
+reached `Point::x` with no access label. `class` now defaults to private, so
+the fixture gained `public:` (the comment says why) and its three changed
+records are re-blessed; `parser/aggregate/08_class.vyn` already labelled
+`public:` and is untouched.
+
+Limits: access control is scoped to the struct the field is looked up in, so
+a private base field flattened into a derived struct stays reachable from that
+derived struct's methods (`D::k` reading `this.h` compiles); `protected`
+cross-class and `friend` remain unimplemented — §I1d-8 defers full access
+control. The new diagnostics are breaking for code that used to compile
+wrong: reading or writing a `private`/`protected` field from outside its own
+struct, and `p.member` on a pointer, now fail at the source; the note belongs
+in the 0.7.0 `CHANGELOG` at I6.
+
+Fixtures: `hir/type/e_59_private_member.vyn` (own method allowed, two denied
+stores), `codegen/272_static_cast_base.vyn`, `hir/type/e_60_dot_on_pointer.vyn`,
+`codegen/273_detail_vtable.vyn`.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13672,
+failures: 0`, `GOLDEN CHECK PASS (1154 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`A38FAA648DD22D3940D8CF4220E749BBE20FF5B257E1854D06810E872DBE0D7A` (`27257344`
+bytes); four new fixtures plus `e_59_private_member` and
+`57_class_field_types` re-blessed (+50 checks), no other fixture changed;
+CI `selfhost-dogfood.yml` green on `33e587c` (both the `pull_request` and
+`workflow_dispatch` runs).
+
+Breaking landed early: `CHANGELOG.md` §0.7.0 now carries the `I1d-7` section
+(field `private`/`protected`, `class` default access, `.` on a pointer,
+related-pointer `static_cast`), by decision to accept the break instead of
+waiting for `I6`. `I6` only completes the section with
+`I1`/`I1b`/`I1c`/`I1d-2`/`I3b`; `PLAN.md` §I1d-7 and §I6 item 2 record that.
+
+
+### Review round 15: the deliberate non-fixes (I1d-8)
+
+Row §I1d-8 does not change the compiler. It pins four behaviours so a later
+change has to move a fixture with it, and it corrects one claim the row made
+about what is reachable.
+
+- `sizeof(A[N])` is the **element** size. `sizeof_type` tests the struct
+  before the array (`codegen/emitter.vyn:1349-1357`) and so does the HIR
+  `type_size` (`hir/hir_builder.vyn:1563-1571`), so `sizeof(xs)` for
+  `int32 xs[3]` folds to 4, not 12. Only a local spelled `T name[N]` reaches
+  that case: `sizeof(A[3])` is `expected ')' after sizeof type` and a struct
+  field `int32 a[3]` is `expected ';' after field declaration`, so the row's
+  `sizeof(int32[3]) = 4` is not a shape this grammar can write.
+  `hir/type/sizeof_array.vyn` pins the size and the reason, including that
+  the fix is not local: `sizeof` and the pointer stride would have to move to
+  `N * element` together with the array-field layout.
+- `max_align_t` is 16/16 (`alignof` included), so `{ max_align_t, int8 }` is
+  32 rather than the 24 a compiler using the MSVC 8/8 definition gives
+  (`hir/type/sizeof_max_align.vyn`). Unchanged from I1b; the ABI caveat stays
+  in `spec/vyn07.md` §3.
+- Full access control (`protected` across classes, `friend`) is out of I1d, as
+  round 14's Limits paragraph says.
+- The source ABI (`_ZTV<struct>`, no RTTI, MSVC member names) is a deliberate
+  violation of both ABIs, recorded in `spec/deferred.md` §2.3; renaming only
+  `_ZTV` would move symbols without opening C++ interop, so it belongs to the
+  7.x ABI package.
+
+One thing this row got wrong: `sizeof(<array type>)` cannot be written, so the
+row's `sizeof(int32[3]) = 4` names a shape the grammar rejects. The fixture
+pins what is reachable (`sizeof` of a local `T name[N]`) instead.
+
+Gate: `build.ps1 -TempRoot <dir> -SelfLink -Golden` → `checks: 13694,
+failures: 0`, `GOLDEN CHECK PASS (1156 fixtures)`, `BOOTSTRAP PASS`,
+stage1/stage2/self-link identical
+`AC37335F00344BD7E7F303F5F4ACC9BA286C3F8913756CBE86459749B690ED26` (`27257344`
+bytes); two new fixtures (+20 checks), no existing record changed.
+
+CI `selfhost-dogfood.yml` green on `c94b0fe` (runs `47123026241` and
+`47123029360`).
+
+
 ## I2 — measure before migrating
 
 `I2` adds two self-host-only flags and a corpus runner.  They are not in

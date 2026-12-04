@@ -10698,12 +10698,13 @@ function
   block
     decl Box b
 
-@@ selfhost/corpus/hir/template/05_own_type_field.vyn 52 0
+@@ selfhost/corpus/hir/template/05_own_type_field.vyn 163 1
 function 
   return void f()
   block
     decl Box b
 
+selfhost/corpus/hir/template/05_own_type_field.vyn:6:52: error: struct 'Box<int32_t>' contains itself by value
 @@ selfhost/corpus/hir/template/05_param_type.vyn 42 0
 function 
   return void f(Box b)
@@ -12135,7 +12136,7 @@ function
       binary %
         float 1.5        int 2
 selfhost/corpus/hir/type/e_10_binary_mod_float.vyn:3:18: error: '%' expects integer operands
-@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 424 1
+@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 420 1
 function 
   return void f()
   block
@@ -12144,12 +12145,13 @@ function
         decl int32_t x =
           int 1        decl int32_t* p =
           prefix &
-            ident x        decl int32_t* q =
-          prefix &
-            ident x        decl auto a =
+            ident x        decl int64_t* q =
+          C-cast<int64_t>(
+            ident p          )
+        decl auto a =
           binary -
             ident p            ident q
-selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: pointer subtraction is not supported in the Vyn subset
+selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: '-' between incompatible types
 @@ selfhost/corpus/hir/type/e_12_binary_ptr_add_struct.vyn 314 1
 function 
   return void f()
@@ -16964,4 +16966,1804 @@ function
       block
         return
           int 1    return
+      int 0
+@@ selfhost/corpus/parser/err/i1_constinit.vyn 142 1
+selfhost/corpus/parser/err/i1_constinit.vyn:1:1: error: constinit is not supported in the Vyn subset; use 'const' with a constant initializer
+@@ selfhost/corpus/parser/err/i1_exceptions.vyn 871 1
+selfhost/corpus/parser/err/i1_exceptions.vyn:2:15: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:3:5: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:5:7: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:7:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:8:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:9:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+@@ selfhost/corpus/parser/err/i1_final.vyn 132 1
+selfhost/corpus/parser/err/i1_final.vyn:1:13: error: 'final' is not supported in the Vyn subset; 0.7 has no devirtualization policy
+@@ selfhost/corpus/parser/err/i1_goto.vyn 340 1
+selfhost/corpus/parser/err/i1_goto.vyn:2:15: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:3:5: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:4:5: error: expected ';' after expression
+@@ selfhost/corpus/parser/err/i1_union.vyn 683 1
+selfhost/corpus/parser/err/i1_union.vyn:1:1: error: unions are not supported in the Vyn subset; use a struct with a tag field and a switch
+selfhost/corpus/parser/err/i1_union.vyn:3:14: error: expected '(' after function name 'f'
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected ',' between parameters
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected ',' between parameters
+@@ selfhost/corpus/parser/err/i1_using_namespace.vyn 145 1
+selfhost/corpus/parser/err/i1_using_namespace.vyn:1:7: error: 'using namespace' is not supported in the Vyn subset; import the module explicitly
+@@ selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn 299 1
+function 
+  return int32_t main()
+  block
+    static_assert "one plus one is two"
+      binary ==
+        binary +
+          int 1          int 1        int 3    return
+      int 0
+selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn:2:5: error: static assertion failed: "one plus one is two"
+@@ selfhost/corpus/hir/type/e_55_ptr_add.vyn 580 1
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl int32_t v =
+          int 1        decl int32_t* p =
+          prefix &
+            ident v        decl int32_t* q =
+          prefix &
+            ident v        decl int32_t* r =
+          binary +
+            ident p            ident q    return
+      int 0
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:22: error: adding two pointers is not supported in the Vyn subset
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:9: error: cannot initialize variable 'r' of type 'int32_t*' with a value of type 'int'
+@@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn 351 0
+function 
+  return int32_t main()
+  block
+    static_assert
+      binary ==
+        sizeof(int32_t)
+        int 4    static_assert "one plus one"
+      binary ==
+        binary +
+          int 1          int 1        int 2    static_assert
+      binary ==
+        binary *
+          sizeof(int64_t)
+          int 2        int 16    return
+      int 0
+@@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn 286 1
+function 
+  return int32_t main()
+  block
+    decl int32_t n =
+      int 1    static_assert
+      binary ==
+        ident n        int 1    return
+      int 0
+selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn:3:5: error: static_assert condition is not a constant expression
+@@ selfhost/corpus/codegen/250_ptr_sub.vyn 1097 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl int32_t v =
+          int 7        decl int32_t* p =
+          prefix &
+            ident v        decl int32_t* q =
+          binary +
+            ident p            int 3        decl int64_t d =
+          binary -
+            ident q            ident p        if
+          binary !=
+            ident d            int 3          then
+          block
+            return
+              int 1        decl int64_t* lp =
+          C-cast<int64_t>(
+            ident p          )
+        decl int64_t* lq =
+          binary +
+            ident lp            int 2        decl int64_t e =
+          binary -
+            ident lq            ident lp        if
+          binary !=
+            ident e            int 2          then
+          block
+            return
+              int 2        decl int64_t z =
+          binary -
+            ident p            ident p        if
+          binary !=
+            ident z            int 0          then
+          block
+            return
+              int 3    return
+      int 0
+@@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 1039 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl int32_t v =
+          int 7        decl int32_t* cell =
+          prefix &
+            ident v        decl int32_t** base =
+          prefix &
+            ident cell        decl int32_t** q =
+          binary +
+            ident base            int 1        decl int64_t d =
+          binary -
+            ident q            ident base        if
+          binary !=
+            ident d            int 1          then
+          block
+            return
+              int 1        decl void* vp =
+          C-cast<void>(
+            prefix &
+              ident v          )
+        decl void** vb =
+          prefix &
+            ident vp        decl void** vq =
+          binary +
+            ident vb            int 2        decl int64_t e =
+          binary -
+            ident vq            ident vb        if
+          binary !=
+            ident e            int 2          then
+          block
+            return
+              int 2    return
+      int 0
+@@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 735 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl Pair p
+        decl Pair* p0 =
+          prefix &
+            ident p        decl int64_t d =
+          binary -
+            binary +
+              ident p0              int 1            ident p0        if
+          binary !=
+            ident d            int 1          then
+          block
+            return
+              int 9        decl Pair* q =
+          new Pair
+        decl int64_t e =
+          binary -
+            binary +
+              ident q              int 1            ident q        if
+          binary !=
+            ident e            int 1          then
+          block
+            return
+              int 10    return
+      int 0
+@@ selfhost/corpus/codegen/253_struct_layout.vyn 1355 0
+function 
+  return int32_t main()
+  block
+    static_assert
+      binary ==
+        sizeof(P)
+        int 12    static_assert
+      binary ==
+        sizeof(N)
+        int 4    static_assert
+      binary ==
+        sizeof(Q)
+        int 12    unsafe
+      block
+        decl P p
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident p                int 1              prefix &
+                ident p            int 1          then
+          block
+            return
+              int 1        decl N n
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident n                int 1              prefix &
+                ident n            int 1          then
+          block
+            return
+              int 2        decl Q* q =
+          new Q
+        expr
+          assign =
+            member -> a
+              ident q            int 1        expr
+          assign =
+            member -> b
+              ident q            int 2        expr
+          assign =
+            member -> c
+              ident q            int 3        if
+          binary !=
+            member -> c
+              ident q            int 3          then
+          block
+            return
+              int 3    return
+      int 0
+@@ selfhost/corpus/codegen/254_struct_inherit.vyn 2649 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl C1 c1
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident c1                int 1              prefix &
+                ident c1            int 1          then
+          block
+            return
+              int 1        decl C2 c2
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident c2                int 1              prefix &
+                ident c2            int 1          then
+          block
+            return
+              int 2        decl L3 l3
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident l3                int 1              prefix &
+                ident l3            int 1          then
+          block
+            return
+              int 3        decl PolyD pd
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident pd                int 1              prefix &
+                ident pd            int 1          then
+          block
+            return
+              int 4        decl C2* q =
+          new C2
+        expr
+          assign =
+            member -> a
+              ident q            int 1        expr
+          assign =
+            member -> b
+              ident q            int 2        expr
+          assign =
+            member -> c
+              ident q            int 3        if
+          binary !=
+            member -> a
+              ident q            int 1          then
+          block
+            return
+              int 5        if
+          binary !=
+            member -> b
+              ident q            int 2          then
+          block
+            return
+              int 6        if
+          binary !=
+            member -> c
+              ident q            int 3          then
+          block
+            return
+              int 7        decl PolyD* p =
+          new PolyD
+        expr
+          assign =
+            member -> x
+              ident p            int 8        expr
+          assign =
+            member -> y
+              ident p            int 9        if
+          binary !=
+            member -> x
+              ident p            int 8          then
+          block
+            return
+              int 8        if
+          binary !=
+            member -> y
+              ident p            int 9          then
+          block
+            return
+              int 9    return
+      int 0
+@@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 3028 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl L l
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident l                int 1              prefix &
+                ident l            int 1          then
+          block
+            return
+              int 1        expr
+          assign =
+            member . g
+              ident l            int 111        expr
+          assign =
+            member . m
+              ident l            int 222        expr
+          assign =
+            member . l
+              ident l            int 33        if
+          binary !=
+            member . g
+              ident l            int 111          then
+          block
+            return
+              int 2        if
+          binary !=
+            member . m
+              ident l            int 222          then
+          block
+            return
+              int 3        if
+          binary !=
+            member . l
+              ident l            int 33          then
+          block
+            return
+              int 4        decl L* p =
+          new L
+        expr
+          assign =
+            member -> g
+              ident p            int 111        expr
+          assign =
+            member -> m
+              ident p            int 222        expr
+          assign =
+            member -> l
+              ident p            int 33        if
+          binary !=
+            member -> g
+              ident p            int 111          then
+          block
+            return
+              int 5        if
+          binary !=
+            member -> m
+              ident p            int 222          then
+          block
+            return
+              int 6        if
+          binary !=
+            member -> l
+              ident p            int 33          then
+          block
+            return
+              int 7        decl R r
+        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident r                int 1              prefix &
+                ident r            int 1          then
+          block
+            return
+              int 8        expr
+          assign =
+            member . x
+              ident r            int 1        expr
+          assign =
+            member . y
+              ident r            int 2        expr
+          assign =
+            member . z
+              ident r            int 3        if
+          binary !=
+            member . x
+              ident r            int 1          then
+          block
+            return
+              int 9        if
+          binary !=
+            member . y
+              ident r            int 2          then
+          block
+            return
+              int 10        if
+          binary !=
+            member . z
+              ident r            int 3          then
+          block
+            return
+              int 11    return
+      int 0
+@@ selfhost/corpus/codegen/256_new_poly_args.vyn 1471 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl Base* b =
+          new Base
+            int 5        if
+          binary !=
+            member -> x
+              ident b            int 5          then
+          block
+            return
+              int 1        if
+          binary !=
+            call
+              member -> id
+                ident b            int 1          then
+          block
+            return
+              int 2        decl Derived* d =
+          new Derived
+            int 7            int 9        if
+          binary !=
+            member -> x
+              ident d            int 7          then
+          block
+            return
+              int 3        if
+          binary !=
+            member -> y
+              ident d            int 9          then
+          block
+            return
+              int 4        if
+          binary !=
+            call
+              member -> id
+                ident d            int 2          then
+          block
+            return
+              int 5        decl Base* e =
+          new Base
+        if
+          binary !=
+            call
+              member -> id
+                ident e            int 1          then
+          block
+            return
+              int 7        if
+          binary !=
+            member -> x
+              ident e            int 0          then
+          block
+            return
+              int 8    return
+      int 0
+@@ selfhost/corpus/codegen/257_sizeof_layout.vyn 1862 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(A)
+        int 4      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(B)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(P)
+        int 16      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(Q)
+        int 16      then
+      block
+        return
+          int 4    unsafe
+      block
+        decl Q* q =
+          new Q
+        decl int64_t stride =
+          binary -
+            static_cast<int64_t>(
+              binary +
+                ident q                int 1            )
+            static_cast<int64_t>(
+              ident q            )
+        if
+          binary !=
+            ident stride            sizeof(Q)
+          then
+          block
+            return
+              int 5        expr
+          assign =
+            member -> x
+              ident q            int 3        expr
+          assign =
+            member -> y
+              ident q            int 4        if
+          binary !=
+            member -> x
+              ident q            int 3          then
+          block
+            return
+              int 6        if
+          binary !=
+            member -> y
+              ident q            int 4          then
+          block
+            return
+              int 7        decl B* b =
+          new B
+        decl int64_t bstride =
+          binary -
+            static_cast<int64_t>(
+              binary +
+                ident b                int 1            )
+            static_cast<int64_t>(
+              ident b            )
+        if
+          binary !=
+            ident bstride            sizeof(B)
+          then
+          block
+            return
+              int 8    return
+      int 0
+@@ selfhost/corpus/codegen/258_max_align_t.vyn 1294 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(max_align_t)
+        int 16      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(S)
+        int 32      then
+      block
+        return
+          int 2    unsafe
+      block
+        decl S s
+        expr
+          assign =
+            member . b
+              ident s            int 1        if
+          binary !=
+            member . b
+              ident s            int 1          then
+          block
+            return
+              int 3        if
+          binary !=
+            binary -
+              binary +
+                prefix &
+                  ident s                int 1              prefix &
+                ident s            int 1          then
+          block
+            return
+              int 4        decl int64_t stride =
+          binary -
+            static_cast<int64_t>(
+              binary +
+                prefix &
+                  ident s                int 1            )
+            static_cast<int64_t>(
+              prefix &
+                ident s            )
+        if
+          binary !=
+            ident stride            sizeof(S)
+          then
+          block
+            return
+              int 5    return
+      int 0
+@@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 170 1
+function 
+  return int32_t main()
+  block
+    return
+      int 0
+selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 832 0
+function 
+  return int32_t main()
+  block
+    unsafe
+      block
+        decl Box* b =
+          new Box
+            int 42        if
+          binary !=
+            member -> v
+              ident b            int 42          then
+          block
+            return
+              int 1        decl Box* big =
+          new Box
+            int 9000000000        if
+          binary !=
+            member -> v
+              ident big            int 9000000000          then
+          block
+            return
+              int 2        if
+          binary !=
+            sizeof(Box)
+            int 4          then
+          block
+            return
+              int 3        if
+          binary !=
+            sizeof(Box)
+            int 8          then
+          block
+            return
+              int 4    return
+      int 0
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 1553 0
+function 
+  return int32_t main()
+  block
+    decl D d
+    expr
+      assign =
+        member . a
+          ident d        int 3    expr
+      assign =
+        member . y
+          ident d        int 4    decl int32_t r =
+      int 0    if
+      binary ==
+        sizeof(PB)
+        int 16      then
+      block
+        expr
+          assign =
+            ident r            binary +
+              ident r              int 1    if
+      binary ==
+        sizeof(D)
+        int 16      then
+      block
+        expr
+          assign =
+            ident r            binary +
+              ident r              int 1    unsafe
+      block
+        decl D* p =
+          prefix &
+            ident d        if
+          binary ==
+            binary -
+              C-cast<int64_t>(
+                binary +
+                  ident p                  int 1              )
+              C-cast<int64_t>(
+                ident p              )
+            int 16          then
+          block
+            expr
+              assign =
+                ident r                binary +
+                  ident r                  int 1    if
+      binary &&
+        binary ==
+          member . a
+            ident d          int 3        binary ==
+          member . y
+            ident d          int 4      then
+      block
+        expr
+          assign =
+            ident r            binary +
+              ident r              int 1    if
+      binary !=
+        ident r        int 4      then
+      block
+        return
+          int 1    return
+      int 0
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 588 0
+function 
+  return int32_t main()
+  block
+    decl P p =
+      init-list (1)
+        int 5    if
+      binary !=
+        call
+          member . id
+            ident p        int 7      then
+      block
+        return
+          int 1    if
+      binary !=
+        member . x
+          ident p        int 5      then
+      block
+        return
+          int 2    if
+      binary !=
+        binary +
+          call
+            member . id
+              ident p          member . x
+            ident p        int 12      then
+      block
+        return
+          int 3    return
+      int 0
+@@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 163 1
+function 
+  return int32_t main()
+  block
+    return
+      int 0
+selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/262_spec_dispatch.vyn 2665 0
+function 
+  return int32_t main()
+  block
+    decl D d
+    expr
+      assign =
+        member . y
+          ident d        int 5    if
+      binary !=
+        call
+          member . id
+            ident d        int 3      then
+      block
+        return
+          int 1    if
+      binary !=
+        call
+          member . val
+            ident d        int 2      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(D)
+        int 16      then
+      block
+        return
+          int 3    unsafe
+      block
+        decl D* p =
+          prefix &
+            ident d        if
+          binary !=
+            call
+              member -> id
+                ident p            int 3          then
+          block
+            return
+              int 4        if
+          binary !=
+            call
+              member -> val
+                ident p            int 2          then
+          block
+            return
+              int 5    decl E e
+    expr
+      assign =
+        member . z
+          ident e        int 7    if
+      binary !=
+        call
+          member . id
+            ident e        int 4      then
+      block
+        return
+          int 6    unsafe
+      block
+        decl E* q =
+          prefix &
+            ident e        if
+          binary !=
+            call
+              member -> id
+                ident q            int 4          then
+          block
+            return
+              int 7        if
+          binary !=
+            call
+              member -> val
+                ident q            int 2          then
+          block
+            return
+              int 8    decl F f
+    expr
+      assign =
+        member . w
+          ident f        int 8    if
+      binary !=
+        call
+          member . extra
+            ident f        int 9      then
+      block
+        return
+          int 9    if
+      binary !=
+        call
+          member . id
+            ident f          int 1        int 6      then
+      block
+        return
+          int 10    unsafe
+      block
+        decl F* r =
+          prefix &
+            ident f        if
+          binary !=
+            call
+              member -> extra
+                ident r            int 9          then
+          block
+            return
+              int 13    if
+      binary ||
+        binary ||
+          binary !=
+            member . y
+              ident d            int 5          binary !=
+            member . z
+              ident e            int 7        binary !=
+          member . w
+            ident f          int 8      then
+      block
+        return
+          int 14    return
+      int 0
+@@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 1370 0
+function 
+  return int32_t main()
+  block
+    decl H a
+    decl H b
+    expr
+      assign =
+        member . v
+          member . w
+            ident a        int 7    expr
+      assign =
+        member . x
+          ident a        int 1    expr
+      assign =
+        member . v
+          member . w
+            ident b        int 9000000000    expr
+      assign =
+        member . x
+          ident b        int 2    if
+      binary !=
+        sizeof(W)
+        int 4      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(W)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(H)
+        int 8      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(H)
+        int 16      then
+      block
+        return
+          int 4    if
+      binary ||
+        binary !=
+          member . v
+            member . w
+              ident a          int 7        binary !=
+          member . x
+            ident a          int 1      then
+      block
+        return
+          int 5    if
+      binary ||
+        binary !=
+          member . v
+            member . w
+              ident b          int 9000000000        binary !=
+          member . x
+            ident b          int 2      then
+      block
+        return
+          int 6    return
+      int 0
+@@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 811 0
+function 
+  return int32_t main()
+  block
+    decl W c
+    expr
+      assign =
+        member . v
+          member . v
+            ident c        int 5    decl W d
+    expr
+      assign =
+        member . v
+          member . v
+            ident d        int 9000000000    if
+      binary !=
+        sizeof(W)
+        int 4      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(W)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        member . v
+          member . v
+            ident c        int 5      then
+      block
+        return
+          int 3    if
+      binary !=
+        member . v
+          member . v
+            ident d        int 9000000000      then
+      block
+        return
+          int 4    return
+      int 0
+@@ selfhost/corpus/codegen/265_spec_as_base.vyn 1805 0
+function 
+  return int32_t main()
+  block
+    decl int32_t s =
+      sizeof(X)
+    if
+      binary !=
+        ident s        int 8      then
+      block
+        return
+          int 1    decl int32_t t =
+      sizeof(D)
+    if
+      binary !=
+        ident t        int 4      then
+      block
+        return
+          int 2    decl X x
+    expr
+      assign =
+        member . v
+          ident x        int 5    expr
+      assign =
+        member . k
+          ident x        int 7    if
+      binary !=
+        call
+          member . id
+            ident x        int 5      then
+      block
+        return
+          int 3    if
+      binary !=
+        binary +
+          member . v
+            ident x          member . k
+            ident x        int 12      then
+      block
+        return
+          int 4    decl X a
+    expr
+      assign =
+        member . v
+          index
+            ident a            int 1        int 9    if
+      binary !=
+        member . v
+          index
+            ident a            int 1        int 9      then
+      block
+        return
+          int 5    if
+      binary !=
+        sizeof(expr)
+          index
+            ident a            int 1        int 8      then
+      block
+        return
+          int 6    decl Holder h
+    expr
+      assign =
+        member . v
+          member . d
+            ident h        int 11    if
+      binary !=
+        member . v
+          member . d
+            ident h        int 11      then
+      block
+        return
+          int 7    if
+      binary !=
+        sizeof(expr)
+          member . d
+            ident h        int 4      then
+      block
+        return
+          int 8    if
+      binary !=
+        sizeof(Holder)
+        int 4      then
+      block
+        return
+          int 9    return
+      int 0
+@@ selfhost/corpus/codegen/266_template_base_param.vyn 1453 0
+function 
+  return int32_t main()
+  block
+    decl int32_t d =
+      sizeof(D)
+    if
+      binary !=
+        ident d        int 16      then
+      block
+        return
+          int 1    decl int32_t e =
+      sizeof(E)
+    if
+      binary !=
+        ident e        int 24      then
+      block
+        return
+          int 2    decl E x
+    expr
+      assign =
+        member . a
+          ident x        int 3    expr
+      assign =
+        member . extra
+          ident x        int 4    expr
+      assign =
+        member . b
+          ident x        int 9000000000    if
+      binary !=
+        call
+          member . get
+            ident x        int 3      then
+      block
+        return
+          int 3    if
+      binary !=
+        member . extra
+          ident x        int 4      then
+      block
+        return
+          int 4    if
+      binary !=
+        member . b
+          ident x        int 9000000000      then
+      block
+        return
+          int 5    decl E arr
+    expr
+      assign =
+        member . a
+          index
+            ident arr            int 1        int 9    if
+      binary !=
+        member . a
+          index
+            ident arr            int 1        int 9      then
+      block
+        return
+          int 6    if
+      binary !=
+        sizeof(expr)
+          index
+            ident arr            int 1        int 24      then
+      block
+        return
+          int 7    return
+      int 0
+@@ selfhost/corpus/codegen/267_init_list_base.vyn 1362 0
+function 
+  return int32_t main()
+  block
+    decl X x =
+      init-list (2)
+        int 5        int 7    if
+      binary !=
+        member . v
+          ident x        int 5      then
+      block
+        return
+          int 1    if
+      binary !=
+        member . k
+          ident x        int 7      then
+      block
+        return
+          int 2    if
+      binary !=
+        call
+          member . id
+            ident x        int 5      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(X)
+        int 8      then
+      block
+        return
+          int 4    decl X y =
+      init-list (2)
+        int 3        int 9    if
+      binary !=
+        member . v
+          ident y        int 3      then
+      block
+        return
+          int 5    if
+      binary !=
+        member . k
+          ident y        int 9      then
+      block
+        return
+          int 6    decl X z =
+      init-list (1)
+        int 4    if
+      binary !=
+        member . v
+          ident z        int 0      then
+      block
+        return
+          int 7    if
+      binary !=
+        member . k
+          ident z        int 4      then
+      block
+        return
+          int 8    if
+      binary !=
+        sizeof(expr)
+          ident z        int 8      then
+      block
+        return
+          int 9    return
+      int 0
+@@ selfhost/corpus/codegen/268_init_list_base_poly.vyn 1209 0
+function 
+  return int32_t main()
+  block
+    decl Q q =
+      init-list (2)
+        int 4        int 6    if
+      binary !=
+        member . v
+          ident q        int 4      then
+      block
+        return
+          int 1    if
+      binary !=
+        member . k
+          ident q        int 6      then
+      block
+        return
+          int 2    if
+      binary !=
+        call
+          member . id
+            ident q        int 4      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(Q)
+        int 16      then
+      block
+        return
+          int 4    decl Q r =
+      init-list (2)
+        int 2        int 8    if
+      binary !=
+        member . v
+          ident r        int 2      then
+      block
+        return
+          int 5    if
+      binary !=
+        member . k
+          ident r        int 8      then
+      block
+        return
+          int 6    if
+      binary !=
+        call
+          member . id
+            ident r        int 2      then
+      block
+        return
+          int 7    if
+      binary !=
+        sizeof(expr)
+          ident r        int 16      then
+      block
+        return
+          int 8    return
+      int 0
+@@ selfhost/corpus/codegen/269_enum_size.vyn 1589 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(E8)
+        int 1      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(E64)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(S)
+        int 2      then
+      block
+        return
+          int 3    if
+      binary !=
+        sizeof(T)
+        int 16      then
+      block
+        return
+          int 4    decl S s =
+      init-list (2)
+        ident A8        int 3    decl int32_t se =
+      member . e
+        ident s    if
+      binary !=
+        ident se        int 0      then
+      block
+        return
+          int 5    if
+      binary !=
+        member . x
+          ident s        int 3      then
+      block
+        return
+          int 6    decl S a
+    expr
+      assign =
+        member . e
+          index
+            ident a            int 1        ident B8    expr
+      assign =
+        member . x
+          index
+            ident a            int 1        int 7    decl int32_t ab =
+      member . e
+        index
+          ident a          int 1    if
+      binary !=
+        ident ab        int 1      then
+      block
+        return
+          int 7    if
+      binary !=
+        member . x
+          index
+            ident a            int 1        int 7      then
+      block
+        return
+          int 8    if
+      binary !=
+        sizeof(expr)
+          index
+            ident a            int 0        int 2      then
+      block
+        return
+          int 9    return
+      int 0
+@@ selfhost/corpus/codegen/270_nullptr_size.vyn 943 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(nullptr_t)
+        int 8      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(N)
+        int 16      then
+      block
+        return
+          int 2    decl N n
+    expr
+      assign =
+        member . k
+          ident n        int 5    if
+      binary !=
+        member . k
+          ident n        int 5      then
+      block
+        return
+          int 3    decl N a
+    expr
+      assign =
+        member . k
+          index
+            ident a            int 1        int 9    if
+      binary !=
+        member . k
+          index
+            ident a            int 1        int 9      then
+      block
+        return
+          int 4    if
+      binary !=
+        sizeof(expr)
+          index
+            ident a            int 0        int 16      then
+      block
+        return
+          int 5    return
+      int 0
+@@ selfhost/corpus/hir/type/e_58_self_spec.vyn 186 1
+function 
+  return int32_t main()
+  block
+    decl Node n
+    return
+      int 0
+selfhost/corpus/hir/type/e_58_self_spec.vyn:8:13: error: struct 'Node<int32_t>' contains itself by value
+@@ selfhost/corpus/codegen/271_spec_field_spec.vyn 2775 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(W)
+        int 8      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(W)
+        int 16      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(A)
+        int 24      then
+      block
+        return
+          int 3    decl A x
+    expr
+      assign =
+        member . q
+          ident x        int 9    expr
+      assign =
+        member . a
+          member . a
+            member . w
+              ident x        int 3    expr
+      assign =
+        member . b
+          member . a
+            member . w
+              ident x        int 4    expr
+      assign =
+        member . a
+          member . b
+            member . w
+              ident x        int 5    expr
+      assign =
+        member . b
+          member . b
+            member . w
+              ident x        int 6    if
+      binary !=
+        member . q
+          ident x        int 9      then
+      block
+        return
+          int 4    if
+      binary !=
+        member . a
+          member . a
+            member . w
+              ident x        int 3      then
+      block
+        return
+          int 5    if
+      binary !=
+        member . b
+          member . a
+            member . w
+              ident x        int 4      then
+      block
+        return
+          int 6    if
+      binary !=
+        member . a
+          member . b
+            member . w
+              ident x        int 5      then
+      block
+        return
+          int 7    if
+      binary !=
+        member . b
+          member . b
+            member . w
+              ident x        int 6      then
+      block
+        return
+          int 8    decl W y
+    expr
+      assign =
+        member . a
+          member . a
+            ident y        int 11    expr
+      assign =
+        member . b
+          member . a
+            ident y        int 12    expr
+      assign =
+        member . a
+          member . b
+            ident y        int 13    expr
+      assign =
+        member . b
+          member . b
+            ident y        int 14    if
+      binary !=
+        member . a
+          member . a
+            ident y        int 11      then
+      block
+        return
+          int 9    if
+      binary !=
+        member . b
+          member . a
+            ident y        int 12      then
+      block
+        return
+          int 10    if
+      binary !=
+        member . a
+          member . b
+            ident y        int 13      then
+      block
+        return
+          int 11    if
+      binary !=
+        member . b
+          member . b
+            ident y        int 14      then
+      block
+        return
+          int 12    return
+      int 0
+@@ selfhost/corpus/codegen/274_own_type_pointer.vyn 846 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(Box)
+        int 16      then
+      block
+        return
+          int 1    decl Box b
+    expr
+      assign =
+        member . value
+          ident b        int 7    decl int32_t pv =
+      int 0    unsafe
+      block
+        expr
+          assign =
+            member . other
+              ident b            prefix &
+              ident b        decl Box* p =
+          member . other
+            ident b        expr
+          assign =
+            ident pv            member -> value
+              ident p    if
+      binary !=
+        member . value
+          ident b        int 7      then
+      block
+        return
+          int 2    if
+      binary !=
+        ident pv        int 7      then
+      block
+        return
+          int 3    return
+      int 0
+@@ selfhost/corpus/hir/type/e_59_private_member.vyn 764 1
+function 
+  return int32_t main()
+  block
+    decl Box b
+    expr
+      assign =
+        member . open
+          ident b        int 1    expr
+      assign =
+        member . hidden
+          ident b        int 2    expr
+      assign =
+        member . guarded
+          ident b        int 3    return
+      binary -
+        member . open
+          ident b        int 1
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:6: error: 'Box::hidden' is private
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:5: error: left-hand side of assignment is not assignable
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:6: error: 'Box::guarded' is protected
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:5: error: left-hand side of assignment is not assignable
+@@ selfhost/corpus/codegen/272_static_cast_base.vyn 1950 0
+function 
+  return int32_t main()
+  block
+    decl D obj
+    expr
+      assign =
+        member . b
+          ident obj        int 1    expr
+      assign =
+        member . d
+          ident obj        int 2    decl TD spec
+    expr
+      assign =
+        member . b
+          ident spec        int 3    expr
+      assign =
+        member . d
+          ident spec        int 4    decl int32_t ok =
+      int 0    unsafe
+      block
+        decl PB* pb =
+          static_cast<PB>(
+            prefix &
+              ident obj          )
+        decl D* pd =
+          static_cast<D>(
+            ident pb          )
+        decl TB* tb =
+          static_cast<TB>(
+            prefix &
+              ident spec          )
+        decl TD* td =
+          static_cast<TD>(
+            ident tb          )
+        if
+          binary &&
+            binary ==
+              member -> d
+                ident pd              int 2            binary ==
+              member -> b
+                ident pd              int 1          then
+          block
+            expr
+              assign =
+                ident ok                binary +
+                  ident ok                  int 1        if
+          binary &&
+            binary ==
+              member -> d
+                ident td              int 4            binary ==
+              member -> b
+                ident td              int 3          then
+          block
+            expr
+              assign =
+                ident ok                binary +
+                  ident ok                  int 1        decl PB* nullb =
+          static_cast<PB>(
+            ident pd          )
+        if
+          binary ==
+            ident nullb            ident pb          then
+          block
+            expr
+              assign =
+                ident ok                binary +
+                  ident ok                  int 1    return
+      binary -
+        ident ok        int 3
+@@ selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn 418 1
+function 
+  return int32_t main()
+  block
+    decl Cnt c
+    expr
+      assign =
+        member . v
+          ident c        int 1    unsafe
+      block
+        decl Cnt* p =
+          prefix &
+            ident c        return
+          binary -
+            member . v
+              ident p            int 1
+selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn:13:17: error: member access on a pointer uses '->', not '.'
+@@ selfhost/corpus/codegen/273_detail_vtable.vyn 190 0
+function 
+  return int32_t main()
+  block
+    decl Leaf leaf
+    decl detail r =
+      ident leaf    return
+      binary -
+        call
+          member . f
+            ident r        int 2
+@@ selfhost/corpus/hir/type/sizeof_array.vyn 1324 0
+function 
+  return int32_t main()
+  block
+    decl Pair ps
+    expr
+      assign =
+        member . x
+          index
+            ident ps            int 0        int 1    expr
+      assign =
+        member . y
+          index
+            ident ps            int 3        int 9    if
+      binary !=
+        member . y
+          index
+            ident ps            int 3        int 9      then
+      block
+        return
+          int 1    if
+      binary !=
+        sizeof(Pair)
+        int 8      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(expr)
+          ident ps        int 8      then
+      block
+        return
+          int 3    decl int32_t xs
+    expr
+      assign =
+        index
+          ident xs          int 0        int 5    expr
+      assign =
+        index
+          ident xs          int 1        int 6    expr
+      assign =
+        index
+          ident xs          int 2        int 7    if
+      binary !=
+        sizeof(expr)
+          ident xs        int 4      then
+      block
+        return
+          int 4    if
+      binary !=
+        sizeof(int32_t)
+        int 4      then
+      block
+        return
+          int 5    if
+      binary !=
+        sizeof(int8_t)
+        int 1      then
+      block
+        return
+          int 6    return
+      int 0
+@@ selfhost/corpus/hir/type/sizeof_max_align.vyn 519 0
+function 
+  return int32_t main()
+  block
+    if
+      binary !=
+        sizeof(max_align_t)
+        int 16      then
+      block
+        return
+          int 1    if
+      binary !=
+        alignof(max_align_t)
+        int 16      then
+      block
+        return
+          int 2    if
+      binary !=
+        sizeof(M)
+        int 32      then
+      block
+        return
+          int 3    if
+      binary !=
+        alignof(M)
+        int 16      then
+      block
+        return
+          int 4    return
       int 0

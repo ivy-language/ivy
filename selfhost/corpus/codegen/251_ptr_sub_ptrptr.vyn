@@ -1,0 +1,23 @@
+// I1: `T** - T**` divides by the pointer size (8), not by sizeof(**p) (4).
+// The GEP for `p + n` already advances by 8, so the wrong divisor made the
+// distance come back as 2 instead of 1.
+int32 main() {
+    unsafe {
+        int32 v = 7;
+        int32* cell = &v;
+        int32** base = &cell;
+        int32** q = base + 1;
+        int64 d = q - base;
+        if (d != 1) {
+            return 1;
+        }
+        void* vp = (void*)&v;
+        void** vb = &vp;
+        void** vq = vb + 2;
+        int64 e = vq - vb;
+        if (e != 2) {
+            return 2;
+        }
+    }
+    return 0;
+}

@@ -144,6 +144,16 @@ lồng import. Thêm field mà quên literal → ghi lẫn record kế tiếp, *
 |---|---|---|---|---|
 | **I0** | Đóng dấu 0.6 + baseline | bump `0.6.0` (`buildinfo.vyn:19` + `build.ps1:52`), tag `0.6.0`, mở `I_NOTES.md` | — | không sửa code |
 | **I1** | Hợp đồng ngôn ngữ 0.7 | `spec/vyn07.md` (link) + `spec/dropped.md` nâng *Accepted* (nguồn duy nhất) | có (bind mới) | không implement cả 8 cấu trúc |
+| **I1b** | Bốn lỗi layout lộ ra khi làm I1 | `lower_new` (vptr), guard đệ quy, `layout_struct`, `max_align_t`; 4 fixture | có (`sizeof` của struct kế thừa đổi) | không mở lại base-walk `MStruct.bnames` |
+| **I1c** | Năm lỗ hổng bốn review I1b chỉ ra | `layout_spec` phẳng, `cvis_` theo chỉ số toàn cục, init-list vptr, `new` template-id, depth>64; 4 fixture | có (`sizeof` của specialization đổi) | không đổi ABI `max_align_t`, không sửa `sizeof(A[N])` |
+| **I1d-1** | Vtable của specialization trỏ hàm base | cờ `is_virtual`/`vtable_of` cho method spec; 1 fixture | không | không đổi mã mangle, không resolve `detail` của vtable |
+| **I1d-2** | `mangle_args` bỏ template argument lồng nhau | mangle đệ quy `<...>`; 2 fixture | có (tên IR + chẩn đoán đổi) | không đổi cách mangle primitive |
+| **I1d-3** | Base và field khai báo bằng template-id | `push_base`/`substitute_type` resolve base; member access compose, `resolve_template_struct_type` ở field type; 2 fixture | không | không sửa cách parser đọc `:` |
+| **I1d-4** | Init-list đếm theo field riêng, emitter theo danh sách phẳng | danh sách phẳng ở HIR; 2 fixture | không | không hỗ trợ skip-field (C++ cho phép) |
+| **I1d-5** | `type_size` thiếu enum/`nullptr_t`/alias mangled | 4 nhánh + tra map; 3 fixture | không | không đổi `sizeof(A[N])`, không đổi ABI `max_align_t` |
+| **I1d-6** | Đường specialization không có guard đệ quy | `spc_flat_` + `walk_by_value(gidx)`; 2 fixture | không | không thêm diagnostic mới |
+| **I1d-7** | Access-control/`static_cast` thiếu, `.` trên con trỏ, mangle `detail::` | diagnostic nguồn; 4 fixture | có (code đang biên dịch sai sẽ bị từ chối) | không hỗ trợ access-control đầy đủ (`protected`, `friend`) |
+| **I1d-8** | Chốt phần để lại (không sửa) | 2 fixture `hir/type/sizeof_*.vyn` pin `sizeof` = cỡ phần tử và ABI `max_align_t` 16/16; mục trong `spec/vyn07.md` | không | không sửa hành vi |
 | **I2** | Đo trước khi sửa | `--audit-unsafe`, `--audit-mir-after-hir-error`, `audit_unsafe.ps1`, 3 số trong `I_NOTES.md` | — | không đổi ngôn ngữ, không sửa guard |
 | **I3** | `unverified { }` | keyword + block + suppress tại 5 site B | — (thêm mới) | không đổi codegen, không đụng C1/C2 |
 | **I3b** | Tước B1/B2 khỏi `unsafe` | gỡ 5 guard + migrate selfhost/std | **có, lớn** | không đụng C1/C2, không đổi `unverified` |
@@ -151,7 +161,14 @@ lồng import. Thêm field mà quên literal → ghi lẫn record kế tiếp, *
 | **I5** | Std ↔ docs khớp | bảng 13 module ↔ trang; cập nhật 2 trang ownership | không | không viết module mới |
 | **I6** | Phát hành 0.7.0 | bump `0.7.0`, `CHANGELOG.md`, README, tag | — | không đổi ngôn ngữ sau I3b |
 
-**Thứ tự**: I0 → I1 → I2 → I3 → I3b → I4 → I5 → I6.
+**Thứ tự**: I0 → I1 → I1b → I1c → I2 → I3 → I3b → I4 → I5 → I6.
+I1b chen vào ngay sau I1 vì nó sửa đúng đường mà I1 vừa thống nhất; nó độc lập với
+I2/I3 nên có thể hoãn, nhưng **phải** xong trước I6. I1c đóng nốt các lỗ hổng mà
+bốn review của I1b chỉ ra, nên đứng ngay sau I1b.
+**I1d** là tám bước của vòng review thứ hai (bốn model, sau I1c). Chúng độc lập
+về phạm vi nên chạy tuần tự từng bước một gate; I1d-2/3/5 là phần thay đổi
+ngữ nghĩa, I1d-7 sinh chẩn đoán mới, I1d-8 chỉ pin hành vi. Cả tám đều xong
+trước I2 vì I2 đo `unsafe` trên đúng code này.
 I2 **phải** trước I3b: không có số đo thì không biết wave migrate lớn cỡ nào.
 I3 **phải** trước I3b: tước B1/B2 khỏi `unsafe` chỉ an toàn khi đã có chỗ để migrate sang.
 
@@ -178,14 +195,14 @@ I3 **phải** trước I3b: tước B1/B2 khỏi `unsafe` chỉ an toàn khi đ�
 
 | Cấu trúc | Site | Quyết định | Ghi chú |
 |---|---|---|---|
-| `static_assert` | `parser.vyn:3405` | **implement** | kiểm tra biểu thức hằng ở HIR; không đụng MIR/codegen |
-| trừ con trỏ | `hir_builder.vyn:6907` | **implement** | năng lực **A**: chỉ trong `unsafe`, kết quả theo phần tử |
-| `union` | `parser.vyn:3381` | **drop** | tag-union + `switch`; mở lại sau 1.0 nếu cần ABI |
-| `constinit` | `parser.vyn:3389` (còn chữ `yet`) | **drop** | `const` + khởi tạo bằng hằng |
-| `try`/`catch`/`throw` | `parser.vyn:3414`, `:3539` | **drop** | `expected<T,E>` (`std/expected.vyn`), `optional<T>` |
-| `goto` / label | `parser.vyn:3422`, `:3531` | **drop** | vòng lặp có nhãn; `break`/`continue` đã đủ |
-| `final` | `parser.vyn:4527` | **drop** | chưa từng tồn tại trong ngôn ngữ ⇒ không có gì để đo; không có devirtualize tường minh ở 0.7 |
-| `using namespace` | `parser.vyn:4653` | **drop** | `import` tường minh; `using X = ...` vẫn giữ |
+| `static_assert` | `parser.vyn:3617`, `hir_builder.vyn:5317` | **implement** | kiểm tra biểu thức hằng ở HIR; không đụng MIR/codegen |
+| trừ con trỏ | `hir_builder.vyn:6970`, `emitter.vyn:3001` | **implement** | năng lực **A**: chỉ trong `unsafe`, kết quả theo phần tử |
+| `union` | `parser.vyn:3439`, `:3382` | **drop** | struct có tag + `switch`; mở lại sau 1.0 nếu cần ABI |
+| `constinit` | `parser.vyn:3445`, `:3390` | **drop** | `const` + khởi tạo bằng hằng |
+| `try`/`catch`/`throw` | `parser.vyn:3560`, `:3407` | **drop** | `expected<T,E>` (`std/expected.vyn`), `optional<T>` |
+| `goto` / label | `parser.vyn:3552`, `:3415` | **drop** | tách vòng lặp thành hàm; `break`/`continue`/`return` đã đủ |
+| `final` | `parser.vyn:4577` | **drop** | chưa từng tồn tại trong ngôn ngữ ⇒ không có gì để đo; không có devirtualize tường minh ở 0.7 |
+| `using namespace` | `parser.vyn:4703` | **drop** | `import` tường minh; `using X = ...` vẫn giữ |
 
 `final` và `constinit` **không** còn dòng *đo trước khi quyết*: chúng bị parser từ chối,
 nên "đo" là vô nghĩa — chỉ có drop hoặc implement, và cả hai đã chốt ở trên.
@@ -200,10 +217,391 @@ và `int32 (*fp)(int32)` đều dừng ở parse). Cả hai **không phải bị
 nên bị bỏ qua, chưa ai thiết kế. Chúng ghi ở [spec/deferred.md](file:///d:/project/Vyn/ivyc/spec/deferred.md),
 tài liệu là *chờ thiết kế*, và quyết định implement thuộc 7.x (§8) — không thêm vào bảng 8 cấu trúc.
 
-**Gate**: 10 site `not supported in the Vyn subset` (9 trong `parser.vyn`, 1 ở
-`hir_builder.vyn:6907`) đều có dòng trong bảng **và** fixture; `dropped.md` là nguồn
-duy nhất (grep tên tính năng chỉ ra một chỗ); không còn câu nào chứa `yet`.
-**Không làm**: không implement cả 8; không đổi cú pháp đang chạy.
+**Gate**: mọi site `not supported` còn lại — 11 site cho 6 cấu trúc drop (10 trong
+`parser.vyn`: `union`/`constinit` mỗi cấu trúc hai chỗ khai báo + biểu thức, exceptions
+và goto mỗi cấu trúc hai chỗ câu lệnh + biểu thức, `final`, `using namespace`; 1 ở
+`hir_builder.vyn:6970` cho `p + q`) — đều có dòng trong bảng **và** fixture; hai dòng
+*implement* có fixture dương + âm (`static_assert`, `p - q`); `dropped.md` là nguồn duy
+nhất; không còn câu nào chứa `yet`.
+**Không làm**: không implement cả 8; không đổi cú pháp đang chạy (vì vậy `T a(x)` vẫn
+chỉ là mục *chưa thi hành* của `dropped.md` §3).
+
+**Trạng thái (2026-12-01)**: xong — số đo và golden ở [selfhost/I_NOTES.md](file:///d:/project/Vyn/ivyc/selfhost/I_NOTES.md) §I1.
+
+### I1b — Bốn lỗi layout lộ ra khi làm I1
+
+I1 chốt "kích thước struct là layout emitter in ra". Đo lại chính đường đó thì lộ bốn lỗi
+**có trước I1** — cùng một số đo trên stage1 của `46979ec` (trước I1) và của `185a495`,
+nên không phải regression, nhưng cả bốn nằm đúng trên đường vừa thống nhất (kích thước,
+`new`, `sizeof`, `p - q`) và phải đóng trước `I6`.
+
+| # | Lỗi | Mức | Đo được | Gốc | Cách sửa |
+|---|---|---|---|---|---|
+| 1 | `new T(args)` ghi tham số đầu vào **slot vptr**, object trên heap không có vtable | **BLOCKER** | `new P(5); p->f()` → `-1073741819`; IR: `getelementptr %struct.P, ..., i32 0, i32 0` rồi `store i32 5` | `lower_new` (`emitter.vyn:4337-4360`) lặp index theo `MStruct.fields`, vốn **không có** vptr, còn kiểu in ra thì có; `init_vptr` chỉ chạy ở nhánh `alloca` | cộng 1 vào index khi `sd.is_poly` + `store ptr @_ZTV...` sau `zeroinitializer` |
+| 2 | field **by-value tự tham chiếu** làm compiler tràn stack | MAJOR | `struct S { S s; int32 x; }; new S()` → compile `-1073741571` (`0xC00000FD`), IR dở dang `{ %struct.S, i32 }` | `sizeof_type` → `struct_size` (`emitter.vyn:1419`) ↔ `sizeof_align`/`struct_align` (`:1370`/`:1389`) đệ quy không guard, không visited set; HIR thoát được vì đọc mảng đã tính sẵn | chặn ở front end (kiểu chứa chính nó by-value), như C++ — gọn hơn guard trong emitter |
+| 3 | `sizeof()` fold vẫn tính **base subobject** | MAJOR | `sizeof(PolyD)` = 32, trong khi `%struct.PolyD` = `{ ptr, i32, i32 }` = 16 | `layout_struct` (`hir_builder.vyn:1550`) cộng dồn base + vptr từng tầng, ngược với kiểu đã flatten | dùng danh sách field đã flatten, cùng nguồn với `%struct` |
+| 4 | `max_align_t` in `i8` nhưng sized 8 | MINOR | `struct S { max_align_t m; int8 b; }` → `(&s + 1) - &s` = 0: GEP stride 2, `sdiv i64 ..., 16` | `llvm_type` (`emitter.vyn:1288`) hard-code `i8`, `sizeof_type`/`sizeof_align` coi là 8 | in kiểu thật và cho `sizeof` khớp kiểu đó |
+
+Thứ tự nên làm: **1 → 3 → 4 → 2**. #1 là crash runtime duy nhất trong bốn; #3 là chỗ
+duy nhất còn `sizeof` ≠ layout in ra, nên sửa cùng lúc với #4 (cùng một nguồn kích thước);
+#2 chỉ là chẩn đoán, không ảnh hưởng layout hợp lệ.
+
+**Gate**: mỗi lỗi một fixture riêng (`codegen/256`…`258`) — #1, #3, #4 là fixture dương
+(chạy đúng), #2 là fixture âm (lỗi sạch, đúng dòng/cột); `build.ps1 -SelfLink -Golden` xanh,
+mỗi fixture `codegen/` liên kết thêm 13 record và 14 check. #3 bless lại các fixture có
+`static_assert(sizeof(...))` trên struct kế thừa; #4 bless lại record của fixture duy nhất
+nhắc `max_align_t` và `std-vym` nếu kiểu đổi.
+**Không làm**: không mở lại `MStruct.bnames` (base không phải subobject của kiểu in ra —
+I1 round 4 đã chốt); không đổi layout của struct **không** kế thừa; không đụng `unsafe`/borrow
+(I3b).
+
+**Trạng thái (2026-12-01): xong** — bốn lỗi đã đóng, số đo và golden ở
+[selfhost/I_NOTES.md](file:///d:/project/Vyn/ivyc/selfhost/I_NOTES.md) §I1 (round 6); mục
+*Caveats* của PR #2 đã gỡ bốn mục này. Fixture: `codegen/256_new_poly_args.vyn`,
+`257_sizeof_layout.vyn`, `258_max_align_t.vyn`,
+`hir/type/e_56_struct_contains_itself.vyn`; gate `13404` check / `1134` fixture,
+`298` link. Chín fixture cũ bless lại `-Reason I1b` (tám fixture `new` + `15_sizeof_struct_virtual_base`).
+
+### I1c — Năm lỗ hổng bốn review I1b chỉ ra
+
+Bốn review độc lập — DeepSeek V4.1 Flash, GPT-6 Luna, Claude Haiku 5.5,
+DeepAI Cyber (`reasoning_effort=medium`) — đều kết luận I1b *needs work*.
+Ba lỗi được ≥2 model chỉ ra và đo lại được trên stage1 của `77ccb3b`; hai lỗi
+còn lại chỉ đọc code. Không fixture I1b nào phủ chúng: round 6 chỉ đo
+`layout_struct` và `new` không template.
+
+| # | Lỗi | Đo được | Gốc | Cách sửa |
+|---|---|---|---|---|
+| 1 | `layout_spec` cộng nguyên base subobject | `sizeof(D<int32>)` = 32, stride = 16 | `layout_spec` (`hir_builder.vyn:9446`) tự lặp base + field riêng | dựng `flat_off_`/`flat_align_` rồi `add_flat_fields(gidx, 0)` như `layout_struct` |
+| 2 | `cvis_` cấp `nstructs+1` nhưng index bằng `nstructs+k` | spec thứ hai ghi quá khối (đọc code) | `find_struct` trả `n+k` (`:2087`); `walk_by_value` ghi `cvis_[fi]` | cấp `nstructs + ntoks + 17`, zero cùng dải (`:446`) |
+| 3 | Init-list ghi phần tử 0 vào slot vptr | `P p = {5}`: `p.id()+p.x` = 7, `x` mất | `lower_init_list_into` (`emitter.vyn:4415`) không `init_vptr`, GEP index 0 | gọi `init_vptr` sau `zeroinitializer`, cộng `slot_base` khi `is_poly` |
+| 4 | `new Box<int32>(7)` giữ kiểu chưa resolve | type error `Box<int32_t>*` ← `Box*` | `build_new` (`hir_builder.vyn:7569`) copy `a.type` | `resolve_alias` + `resolve_template_struct_type` trước khi tăng `ptr_depth` |
+| 5 | Cạnh base trỏ lại struct trên đường đi; depth>64 cắt im lặng | đọc code: `st != 0` return (`:1646`); `:1599` | như cột gốc | `st == 1` → `err_struct_contains_itself`; depth>64 → `err_struct_nests_too_deep` (`:1043`) |
+
+**Không làm**: không đổi `max_align_t` (đã ghi ABI MSVC 8/8 vào `spec/vyn07.md`
+§3), không sửa `sizeof(A[N])` — lỗi cũ, tách khỏi phạm vi I1c; không đổi layout
+struct không template.
+
+**Gate**: bốn fixture mới — `codegen/259_new_template_args.vyn`,
+`260_sizeof_spec_layout.vyn`, `261_init_list_poly.vyn`,
+`hir/type/e_57_cycle_via_spec.vyn`; cuối cùng `13457` check / `1138` fixture /
+`301` link, stage1/2/self-link `F0EF4FF5…669F`.
+
+### I1d — Mười lỗi vòng review thứ hai chỉ ra
+
+Bốn model — DeepSeek V4.1 Flash, GPT-6 Luna, Claude Haiku 5.5, DeepAI Cyber
+(`reasoning_effort=medium`) — review lại `487fbb1` (sau I1c). Mười lỗi đã được
+đo trên stage1 của chính commit đó. DeepSeek và Cyber còn tái hiện các mục của
+mình trên stage1 `i1b5`, nên không mục nào do I1c gây ra — I1d-4 là phần còn
+sót của fix `slot_base`, không phải hồi quy. Chúng lọt qua bốn vòng I1/I1b/I1c vì
+mỗi vòng chỉ đo một nhánh: struct thường, hoặc specialization không lồng, hoặc
+không có base template-id.
+
+Chia tám bước, mỗi bước một fixture đo được và một lần gate. Không bước nào phụ
+thuộc bước sau, nên thứ tự 1→8 là an toàn nhất: 1–2 sửa vtable và tên (nền cho
+3), 3 sửa kiểu (nền cho 6), 4 và 5 độc lập, 6 dùng lại mangle của 2, 7 gom các
+chẩn đoán đo được nhưng không phải layout, 8 chốt phần cố ý để lại.
+
+| Mã | Lỗi | Đo trên `487fbb1` | File:line |
+|---|---|---|---|
+| **I1d-1** | Method của specialization không được đánh `is_virtual`/`vtable_of`, MIR chỉ đưa method vào vtable khi có cờ, nên vtable của spec chỉ toàn slot base | `PB& r = d; r.f()` → **1** (base) thay vì 2; `@_ZTVD_int32_t_` trỏ `PB::f` (tên symbol là ABI tự chế — xem ghi chú dưới bảng) | `hir_builder.vyn:9869` (thiếu khối như `:4014-4019`); MIR `4086` |
+| **I1d-2** | `mangle_args` chỉ ghi `a.base`, bỏ argument lồng nhau, nên `H<W<int32>>` và `H<W<int64>>` dùng chung một specialization | cùng lúc khai báo hai cái: IR chỉ có `%struct.H_W_ = { %struct.W_int32_t_, i32 }`; `W<W<int32>>` → `%struct.W_W_ = type { %struct.W_W_ }` → LLVM `is recursive` | `hir_builder.vyn:8881`; biểu thức `W<W<..>>` ở `:9701`/`map_set` |
+| **I1d-3a** | Base khai báo bằng template-id làm mất base im lặng | `struct X : D<int32> { int32 z; }` → `%struct.X = type { i32 }`; `sizeof(X)` = 4; `x.a` → `no member 'a'` | parser `parser.vyn:4596` (`push_base(bt.base)`); `hir_builder.vyn:9719` không có `tpl_args` để resolve |
+| **I1d-3b** | Field khai báo bằng template-id không resolve khi truy cập | `Holder{Box<int32> b;}`; `h.b.v = 2` → `'Box' is not a struct type` | `hir_builder.vyn:5648` trả `resolve_alias` |
+| **I1d-4** | Init-list đếm theo field *riêng*, emitter ghi theo danh sách *phẳng* base-trước | `DD : B {a,a2,b,b2}`; `DD x = {7}` → `a`=7, `b`=0 (exit 1); `{.b=7}` ghi vào `a`; `{1,2}` → `too many initializers` | HIR `4709`/`4792` (`sd.nfields`, `sd.fields[target]`); emitter `4460` (`MStruct.fields`) |
+| **I1d-5a** | `type_size` không có nhánh enum, mọi enum là 4 byte | `sizeof(E8:int8)` = **4**; `struct{int8;Small}` `sizeof` 8 nhưng stride **2**; `sizeof(E8)+sizeof(int8)` = **5** (phải 2) | `hir_builder.vyn:1525-1572` (emitter có nhánh ở `1341`) |
+| **I1d-5b** | `type_size` không có `nullptr_t`: 4 byte trong khi là `ptr` | `sizeof(nullptr_t)` = **4**; `struct NS{nullptr_t;int32}` `sizeof` 8 nhưng stride **16** | cùng bảng |
+| **I1d-5c** | Tên specialization mangled không resolve được trong `type_size`/`type_align`, nên field kiểu spec có thể rơi về 4 | đọc code; cùng gốc với I1d-5a/b | `find_struct` (`:2105-2129`) bỏ qua `spc_*` |
+| **I1d-6** | Đường specialization không đi qua `walk_by_value` và `add_flat_fields` không phải reentrant, nên (a) spec tự chứa lọt tới LLVM, (b) sub-spec đang layout đọc size 0 → 4 | `Node<T>{Node<T> next;}` → LLVM `struct.Node_int32_t_ is recursive`; `A{i64; W<W<i32>>}` → `contains itself by value` (chặn nhầm) | `hir_builder.vyn:9486-9490` (`flat_off_` dùng chung), `:1638` (`cvis_`), `:9765` không gọi `walk_by_value` |
+| **I1d-7a** | `private`/`protected` không được kiểm | `o.x` và `o.p()` trên member `private` biên dịch và chạy | AST có `is_private` (`ast.vyn:236`); `find_struct_range` (`:2146`) gắn vào `empty_struct()` (`:2166-2182`) |
+| **I1d-7b** | `static_cast<D*>(pb)` không compile khi `D : PB` | `cannot convert` ở cả struct thường lẫn spec | nhánh `static_cast` trong `build_cast` |
+| **I1d-7c** | `.` trên một con trỏ được HIR chấp nhận, emitter in GEP sai kiểu | `Cnt* p; p.v` → LLVM `invalid getelementptr indices` (`i32 0, i32 0` trên `ptr`) | `hir_builder.vyn:5626-5633`; `emitter.vyn:2685` |
+| **I1d-7d** | Method có thân nằm trong `detail::` không được mangle/emit | method `private` lồng namespace → `LNK2001: unresolved external symbol` | `hir_builder.vyn:5648-5649` + danh sách `MStruct.nmethods` |
+| **I1d-8** | Không sửa: `sizeof(A[N])` = size phần tử; `max_align_t` = 16/16 (LLVM x64) vs MSVC 8/8 | `sizeof(xs)` cho `int32 xs[3]` = 4 (dạng `sizeof(int32[3])` parser từ chối); đã ghi caveat ABI | `emitter.vyn:1349-1357`, `hir_builder.vyn:1563-1571` (thứ tự struct trước array) |
+
+#### I1d-1 — Vtable của specialization trỏ hàm base
+
+`instantiate_struct_template` tạo method bằng `add_function_at` rồi
+`finish_function`, không copy khối `isv` của `build_method_signature`
+(`:4007-4019`): `is_virtual`/`pure`/`vtable_of` giữ 0/`""`. MIR chỉ đưa một hàm
+vào vtable khi `is_virtual != 0 && seq(vtable_of, hs.name)` (`mir_builder.vyn:4086`),
+nên vtable của spec đúng bằng các slot copy từ base (`:4057-4079`) — override
+của spec không bao giờ vào, và `struct.vn` vẫn > 0 nên call vẫn dispatch, vào
+hàm base. Symptom phụ: pure virtual trong template → slot trỏ hàm chưa định
+nghĩa → `LNK2001`; destructor của spec cũng không vào vtable.
+
+- Sửa: khối cờ sau `finish_function` (`hir_builder.vyn:9943-9973`) đặt
+ `is_virtual`/`is_pure`/`vtable_of` của method spec như `:4007-4019`, cộng nhận
+ override **thiếu `virtual`**: `spec_overrides_base` (`:9694`) đi chuỗi base của
+ template, so tên trần và kiểu tham số AST (`spec_same_params`, `:9655`). Thứ tự
+ slot không đổi — `vtable_put` thay slot cùng tên trần rồi mới nối thêm.
+- Fixture: `codegen/262_spec_dispatch.vyn` — `D<T> : PB` có `virtual`, `E<T> : PB`
+ không có, `F<T> : PB` chỉ có method không override (`extra`) và overload khác
+ tham số (`id(int32)`).
+- Gate: `sizeof`/layout không đổi; vtable của `F` vẫn đúng hai slot base.
+
+**Trạng thái (2026-12-02): xong** — `@_ZTVD_int32_t_` slot 0 từ `PB::id` thành
+`D_int32_t_::id`, `E` như vậy dù không viết `virtual`, `F` vẫn `[PB::id, PB::val]`
+nên `extra`/`id(int32)` không chiếm slot. Golden: +13 record của fixture mới;
+`13471` check / `1139` fixture / `302` link, stage1/2/self-link
+`24F70AAFCB4892E7E7E07D52805AB26DA913AAAB8D18DC37B73588789EEA0188`.
+
+#### I1d-2 — Mangle bỏ template argument lồng nhau
+
+`mangle_args` (`:8918`) in `a.base` rồi `unsigned`/`const`/`*`, không in
+`a.tpl_n`/`a.tpl_args`, nên argument là template-id bị cắt còn tên trần:
+`W<Box<int32>>` và `W<Box<int64>>` cùng thành `W_Box_`; `find_spec` (`:9656`)
+trả cache của cái tạo trước. Hệ quả: một `%struct.` cho hai kiểu khác kích
+thước — ghi 8 byte vào field 4 byte, không chẩn đoán. Biến thể cùng gốc:
+`W<W<int32>>` → tên `W_W_`, field `T v` tra map ra chính spec đang dựng →
+`%struct.W_W_ = type { %struct.W_W_ }` → LLVM `identified structure type ... is
+recursive` (không có diagnostic ở mức nguồn).
+
+- Sửa: `mangle_one` (`:8883`) in `a.base`, rồi `<`…`>` lồng khi `tpl_n > 0`,
+  rồi mới tới `unsigned`/`const`/`*`; `mangle_args` gọi nó cho từng
+  argument. Dạng phẳng của primitive giữ nguyên.
+- Hai chỗ tra map (`resolve_alias` `:1840`, `substitute_type` `:8962`) chỉ
+  thay entry khi type **không** có argument (`tpl_n == 0`): `Box` trần là
+  injected-class-name của spec đang dựng, còn `Box<int32>` là kiểu khác và
+  phải giữ argument. Một spec chứa chính nó (`Box<T> other` trong `Box<T>`)
+  được `resolve_template_struct_type` (`:10083`) trả về tên spec qua stack
+  `bld_` (`:9848` push) thay vì instantiate lại — nếu không thì đệ quy vô
+  hạn, vì `find_spec` chưa có entry khi các field đang dựng.
+- Fixture: `codegen/263_spec_mangle_nested.vyn` (hai `H<W<i32>>`/`H<W<i64>>`
+  cùng tồn tại, `sizeof` 8/16, ghi/đọc giá trị 64-bit) và
+  `264_spec_nested_spec.vyn` (`W<W<int32>>`, `sizeof` = 4).
+- Gate: tên mangled trong `--llvm` của fixture mới; ba fixture cũ dùng
+  template-id lồng đổi tên trong dump — `hir/template/05_nested_specialization.vyn`
+  (`Box<Box>` → `Box<Box<int32_t>>`), `codegen/212_template_struct_nested.vyn`
+  và `codegen/h10_P1_nested_template_id.vyn` (cùng `Wrap<Box<int32_t>>`); cả
+  ba được re-bless, mọi fixture còn lại không đổi.
+- Rủi ro: `find_spec` cache theo tên — nếu hai tên khác nhau sinh cùng spec
+  thì có hai slot; chấp nhận (giống C++), vì tên khác nghĩa là kiểu khác.
+
+**Trạng thái (2026-12-03): xong** — `H<W<int32_t>>`/`H<W<int64_t>>` thành
+hai specialization (`%struct.H_W_int32_t__` 8 byte, `%struct.H_W_int64_t__`
+16 byte), `sizeof` 8/16 và giá trị 64-bit đọc lại đúng; `W<W<int32_t>>`
+cho `%struct.W_W_int32_t__ = type { %struct.W_int32_t_ }` (`sizeof` 4) thay
+cho struct tự chứa, `W<W<int64_t>>` tương tự (8 byte). Golden: +13 record
+mỗi fixture mới, ba fixture cũ đổi 12 record; `13499` check / `1141`
+fixture / `304` link, stage1/2/self-link `418E451D089F32214066EF6599E272DEA33A40584BE0F39513870CBAC7E3B618`.
+
+#### I1d-3 — Base và field khai báo bằng template-id
+Parser giữ `bt.tpl_args` trong `AType` nhưng `bpool_` (`:224`) là `long*` và
+`push_base`/`base_at` (`:2120`) chỉ đi qua `const char*`, nên bảng base của
+AST rơi về tên trần `D`. `build_structs` (`:4067`) tra `find_struct` với tên
+trần, không có struct `D`, nên `walk_by_value` không thấy base: `%struct.X`
+chỉ còn field riêng (`{ i32 }`), `sizeof` = 4, mọi member kế thừa báo
+`no member`. Cùng gốc, field khai báo bằng template-id (`Box<int32> b;`)
+được member access (`:5658`) trả `resolve_alias` nên `bt.base` là `Box`;
+`h.b.v` báo `'Box' is not a struct type`. Trong
+`instantiate_struct_template` (`:9854`) base cũng được chép lại từ
+`base_name_` thay vì từ `bpool_`, nên `template <typename U> struct E : D<U>`
+mất argument của `U` và `E<int32>` không có field base.
+
+- Sửa 3a: `bpool_` thành `AType*` (48 byte mỗi entry); `push_base(AType)`,
+ `base_type_at(long)` (bounds-check, entry rỗng khi ngoài range), `base_at`
+ giữ kiểu trả `const char*` cho người đọc cũ, `set_base` ghi lại base đã
+ resolve. Call site `:4596` thành `this.push_base(bt);`.
+- `build_structs`: trước `walk_by_value(i)` resolve từng base qua
+ `substitute_type(resolve_alias(base), gmap_base_)` rồi
+ `resolve_template_struct_type` và `set_base` — layout, member lookup và
+ base export cùng thấy một tên spec.
+- `instantiate_struct_template`: base bắt đầu từ
+ `base_type_at(tpl.bstart + bk)` rồi substitute + resolve và `push_base(bt)`;
+ base viết bằng tham số template nhận đúng spec.
+- Member access: `e.type` của field dùng `resolve_template_struct_type` để
+ node giữ tên spec, không cắt còn `Box`; MIR/emitter mới tìm được struct.
+- Fixture: `codegen/265_spec_as_base.vyn` (`struct X : D<int32>`, field kế
+ thừa, `x.id()`, mảng `X[2]`, `Holder { D<int32> d; }` cho đường field
+ template-id) và `codegen/266_template_base_param.vyn` (`E<U> : D<U>`,
+ `sizeof(D<int32>)` = 16, `sizeof(E<int32>)` = 24 — 20 byte field, align 8
+ → 24, stride mảng 24).
+- Gate: `--llvm` của 265/266 có `%struct.D_int32_t_`; mọi fixture cũ không
+ đổi; hai fixture mới được re-bless.
+- Rủi ro: không đổi cách tính layout, chỉ export đúng kiểu; spec làm base
+ vẫn không có RTTI slot theo ghi chú ABI.
+
+**Trạng thái (2026-12-03): xong** — `struct X : D<int32_t_>` có
+`%struct.X = type { i32, i32 }` (`sizeof` 8), `x.v` = 5 và `x.id()` = 5, mảng
+`X[2]` stride 8; `Holder { D<int32_t_> d; }` cho
+`%struct.Holder = type { %struct.D_int32_t_ }` với `h.d.v` = 11;
+`E<int32_t_> : D<int32_t_>` cho `%struct.E_int32_t_ = type { i32, i64, i32 }`
+(`sizeof` 24 — 20 byte field align 8 —, stride mảng 24, `x.b` đọc lại
+9000000000 dạng 64-bit). Golden: +13 record mỗi fixture mới, mọi record cũ
+không đổi; `13527` check / `1143` fixture / `306` link, stage1/2/self-link
+`22F5FFB7146E7073AA748790A59C805B89E1275EE6DC181944044E5AA8D4F1FD`.
+
+#### I1d-4 — Init-list: danh sách phẳng ở HIR
+
+HIR `build_struct_init` giữ `nf = sd.nfields` và `tf = sd.fields[target]` của
+chính struct (`:4709`, `:4792`), còn emitter ghi theo `MStruct.fields`, đã phẳng
+base-trước (`push_hfields`, `mir_builder.vyn:3844`). Hai danh sách chỉ trùng khi
+struct không có base — đúng điều fixture I1c đo. Với base, `DD x = {7}` ghi 7
+vào field của base, `{.b=7}` ghi vào `a`, và `{1,2}` bị báo `too many
+initializers` dù còn 2 field.
+
+- Sửa: dựng danh sách phẳng trong HIR (cùng thứ tự `add_flat_fields`: base
+  depth-first rồi field riêng) và dùng nó cho cả `nf`, `ilini_` và `sd.fields[target]`.
+  Designator tra tên trên danh sách phẳng.
+- Fixture: `codegen/267_init_list_base.vyn` (kế thừa 2 field, positional +
+  designated, giá trị runtime) và `268_init_list_base_poly.vyn` (base đa hình,
+  index +1 đúng).
+- Gate: record của hai fixture mới; I1c `261_init_list_poly.vyn` phải giữ nguyên.
+
+**Trạng thái (2026-12-03): xong** — `X x = {5, 7}` cho `x.v` = 5 / `x.k` = 7,
+`{.v = 3, .k = 9}` ghi đúng hai field, `{.k = 4}` để `v` = 0; `Q q = {4, 6}`
+trên base đa hình ghi `v`/`k` tại GEP index 1/2 và `q.id()` = 4. Golden:
+fixture 1143 → 1145, link 306 → 308, +13 record mỗi fixture, không record cũ
+nào đổi; gate `13555` check / `1145` fixture, stage 1, stage 2 và self-link
+trùng (`E275EE0B...DEB6A1`), CI xanh. I_NOTES round 11; nested init-list
+(`H h = {{11}}`) không parse được và thứ tự designator chưa bị ép — ghi ở
+Limits, ngoài phạm vi I1d-4.
+
+#### I1d-5 — `type_size` thiếu enum, `nullptr_t`, tên mangled
+
+Ba nhánh thiếu trong bảng kích thước HIR (`:1525-1572`), cả ba làm `sizeof`
+lệch `%struct` và bước nhảy con trỏ:
+
+1. **enum** — không có `find_enum`, mọi enum rơi về 4. `enum E8 : int8` → 4
+   (phải 1) và `sizeof(E8)+sizeof(int8)` = 5. Emitter đã đúng từ `:1341`.
+2. **`nullptr_t`** — là `ptr` (8) nhưng không có nhánh → 4; `struct
+   {nullptr_t;int32}` in 16 byte nhưng `sizeof` 8.
+3. **tên mangled** — `find_struct` bỏ qua `spc_*`, nên khi field giữ tên đã
+   mangled thì `type_size` rơi về 4 (cùng họ với I1d-6b; sửa resolve trước để
+   điều kiện này không xảy ra, tra map là hàng rào cuối).
+
+- Sửa: thêm nhánh enum (`underlying`), `nullptr_t` → 8, và `find_struct`/
+  `type_size` tra thêm `find_spec` cho tên mangled.
+- Fixture: `codegen/269_enum_size.vyn` (`E8`/`E64`, struct chứa enum, stride),
+  `270_nullptr_size.vyn` (`sizeof(nullptr_t)`, stride của struct chứa nó).
+  (Case 3 không có fixture riêng: sau I1d-3 nó không còn đường tới.)
+- Gate: `sizeof` của fixture enum dùng bảng HIR, nên record `--hir` cũng đổi.
+
+**Trạng thái (2026-12-03): xong** — `sizeof(E8 : int8)` = 1,
+`sizeof(E64 : int64)` = 8, `sizeof(S { E8; int8 })` = 2,
+`sizeof(T { E64; int32 })` = 16, `sizeof(nullptr_t)` = 8,
+`sizeof(N { nullptr_t; int32 })` = 16; `S[2]` stride 2, `N[2]` stride 16.
+Case 3 không cần code: `find_struct` (`:2179`) đã quét `spc_name_` từ I1d-1
+(`sizeof(W<int64>)` = 16, `sizeof(H { W<int64> w; int32 k; })` = 24), nên thêm
+`find_spec` vào `type_size` là code chết — ghi ở I_NOTES round 12. Golden:
+1145 → 1147, link 308 → 310, +14 check mỗi fixture, không record cũ nào đổi;
+gate `13583` check / `1147` fixture, stage 1, stage 2 và self-link trùng
+(`AA78EF51...484F7E`), CI xanh.
+
+#### I1d-6 — Guard đệ quy cho specialization
+
+`walk_by_value` chỉ chạy trong `build_structs` trên struct AST (`:4057`), không
+chạy cho `spc_*`, và `add_flat_fields` (`:1598`) dùng **một** cặp
+`flat_off_`/`flat_align_` dùng chung nên không reentrant: sub-spec đang được
+layout đọc `spc_size_`=0 (hoặc 4), và spec tự chứa không bị phát hiện. Hai
+biểu hiện đã đo: (a) `Node<T>{Node<T> next;}` tới LLVM rồi chết `is recursive`;
+(b) `struct A { int64 a; W<W<int32>> w; }` bị báo `contains itself by value`
+nhầm (qua gốc mangle I1d-2).
+
+- Sửa: `spc_flat_` là **mảng** theo `gidx` (hoặc đẩy offset/align thành tham
+  số), mỗi lời gọi `layout_spec` dùng cục bộ của mình, và gọi
+  `walk_by_value(gidx)` trước `layout_spec` — `cvis_` đã cấp cho dải `n+k` từ
+  I1c, base/field của spec resolve được cùng một hàm.
+- Fixture: `hir/type/e_58_self_spec.vyn` (`Node<T>` tự chứa → `contains itself
+  by value` ở mức nguồn) và `codegen/271_spec_field_spec.vyn` (spec lồng trong
+  spec, `sizeof` = 16, ghi/đọc).
+- Điều kiện xong: (a) probe `W<W<int32>>` và `Node<T>` không còn đi tới LLVM;
+  (b) `A` ở I1d-6b biên dịch và `sizeof` = 16.
+
+**Trạng thái (2026-12-03): xong** — `layout_spec` (`:9576`) gọi
+`walk_by_value(gidx)` trước khi tính size, nên `Node<T> { T v; Node<T> next; }`
+báo `struct 'Node<int32_t>' contains itself by value` tại field
+(`e_58_self_spec.vyn:8:13`) thay vì đẩy
+`%struct.Node_int32_t_ = { i32, %struct.Node_int32_t_ }` tới LLVM; hai probe
+`Node<int32>`/`W<W<int32>>` không còn đi tới LLVM. Cặp `flat_off_`/`flat_align_`
+được save/restore trong `layout_struct` (`:1825`-`:1829`) và `layout_spec`
+(`:9631`-`:9635`) — chọn "mỗi lời gọi dùng cục bộ của mình" thay vì thêm mảng
+`spc_flat_`. `W<W<int32>>` = 16, `struct A { int64; W<W<int32>> }` = 24,
+`sizeof(Box<int32>)` = 16 (`{ i32, ptr }`), ghi/đọc đủ (fixture 271, 274). Case
+(b) không tái hiện trên `3c1345f`: `A` biên dịch, `sizeof` = 16 — sửa
+mangle-root I1d-2 đã đóng; ghi ở I_NOTES round 13. `05_own_type_field.vyn` đổi
+ngữ nghĩa: `Box<T> other` giờ là lỗi nguồn, 8 record re-bless. Golden: 1147 →
+1150 fixture, link 310 → 312; gate `13622` check / `1150` fixture,
+stage 1, stage 2 và self-link trùng (`03BC50FE...EF3EF3`), CI xanh.
+
+
+#### I1d-7 — Chẩn đoán còn thiếu (không phải layout)
+
+Bốn lỗi chỉ sống ở mức chẩn đoán/kiểu, đo được nhưng không đụng `sizeof`:
+
+1. `private`/`protected` không được kiểm (`o.x` trên member `private` chạy
+   bình thường). Thông tin đã có: `AField.is_private` (`ast.vyn:236`) và
+   `find_struct_range` (`:2146`) chỉ gắn vào bản ghi rỗng.
+2. `static_cast<D*>(pb)` cho `D : PB` báo `cannot convert` (cả struct thường).
+3. `p.member` với `p` là con trỏ: HIR nhận, LLVM chết `invalid getelementptr
+   indices` — phải là diagnostic nguồn `use '->'`.
+4. Method có thân trong `detail::` không được emit → `LNK2001`.
+
+Mỗi mục sửa riêng, fixture riêng: `hir/type/e_59_private_member.vyn`,
+`codegen/272_static_cast_base.vyn`, `hir/type/e_60_dot_on_pointer.vyn`,
+`codegen/273_detail_vtable.vyn`. I1d-7 là breaking với code đang compile sai;
+ghi vào `CHANGELOG` của I6.
+
+**Trạng thái (2026-12-03): xong** — `AField` thêm `is_private`/`is_protected`
+(`ast.vyn:207-208`), 88 byte (`module_io.vyn:765`, pool `parser.vyn:399`,
+`hir_builder.vyn:551`, `:10058` cùng bước 88); `parse_struct_members`
+(`parser.vyn:4408`) mặc định `class` là private và đóng dấu từng field
+(`:4587-4588`). `build_member` từ chối field ngoài struct khai báo
+(`hir_builder.vyn:5806`, `in_member_of` `:4291`): `Box::peek` vẫn đọc
+`this.hidden`, còn `main` báo `'Box::hidden' is private` + cascade
+`left-hand side of assignment is not assignable` (`e_59`, 4 dòng cho 2 field).
+`static_cast` giữa con trỏ lớp liên quan nhận cả hai chiều qua
+`is_base_or_derived` (`:2110`, `:7685-7688`), target resolve spec (`:7636`);
+con trỏ không liên quan vẫn `cannot convert` (`272` chạy 0). `.` trên con trỏ
+thành diagnostic nguồn `use '->'` (`:5785-5789`, `e_60`). Mục 4 không tái
+hiện: parser không có `namespace`, struct tên `detail` có thân virtual vẫn
+link và chạy (`273` trả 0) — ghi ở I_NOTES round 14. Access-control đầy đủ
+(`protected` cross-class, `friend`) để I1d-8. Golden: 1154 fixture, 314 link; gate
+`13672` check, stage 1/2 + self-link trùng (`A38FAA64...D7A`), CI xanh trên
+`33e587c` (cả `pull_request` và `workflow_dispatch`). Breaking của
+bước này đã ghi sớm vào
+`CHANGELOG.md` §0.7.0 (mục `I1d-7`), theo yêu cầu chấp nhận breaking luôn
+thay vì chờ `I6`.
+
+#### I1d-8 — Phần cố ý để lại
+
+Ba chỗ **không** sửa trong I1d, pin bằng fixture để không ai sửa nhầm về sau:
+
+- `sizeof(A[N])` trả cỡ một phần tử (`emitter.vyn:1349-1357`, `hir_builder.vyn:1563-1571`
+  đều kiểm struct trước array) — sửa đúng sẽ làm `sizeof` của array field trên
+  stack tăng gấp N, phải làm cùng lúc với 
+  array-field layout; tách khỏi I1d.
+- `max_align_t` = 16/16 (LLVM x64) trong khi MSVC 8/8: caveat ABI đã ghi `spec/vyn07.md`
+  §3, giữ nguyên.
+- Access-control đầy đủ (`protected` cross-class, `friend`) không thuộc I1d-7.
+- ABI nguồn (`_ZTV<struct>`, không RTTI, tên hàm kiểu MSVC trộn tên kiểu Itanium) là
+  **vi phạm có chủ ý** cả hai ABI, đã ghi ở `spec/deferred.md` §2.3 và dòng 7.x;
+  sửa riêng `_ZTV` thành tên Itanium đúng chuẩn mà không có RTTI chỉ đổi tên
+  symbol, không mở được tương thích C++ — nên làm cùng gói ABI, không làm lẻ.
+
+Fixture pin: `hir/type/sizeof_array.vyn` (kỳ vọng = cỡ phần tử, có chú thích
+lý do), `hir/type/sizeof_max_align.vyn` (16/16).
+
+**Trạng thái (2026-12-03): xong** — hai fixture pin, không đổi code:
+`hir/type/sizeof_array.vyn` (`sizeof(xs)` cho `int32 xs[3]` = **4** = cỡ phần
+tử; `sizeof(Pair ps[4])` = 8) và `hir/type/sizeof_max_align.vyn`
+(`sizeof`/`alignof` `max_align_t` = 16, `{max_align_t, int8}` = 32). Đo lại
+thì thấy dạng ở bảng `:320` — `sizeof(int32[3])` — **không viết được**:
+`sizeof(<array type>)` là `expected ')' after sizeof type`, field mảng là
+`expected ';' after field declaration`; chỉ biến cục bộ `T name[N]` mang
+`array_size`. Fixture pin đúng cái đo được. Hướng khác từng nghi — phần tử
+rộng hơn field đầu (`W ws[3]`, `sizeof(W)` = 16) — **không phải** lỗi: IR
+là `alloca [3 x %struct.W]` và GEP `{i32 0, i32 k}`, bước nhảy đúng 16, `s8`/
+`s9`/`s12` chạy 0. Golden 1154 → 1156 fixture, `314` link không đổi; gate
+`13694` check, stage 1/2 + self-link trùng (`AC37335F...B690ED26`), CI
+xanh trên `c94b0fe` (cả `pull_request` và `workflow_dispatch`).
+Ghi ở I_NOTES round 15.
+
+**Gate cho từng bước**: `build.ps1 -TempRoot <dir> -SelfLink -Golden` sau mỗi
+bước; con số `checks`/`fixtures` tăng theo số fixture của bước đó. Chuỗi SHA
+stage1/2/self-link phải khác bước trước (mỗi bước đổi code). Cập nhật bảng
+này với số đo thật khi bước đó xong, giống cách I1b/I1c đã làm.
 
 ### I2 — Đo trước khi sửa
 
@@ -325,13 +723,15 @@ ownership link hai chiều; không trang nào còn hứa provenance trong 0.7.
 
 1. `buildinfo.vyn:19` → `0.7.0`, `build.ps1:52` → `0.7.0`, comment `:23`/`:40`,
    ví dụ ở `bootstrap/README.md:46`.
-2. `CHANGELOG.md` mục `0.7.0`: mọi breaking (I1 drops, I3b) theo dạng *cũ → mới*, kèm
-   hướng migrate; mọi tính năng mới (`static_assert`, trừ con trỏ trong `unsafe`,
-   `unverified { }`).
+2. `CHANGELOG.md` mục `0.7.0`: đã có sẵn mục `I1d-7` (breaking, ghi ở
+   `I1d-7`); bổ sung các breaking còn lại (I1 drops, I1b `sizeof` của struct
+   kế thừa và `new` trên struct đa hình, I3b) theo dạng *cũ → mới*, kèm
+   hướng migrate; mọi tính năng mới (`static_assert`, trừ con trỏ trong
+   `unsafe`, `unverified { }`).
 3. README + `docs/` index: bỏ mọi câu *chưa có*; ghi rõ lộ trình 7.x (§8).
 4. Chạy 7 cổng §6; tag `0.7.0` (khi user yêu cầu).
 
-**Gate**: 7/7 cổng xanh, `I_NOTES.md` đủ 8 mục.
+**Gate**: 7/7 cổng xanh, `I_NOTES.md` đủ 9 mục (I0, I1, I1b, I2, I3, I3b, I4, I5, I6).
 **Không làm**: không đổi ngôn ngữ sau I3b; không nhét việc của `I7`+ vào 0.7.0.
 
 ---
@@ -376,6 +776,7 @@ nghĩa ownership. Mỗi bản 7.x mở **đúng một gói** `I<n>` với cùng 
 | 0.7.2 | **I8** | provenance side-table + note dataflow + `--warn-unverified-escape` | sau I7 (cần summary callee) |
 | 0.7.3 | **I9** | `has_mutable` → counter, borrow lồng nhau đúng nghĩa | I3b đã ổn định ít nhất một bản |
 | 0.7.4 | **I10** | C2: `unsafe` thôi tắt bounds check (hoặc định nghĩa lại bằng lời) | chốt ngữ nghĩa `unsafe` cho array |
+| 0.7.5 | **I11** | **ABI nguồn**: vtable/RTTI/tên mangled theo **một** chuẩn (Itanium là ứng viên) + fixture ABI | có object C++ đa hình đi qua biên giới — xem `spec/deferred.md` §2.3 |
 | 0.7.n | **I<n>** | lambda/closure + function pointer — **chờ thiết kế**, không phải bị loại (self-host không cần; câu hỏi mở ở [spec/deferred.md](file:///d:/project/Vyn/ivyc/spec/deferred.md)) | thiết kế xong mới mở gói |
 | 0.7.n | **I<n>** | mọi thứ ngôn ngữ phát sinh trong lúc làm | ghi vào bảng này, **không** nhét vào bản đang chạy |
 

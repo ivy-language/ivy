@@ -1,0 +1,18 @@
+// `nullptr_t` is a pointer, but the size table (`hir_builder.vyn:1547`) only
+// looked at `ptr_depth` and no scalar branch named the type, so
+// `sizeof(nullptr_t)` was 4 and `struct N { nullptr_t p; int32 k; }` sized 8
+// while the emitter printed `%struct.N = type { ptr, i32 }` (16 bytes).
+// `nullptr_t` now sizes 8 and the struct strides 16.
+struct N { nullptr_t p; int32 k; };
+int32 main() {
+    if (sizeof(nullptr_t) != 8) { return 1; }
+    if (sizeof(N) != 16) { return 2; }
+    N n;
+    n.k = 5;
+    if (n.k != 5) { return 3; }
+    N a[2];
+    a[1].k = 9;
+    if (a[1].k != 9) { return 4; }
+    if (sizeof(a[0]) != 16) { return 5; }
+    return 0;
+}

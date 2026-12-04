@@ -1,0 +1,42 @@
+// I1d-7: `static_cast<D*>(pb)` for `D : PB` reported `cannot convert`
+// because the pointer-to-pointer rule only accepted the exact same base
+// name or `void`. The subset now follows single inheritance in both
+// directions, for ordinary structs and for specializations.
+struct PB {
+    int32 b;
+};
+struct D : PB {
+    int32 d;
+};
+template <typename T> struct TB {
+    T b;
+};
+template <typename T> struct TD : TB<T> {
+    T d;
+};
+int32 main() {
+    D obj;
+    obj.b = 1;
+    obj.d = 2;
+    TD<int32> spec;
+    spec.b = 3;
+    spec.d = 4;
+    int32 ok = 0;
+    unsafe {
+        PB* pb = static_cast<PB*>(&obj);
+        D* pd = static_cast<D*>(pb);
+        TB<int32>* tb = static_cast<TB<int32>*>(&spec);
+        TD<int32>* td = static_cast<TD<int32>*>(tb);
+        if (pd->d == 2 && pd->b == 1) {
+            ok = ok + 1;
+        }
+        if (td->d == 4 && td->b == 3) {
+            ok = ok + 1;
+        }
+        PB* nullb = static_cast<PB*>(pd);
+        if (nullb == pb) {
+            ok = ok + 1;
+        }
+    }
+    return ok - 3;
+}

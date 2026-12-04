@@ -1,0 +1,13 @@
+// A specialization can be recursive too: `Node<int32>` holds itself by
+// value. The layout of a spec skipped the cycle walk `build_structs` runs
+// for parser structs, so the field was exported as the spec's own type and
+// the LLVM verifier reported "identified structure type ... is recursive"
+// instead of a source diagnostic.
+template <typename T> struct Node {
+    T v;
+    Node<T> next;
+};
+int32 main() {
+    Node<int32> n;
+    return 0;
+}

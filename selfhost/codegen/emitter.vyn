@@ -1285,7 +1285,7 @@ export struct Emitter {
         // constant, so it denotes `ptr` like `nullptr_t`.  Spelling it `i8`
         // made `auto a = nullptr` allocate an integer slot.
         if (this.streq(t.base, "nullptr")) return "ptr";
-        if (this.streq(t.base, "max_align_t")) return "i8";
+    if (this.streq(t.base, "max_align_t")) return "i128";
         return "i8";
     }
 
@@ -1307,13 +1307,21 @@ export struct Emitter {
 
     // H6.2n: mirror of CodeGen::sizeofType, used by `new T` to size the
     // allocation.  `sizeof(T)` itself is folded to a literal by the HIR
-    // builder, so this helper exists only for the emitter.  A struct is the
-    // sum of its field sizes rounded up to 8 (Vyn's simple layout); an enum
-    // is the size of its underlying integer type.
+    // builder, so this helper exists only for the emitter.  A struct is its
+    // laid-out size (`struct_size`); an enum is the size of its underlying
+    // integer type.
     long sizeof_type(AType t) {
+        // I1 review: a pointer is 8 bytes whatever its base type.  The scalar
+        // table below keys on `base` only, so `int32*` used to come back as 4
+        // here.  That made `new Pair` under-allocate when Pair holds pointers
+        // and made `p - q` divide a struct pointee by half its stride.
+        if (t.ptr_depth > 0 || t.is_ref != 0) {
+            return 8;
+        }
         if (this.streq(t.base, "bool") || this.streq(t.base, "char")) return 1;
         if (this.streq(t.base, "short")) return 2;
-        if (this.streq(t.base, "int") || this.streq(t.base, "float")) return 4;
+        if (this.streq(t.base, "int") || this.streq(t.base, "unsigned") ||
+            this.streq(t.base, "float")) return 4;
         if (this.streq(t.base, "int8_t") || this.streq(t.base, "uint8_t")) return 1;
         if (this.streq(t.base, "int16_t") || this.streq(t.base, "uint16_t")) return 2;
         if (this.streq(t.base, "int32_t") || this.streq(t.base, "uint32_t") ||
@@ -1325,6 +1333,11 @@ export struct Emitter {
             this.streq(t.base, "uint128_t")) return 16;
         if (this.streq(t.base, "size_t") || this.streq(t.base, "ptrdiff_t") ||
             this.streq(t.base, "uptr_t")) return 8;
+        // I1b: `max_align_t` is the widest scalar alignment the runtime
+        // hands out -- 16 bytes, which is what the HIR folds for
+        // `sizeof(max_align_t)`. The printed type used to be `i8`, so the
+        // layout said 1 byte per element while `sizeof` said 16.
+        if (this.streq(t.base, "max_align_t")) return 16;
         long en = this.find_enum(t.base);
         if (en >= 0) {
             AType ut;
@@ -1335,26 +1348,98 @@ export struct Emitter {
         }
         long si = this.find_struct(t.base);
         if (si >= 0) {
-            MStruct s;
-            unsafe {
-                s = this.mu->structs[si];
-            }
-            // H6.2y: the vptr occupies the first 8 bytes.
-            long total = 0;
-            if (s.is_poly != 0) {
-                total = 8;
-            }
-            long j = 0;
-            unsafe {
-                while (j < s.nfields) {
-                    total = total + this.sizeof_type(s.fields[j].type);
-                    j = j + 1;
-                }
-            }
-            total = ((total + 7) / 8) * 8;
-            return total;
+            return this.struct_size(si);
+        }
+        if (t.array_size > 0) {
+            AType elem = t;
+            elem.array_size = 0;
+            return this.sizeof_type(elem) * t.array_size;
         }
         return 8;
+    }
+
+    // Round `v` up to a multiple of the alignment `a`.
+    long align_up(long v, long a) {
+        if (a <= 1) {
+            return v;
+        }
+        long r = v % a;
+        if (r == 0) {
+            return v;
+        }
+        return v + (a - r);
+    }
+
+    // The alignment of a type: a pointer or reference is 8, a struct uses its
+    // laid-out alignment, an array its element's, a scalar its own size.
+    long sizeof_align(AType t) {
+        if (t.ptr_depth > 0 || t.is_ref != 0) {
+            return 8;
+        }
+        long si = this.find_struct(t.base);
+        if (si >= 0) {
+            return this.struct_align(si);
+        }
+        if (t.array_size > 0) {
+            AType elem = t;
+            elem.array_size = 0;
+            return this.sizeof_align(elem);
+        }
+        return this.sizeof_type(t);
+    }
+
+    // The alignment of a struct as the emitter prints it: the vptr when
+    // polymorphic, then every field (the inherited ones are already flattened
+    // to the front of `MStruct.fields`, so no base walk is needed).
+    long struct_align(long si) {
+        MStruct s;
+        unsafe {
+            s = this.mu->structs[si];
+        }
+        long a = 1;
+        if (s.is_poly != 0) {
+            a = 8;
+        }
+        long j = 0;
+        unsafe {
+            while (j < s.nfields) {
+                long fa = this.sizeof_align(s.fields[j].type);
+                if (fa > a) {
+                    a = fa;
+                }
+                j = j + 1;
+            }
+        }
+        return a;
+    }
+
+    // The size of a struct as `%struct.Name` is printed: the vptr when
+    // polymorphic, then every field in `MStruct.fields` order, each aligned to
+    // its natural alignment, the total rounded up to the struct alignment.
+    // This is the stride the opaque `getelementptr` applies to `p + n`, so
+    // `p + n`, `p - q` and `new T` cannot disagree.  A base subobject is not a
+    // separate component: the emitter prints inherited fields flattened, so
+    // walking `MStruct.bnames` here would describe a layout that is never
+    // emitted.  `{i8, i32, i8}` is 12, not 8.
+    long struct_size(long si) {
+        MStruct s;
+        unsafe {
+            s = this.mu->structs[si];
+        }
+        long off = 0;
+        if (s.is_poly != 0) {
+            off = 8;
+        }
+        long j = 0;
+        unsafe {
+            while (j < s.nfields) {
+                AType ft = s.fields[j].type;
+                off = this.align_up(off, this.sizeof_align(ft));
+                off = off + this.sizeof_type(ft);
+                j = j + 1;
+            }
+        }
+        return this.align_up(off, this.struct_align(si));
     }
 
     // Returns the bit width of an integer LLVM type ("i8" -> 8, "ptr" -> 64),
@@ -2902,6 +2987,29 @@ export struct Emitter {
                                  rhs.type.is_unsigned != 0 ? 1 : 0,
                                  e.line, e.col);
 
+        // A7 (I1): `p - q` (both operands pointers) is the distance in
+        // elements: (ptrtoint p - ptrtoint q) / sizeof(*p).  The casts above
+        // already produced the two i64 addresses.
+        if (is_ptr != 0 && this.streq(e.sval, "-") &&
+            lhs.type.ptr_depth > 0 && rhs.type.ptr_depth > 0) {
+            VRef diff = this.emit_binop("sub", "i64", lc, rc);
+            AType elem = lhs.type;
+            elem.ptr_depth = elem.ptr_depth - 1;
+            elem.array_size = 0;
+            if (elem.ptr_depth == 0 && this.streq(elem.base, "void")) {
+                elem.base = "char";
+            }
+            // `sizeof_type` sizes a pointer as 8 and a struct by its laid-out
+            // size, i.e. the same stride the opaque `getelementptr` applies to
+            // `p + n`; `void*` was rewritten to `char*` above.
+            long sz = this.sizeof_type(elem);
+            if (sz <= 1) {
+                return diff;
+            }
+            VRef szv = this.imm(sz);
+            return this.emit_binop("sdiv", "i64", diff, szv);
+        }
+
         if (is_ptr != 0 &&
             (this.streq(e.sval, "+") || this.streq(e.sval, "-"))) {
             return this.lower_ptr_arith(e, lhs, rhs);
@@ -4215,70 +4323,77 @@ export struct Emitter {
         this.out_long(sz);
         this.ps(")");
         this.nl();
-        if (e.an > 0) {
-            // H10.5 (C3): a struct aggregate is initialized field by field
-            // (remaining fields zeroed), not by storing args[0] as the whole
-            // `T` -- that was invalid IR for every struct `new`.
-            long si = this.find_struct(target.base);
-            if (si >= 0) {
-                MStruct sd;
-                unsafe {
-                    sd = this.mu->structs[si];
-                }
-                this.ps("store ");
-                this.ps(this.llvm_type(target, 0));
-                this.ps(" zeroinitializer, ptr ");
-                this.emit_val(t);
-                this.nl();
-                long i = 0;
-                while (i < e.an && i < sd.nfields) {
-                    long ai = -1;
-                    unsafe {
-                        ai = this.mu->args[e.astart + i];
-                    }
-                    MField fld;
-                    MExpr elem;
-                    unsafe {
-                        fld = sd.fields[i];
-                        elem = this.mu->exprs[ai];
-                    }
-                    VRef v = this.lower_expr(ai);
-                    VRef c = this.emit_cast(v, this.llvm_type(elem.type, 1),
-                                            this.llvm_type(fld.type, 0),
-                                            elem.type.is_unsigned != 0 ? 1 : 0,
-                                            e.line, e.col);
-                    VRef gep = this.new_temp();
-                    this.emit_val(gep);
-                    this.ps(" = getelementptr ");
-                    this.ps(this.llvm_type(target, 0));
-                    this.ps(", ptr ");
-                    this.emit_val(t);
-                    this.ps(", i32 0, i32 ");
-                    this.out_long(i);
-                    this.nl();
-                    this.ps("store ");
-                    this.ps(this.llvm_type(fld.type, 0));
-                    this.ps(" ");
-                    this.emit_val(c);
-                    this.ps(", ptr ");
-                    this.emit_val(gep);
-                    this.nl();
-                    i = i + 1;
-                }
-            } else {
+        // I1b: a struct aggregate is initialized field by field (remaining
+        // fields zeroed), not by storing args[0] as the whole `T` -- that was
+        // invalid IR for every struct `new`.
+        long si = this.find_struct(target.base);
+        if (si >= 0) {
+            MStruct sd;
+            unsafe {
+                sd = this.mu->structs[si];
+            }
+            this.ps("store ");
+            this.ps(this.llvm_type(target, 0));
+            this.ps(" zeroinitializer, ptr ");
+            this.emit_val(t);
+            this.nl();
+            // I1b: the printed type of a polymorphic struct starts with the
+            // vptr, which is not one of `sd.fields`, so argument 0 used to be
+            // stored over it; and a heap object never got a vtable at all
+            // (the alloca path did). `init_vptr` now writes it for `new` too.
+            this.init_vptr(t, target, e.line, e.col);
+            long slot_base = 0;
+            if (sd.is_poly != 0) {
+                slot_base = 1;
+            }
+            long i = 0;
+            while (i < e.an && i < sd.nfields) {
                 long ai = -1;
                 unsafe {
-                    ai = this.mu->args[e.astart];
+                    ai = this.mu->args[e.astart + i];
+                }
+                MField fld;
+                MExpr elem;
+                unsafe {
+                    fld = sd.fields[i];
+                    elem = this.mu->exprs[ai];
                 }
                 VRef v = this.lower_expr(ai);
-                this.ps("store ");
+                VRef c = this.emit_cast(v, this.llvm_type(elem.type, 1),
+                    this.llvm_type(fld.type, 0),
+                    elem.type.is_unsigned != 0 ? 1 : 0,
+                    e.line, e.col);
+                VRef gep = this.new_temp();
+                this.emit_val(gep);
+                this.ps(" = getelementptr ");
                 this.ps(this.llvm_type(target, 0));
-                this.ps(" ");
-                this.emit_val(v);
                 this.ps(", ptr ");
                 this.emit_val(t);
+                this.ps(", i32 0, i32 ");
+                this.out_long(i + slot_base);
                 this.nl();
+                this.ps("store ");
+                this.ps(this.llvm_type(fld.type, 0));
+                this.ps(" ");
+                this.emit_val(c);
+                this.ps(", ptr ");
+                this.emit_val(gep);
+                this.nl();
+                i = i + 1;
             }
+        } else if (e.an > 0) {
+            long ai = -1;
+            unsafe {
+                ai = this.mu->args[e.astart];
+            }
+            VRef v = this.lower_expr(ai);
+            this.ps("store ");
+            this.ps(this.llvm_type(target, 0));
+            this.ps(" ");
+            this.emit_val(v);
+            this.ps(", ptr ");
+            this.emit_val(t);
+            this.nl();
         }
         return t;
     }
@@ -4321,6 +4436,15 @@ export struct Emitter {
         this.ps(" zeroinitializer, ptr ");
         this.emit_val(slot);
         this.nl();
+ // I1c: the vptr is not a field, so it is written after the zero
+ // store and every element index is shifted by one. Before this the
+ // first initializer was stored into the vptr slot and then erased by
+ // the vtable write, silently dropping the value.
+ this.init_vptr(slot, il.type, il.line, il.col);
+ long slot_base = 0;
+ if (sd.is_poly != 0) {
+  slot_base = 1;
+ }
         long i = 0;
         while (i < il.an && i < sd.nfields) {
             long ei = -1;
@@ -4349,7 +4473,7 @@ export struct Emitter {
                 this.ps(", ptr ");
                 this.emit_val(slot);
                 this.ps(", i32 0, i32 ");
-                this.out_long(i);
+ this.out_long(i + slot_base);
                 this.nl();
                 this.ps("store ");
                 this.ps(fieldTy);

@@ -1,0 +1,23 @@
+// A specialization inherits its bases' fields, so `sizeof` must use the
+// same flat run (vptr first) as the `%struct.` the emitter prints; summing
+// whole base subobjects made it 32 while the printed type was 16.
+struct PB {
+    virtual int32 id() { return 11; }
+    int32 a;
+};
+template <typename T> struct D : PB { T y; };
+int32 main() {
+    D<int32> d;
+    d.a = 3;
+    d.y = 4;
+    int32 r = 0;
+    if (sizeof(PB) == 16) { r = r + 1; }
+    if (sizeof(D<int32>) == 16) { r = r + 1; }
+    unsafe {
+        D<int32>* p = &d;
+        if ((int64)(p + 1) - (int64)p == 16) { r = r + 1; }
+    }
+    if (d.a == 3 && d.y == 4) { r = r + 1; }
+    if (r != 4) { return 1; }
+    return 0;
+}

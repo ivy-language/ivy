@@ -3410,7 +3410,7 @@ function Box<int32_t>::get
       member . value
         this
 
-@@ selfhost/corpus/codegen/212_template_struct_nested.vyn 772 0
+@@ selfhost/corpus/codegen/212_template_struct_nested.vyn 808 0
 function printf [extern "C"]
   return int(const char* fmt)
   (declaration only)
@@ -3418,7 +3418,7 @@ function printf [extern "C"]
 function main
   return int32_t()
   block
-    decl Wrap<Box> w
+    decl Wrap<Box<int32_t>> w
     expr
       assign '=' : int32_t
         member . value
@@ -3432,7 +3432,7 @@ function main
           member . inner
             ident w
         member . value
-          call 'Wrap<Box>::outer' : Box<int32_t>
+          call 'Wrap<Box<int32_t>>::outer' : Box<int32_t>
             ident w
     return
       int 0
@@ -3444,8 +3444,8 @@ function Box<int32_t>::get
       member . value
         this
 
-function Wrap<Box>::outer
-  return Box<int32_t>(Wrap<Box>& this)
+function Wrap<Box<int32_t>>::outer
+  return Box<int32_t>(Wrap<Box<int32_t>>& this)
   block
     return
       member . inner
@@ -8475,7 +8475,7 @@ function f
     decl int32_t a =
       int 16
     decl int32_t b =
-      int 32
+      int 16
 
 @@ selfhost/corpus/hir/constexpr/16_float_literal_rendering.vyn 379 0
 function f
@@ -13866,12 +13866,12 @@ function Box<int32_t>::get
       member . value
         this
 
-@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 80 0
+@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 89 0
 function f
   return void()
   block
     decl Box<int32_t> b
-    decl Box<Box> c
+    decl Box<Box<int32_t>> c
 
 @@ selfhost/corpus/hir/template/05_nontype_param.vyn 138 0
 function f
@@ -13916,12 +13916,8 @@ function Box<int32_t>::get
       member . value
         this
 
-@@ selfhost/corpus/hir/template/05_own_type_field.vyn 60 0
-function f
-  return void()
-  block
-    decl Box<int32_t> b
-
+@@ selfhost/corpus/hir/template/05_own_type_field.vyn 111 1
+selfhost/corpus/hir/template/05_own_type_field.vyn:6:52: error: struct 'Box<int32_t>' contains itself by value
 @@ selfhost/corpus/hir/template/05_param_type.vyn 50 0
 function f
   return void(Box<int32_t> b)
@@ -15515,8 +15511,8 @@ selfhost/corpus/hir/type/e_08_binary_logical_struct.vyn:8:16: error: '&&' expect
 selfhost/corpus/hir/type/e_09_binary_shift_string.vyn:4:25: error: '<<' expects integer operands
 @@ selfhost/corpus/hir/type/e_10_binary_mod_float.vyn 93 1
 selfhost/corpus/hir/type/e_10_binary_mod_float.vyn:3:18: error: '%' expects integer operands
-@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 117 1
-selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: pointer subtraction is not supported in the Vyn subset
+@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 93 1
+selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: '-' between incompatible types
 @@ selfhost/corpus/hir/type/e_12_binary_ptr_add_struct.vyn 111 1
 selfhost/corpus/hir/type/e_12_binary_ptr_add_struct.vyn:10:20: error: '+' with pointer and non-numeric operand
 @@ selfhost/corpus/hir/type/e_13_assign_const.vyn 91 1
@@ -20979,11 +20975,11 @@ function main
           ident m
         int 20
 
-@@ selfhost/corpus/codegen/h10_P1_nested_template_id.vyn 238 0
+@@ selfhost/corpus/codegen/h10_P1_nested_template_id.vyn 247 0
 function main
   return int32_t()
   block
-    decl Wrap<Box> w
+    decl Wrap<Box<int32_t>> w
     expr
       assign '=' : int32_t
         member . v
@@ -21365,6 +21361,2366 @@ function main
       block
         return
           int 1
+    return
+      int 0
+
+@@ selfhost/corpus/parser/err/i1_constinit.vyn 142 1
+selfhost/corpus/parser/err/i1_constinit.vyn:1:1: error: constinit is not supported in the Vyn subset; use 'const' with a constant initializer
+@@ selfhost/corpus/parser/err/i1_exceptions.vyn 871 1
+selfhost/corpus/parser/err/i1_exceptions.vyn:2:15: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:3:5: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:5:7: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:7:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:8:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:9:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+@@ selfhost/corpus/parser/err/i1_final.vyn 132 1
+selfhost/corpus/parser/err/i1_final.vyn:1:13: error: 'final' is not supported in the Vyn subset; 0.7 has no devirtualization policy
+@@ selfhost/corpus/parser/err/i1_goto.vyn 340 1
+selfhost/corpus/parser/err/i1_goto.vyn:2:15: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:3:5: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:4:5: error: expected ';' after expression
+@@ selfhost/corpus/parser/err/i1_union.vyn 683 1
+selfhost/corpus/parser/err/i1_union.vyn:1:1: error: unions are not supported in the Vyn subset; use a struct with a tag field and a switch
+selfhost/corpus/parser/err/i1_union.vyn:3:14: error: expected '(' after function name 'f'
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected ',' between parameters
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected ',' between parameters
+@@ selfhost/corpus/parser/err/i1_using_namespace.vyn 145 1
+selfhost/corpus/parser/err/i1_using_namespace.vyn:1:7: error: 'using namespace' is not supported in the Vyn subset; import the module explicitly
+@@ selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn 118 1
+selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn:2:5: error: static assertion failed: "one plus one is two"
+@@ selfhost/corpus/hir/type/e_55_ptr_add.vyn 241 1
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:22: error: adding two pointers is not supported in the Vyn subset
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:9: error: cannot initialize variable 'r' of type 'int32_t*' with a value of type 'int'
+@@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn 92 0
+function main
+  return int32_t()
+  block
+    null
+    null
+    null
+    return
+      int 0
+
+@@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn 127 1
+selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn:3:5: error: static_assert condition is not a constant expression
+@@ selfhost/corpus/codegen/250_ptr_sub.vyn 1154 0
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl int32_t v =
+          int 7
+        decl int32_t* p =
+          prefix '&' : int32_t*
+            ident v
+        decl int32_t* q =
+          binary '+' : int32_t*
+            ident p
+            int 3
+        decl int64_t d =
+          binary '-' : int64_t
+            ident q
+            ident p
+        if
+          binary '!=' : bool
+            ident d
+            int 3
+          block
+            return
+              int 1
+        decl int64_t* lp =
+          C-cast
+            ident p
+        decl int64_t* lq =
+          binary '+' : int64_t*
+            ident lp
+            int 2
+        decl int64_t e =
+          binary '-' : int64_t
+            ident lq
+            ident lp
+        if
+          binary '!=' : bool
+            ident e
+            int 2
+          block
+            return
+              int 2
+        decl int64_t z =
+          binary '-' : int64_t
+            ident p
+            ident p
+        if
+          binary '!=' : bool
+            ident z
+            int 0
+          block
+            return
+              int 3
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 1127 0
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl int32_t v =
+          int 7
+        decl int32_t* cell =
+          prefix '&' : int32_t*
+            ident v
+        decl int32_t** base =
+          prefix '&' : int32_t**
+            ident cell
+        decl int32_t** q =
+          binary '+' : int32_t**
+            ident base
+            int 1
+        decl int64_t d =
+          binary '-' : int64_t
+            ident q
+            ident base
+        if
+          binary '!=' : bool
+            ident d
+            int 1
+          block
+            return
+              int 1
+        decl void* vp =
+          C-cast
+            prefix '&' : int32_t*
+              ident v
+        decl void** vb =
+          prefix '&' : void**
+            ident vp
+        decl void** vq =
+          binary '+' : void**
+            ident vb
+            int 2
+        decl int64_t e =
+          binary '-' : int64_t
+            ident vq
+            ident vb
+        if
+          binary '!=' : bool
+            ident e
+            int 2
+          block
+            return
+              int 2
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 793 0
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl Pair p
+        decl Pair* p0 =
+          prefix '&' : Pair*
+            ident p
+        decl int64_t d =
+          binary '-' : int64_t
+            binary '+' : Pair*
+              ident p0
+              int 1
+            ident p0
+        if
+          binary '!=' : bool
+            ident d
+            int 1
+          block
+            return
+              int 9
+        decl Pair* q =
+          new : Pair*
+        decl int64_t e =
+          binary '-' : int64_t
+            binary '+' : Pair*
+              ident q
+              int 1
+            ident q
+        if
+          binary '!=' : bool
+            ident e
+            int 1
+          block
+            return
+              int 10
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/253_struct_layout.vyn 1289 0
+function main
+  return int32_t()
+  block
+    null
+    null
+    null
+    unsafe
+      block
+        decl P p
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : P*
+                prefix '&' : P*
+                  ident p
+                int 1
+              prefix '&' : P*
+                ident p
+            int 1
+          block
+            return
+              int 1
+        decl N n
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : N*
+                prefix '&' : N*
+                  ident n
+                int 1
+              prefix '&' : N*
+                ident n
+            int 1
+          block
+            return
+              int 2
+        decl Q* q =
+          new : Q*
+        expr
+          assign '=' : int8_t
+            member -> a
+              ident q
+            int 1
+        expr
+          assign '=' : int32_t
+            member -> b
+              ident q
+            int 2
+        expr
+          assign '=' : int8_t
+            member -> c
+              ident q
+            int 3
+        if
+          binary '!=' : bool
+            member -> c
+              ident q
+            int 3
+          block
+            return
+              int 3
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/254_struct_inherit.vyn 2910 0
+function Poly::f
+  return void(Poly& this)
+  block
+
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl C1 c1
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : C1*
+                prefix '&' : C1*
+                  ident c1
+                int 1
+              prefix '&' : C1*
+                ident c1
+            int 1
+          block
+            return
+              int 1
+        decl C2 c2
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : C2*
+                prefix '&' : C2*
+                  ident c2
+                int 1
+              prefix '&' : C2*
+                ident c2
+            int 1
+          block
+            return
+              int 2
+        decl L3 l3
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : L3*
+                prefix '&' : L3*
+                  ident l3
+                int 1
+              prefix '&' : L3*
+                ident l3
+            int 1
+          block
+            return
+              int 3
+        decl PolyD pd
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : PolyD*
+                prefix '&' : PolyD*
+                  ident pd
+                int 1
+              prefix '&' : PolyD*
+                ident pd
+            int 1
+          block
+            return
+              int 4
+        decl C2* q =
+          new : C2*
+        expr
+          assign '=' : int32_t
+            member -> a
+              ident q
+            int 1
+        expr
+          assign '=' : int16_t
+            member -> b
+              ident q
+            int 2
+        expr
+          assign '=' : int8_t
+            member -> c
+              ident q
+            int 3
+        if
+          binary '!=' : bool
+            member -> a
+              ident q
+            int 1
+          block
+            return
+              int 5
+        if
+          binary '!=' : bool
+            member -> b
+              ident q
+            int 2
+          block
+            return
+              int 6
+        if
+          binary '!=' : bool
+            member -> c
+              ident q
+            int 3
+          block
+            return
+              int 7
+        decl PolyD* p =
+          new : PolyD*
+        expr
+          assign '=' : int32_t
+            member -> x
+              ident p
+            int 8
+        expr
+          assign '=' : int32_t
+            member -> y
+              ident p
+            int 9
+        if
+          binary '!=' : bool
+            member -> x
+              ident p
+            int 8
+          block
+            return
+              int 8
+        if
+          binary '!=' : bool
+            member -> y
+              ident p
+            int 9
+          block
+            return
+              int 9
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 3238 0
+function P::f
+  return void(P& this)
+  block
+
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl L l
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : L*
+                prefix '&' : L*
+                  ident l
+                int 1
+              prefix '&' : L*
+                ident l
+            int 1
+          block
+            return
+              int 1
+        expr
+          assign '=' : int32_t
+            member . g
+              ident l
+            int 111
+        expr
+          assign '=' : int16_t
+            member . m
+              ident l
+            int 222
+        expr
+          assign '=' : int8_t
+            member . l
+              ident l
+            int 33
+        if
+          binary '!=' : bool
+            member . g
+              ident l
+            int 111
+          block
+            return
+              int 2
+        if
+          binary '!=' : bool
+            member . m
+              ident l
+            int 222
+          block
+            return
+              int 3
+        if
+          binary '!=' : bool
+            member . l
+              ident l
+            int 33
+          block
+            return
+              int 4
+        decl L* p =
+          new : L*
+        expr
+          assign '=' : int32_t
+            member -> g
+              ident p
+            int 111
+        expr
+          assign '=' : int16_t
+            member -> m
+              ident p
+            int 222
+        expr
+          assign '=' : int8_t
+            member -> l
+              ident p
+            int 33
+        if
+          binary '!=' : bool
+            member -> g
+              ident p
+            int 111
+          block
+            return
+              int 5
+        if
+          binary '!=' : bool
+            member -> m
+              ident p
+            int 222
+          block
+            return
+              int 6
+        if
+          binary '!=' : bool
+            member -> l
+              ident p
+            int 33
+          block
+            return
+              int 7
+        decl R r
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : R*
+                prefix '&' : R*
+                  ident r
+                int 1
+              prefix '&' : R*
+                ident r
+            int 1
+          block
+            return
+              int 8
+        expr
+          assign '=' : int32_t
+            member . x
+              ident r
+            int 1
+        expr
+          assign '=' : int32_t
+            member . y
+              ident r
+            int 2
+        expr
+          assign '=' : int32_t
+            member . z
+              ident r
+            int 3
+        if
+          binary '!=' : bool
+            member . x
+              ident r
+            int 1
+          block
+            return
+              int 9
+        if
+          binary '!=' : bool
+            member . y
+              ident r
+            int 2
+          block
+            return
+              int 10
+        if
+          binary '!=' : bool
+            member . z
+              ident r
+            int 3
+          block
+            return
+              int 11
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/256_new_poly_args.vyn 1716 0
+function Base::id
+  return int32_t(Base& this)
+  block
+    return
+      int 1
+
+function Derived::id
+  return int32_t(Derived& this)
+  block
+    return
+      int 2
+
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl Base* b =
+          new : Base*
+            int 5
+        if
+          binary '!=' : bool
+            member -> x
+              ident b
+            int 5
+          block
+            return
+              int 1
+        if
+          binary '!=' : bool
+            virtual_call 'id' slot=0 : int32_t
+              member -> id
+                ident b
+            int 1
+          block
+            return
+              int 2
+        decl Derived* d =
+          new : Derived*
+            int 7
+            int 9
+        if
+          binary '!=' : bool
+            member -> x
+              ident d
+            int 7
+          block
+            return
+              int 3
+        if
+          binary '!=' : bool
+            member -> y
+              ident d
+            int 9
+          block
+            return
+              int 4
+        if
+          binary '!=' : bool
+            virtual_call 'id' slot=0 : int32_t
+              member -> id
+                ident d
+            int 2
+          block
+            return
+              int 5
+        decl Base* e =
+          new : Base*
+        if
+          binary '!=' : bool
+            virtual_call 'id' slot=0 : int32_t
+              member -> id
+                ident e
+            int 1
+          block
+            return
+              int 7
+        if
+          binary '!=' : bool
+            member -> x
+              ident e
+            int 0
+          block
+            return
+              int 8
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/257_sizeof_layout.vyn 1855 0
+function P::f
+  return void(P& this)
+  block
+
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 4
+    unsafe
+      block
+        decl Q* q =
+          new : Q*
+        decl int64_t stride =
+          binary '-' : int64_t
+            static_cast
+              binary '+' : Q*
+                ident q
+                int 1
+            static_cast
+              ident q
+        if
+          binary '!=' : bool
+            ident stride
+            int 16
+          block
+            return
+              int 5
+        expr
+          assign '=' : int32_t
+            member -> x
+              ident q
+            int 3
+        expr
+          assign '=' : int32_t
+            member -> y
+              ident q
+            int 4
+        if
+          binary '!=' : bool
+            member -> x
+              ident q
+            int 3
+          block
+            return
+              int 6
+        if
+          binary '!=' : bool
+            member -> y
+              ident q
+            int 4
+          block
+            return
+              int 7
+        decl B* b =
+          new : B*
+        decl int64_t bstride =
+          binary '-' : int64_t
+            static_cast
+              binary '+' : B*
+                ident b
+                int 1
+            static_cast
+              ident b
+        if
+          binary '!=' : bool
+            ident bstride
+            int 8
+          block
+            return
+              int 8
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/258_max_align_t.vyn 1301 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 32
+        int 32
+      block
+        return
+          int 2
+    unsafe
+      block
+        decl S s
+        expr
+          assign '=' : int8_t
+            member . b
+              ident s
+            int 1
+        if
+          binary '!=' : bool
+            member . b
+              ident s
+            int 1
+          block
+            return
+              int 3
+        if
+          binary '!=' : bool
+            binary '-' : int64_t
+              binary '+' : S*
+                prefix '&' : S*
+                  ident s
+                int 1
+              prefix '&' : S*
+                ident s
+            int 1
+          block
+            return
+              int 4
+        decl int64_t stride =
+          binary '-' : int64_t
+            static_cast
+              binary '+' : S*
+                prefix '&' : S*
+                  ident s
+                int 1
+            static_cast
+              prefix '&' : S*
+                ident s
+        if
+          binary '!=' : bool
+            ident stride
+            int 32
+          block
+            return
+              int 5
+    return
+      int 0
+
+@@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 105 1
+selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 850 0
+function main
+  return int32_t()
+  block
+    unsafe
+      block
+        decl Box<int32_t>* b =
+          new : Box<int32_t>*
+            int 42
+        if
+          binary '!=' : bool
+            member -> v
+              ident b
+            int 42
+          block
+            return
+              int 1
+        decl Box<int64_t>* big =
+          new : Box<int64_t>*
+            int 9000000000
+        if
+          binary '!=' : bool
+            member -> v
+              ident big
+            int 9000000000
+          block
+            return
+              int 2
+        if
+          binary '!=' : bool
+            int 4
+            int 4
+          block
+            return
+              int 3
+        if
+          binary '!=' : bool
+            int 8
+            int 8
+          block
+            return
+              int 4
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 1787 0
+function PB::id
+  return int32_t(PB& this)
+  block
+    return
+      int 11
+
+function main
+  return int32_t()
+  block
+    decl D<int32_t> d
+    expr
+      assign '=' : int32_t
+        member . a
+          ident d
+        int 3
+    expr
+      assign '=' : int32_t
+        member . y
+          ident d
+        int 4
+    decl int32_t r =
+      int 0
+    if
+      binary '==' : bool
+        int 16
+        int 16
+      block
+        expr
+          assign '=' : int32_t
+            ident r
+            binary '+' : int32_t
+              ident r
+              int 1
+    if
+      binary '==' : bool
+        int 16
+        int 16
+      block
+        expr
+          assign '=' : int32_t
+            ident r
+            binary '+' : int32_t
+              ident r
+              int 1
+    unsafe
+      block
+        decl D<int32_t>* p =
+          prefix '&' : D<int32_t>*
+            ident d
+        if
+          binary '==' : bool
+            binary '-' : int64_t
+              C-cast
+                binary '+' : D<int32_t>*
+                  ident p
+                  int 1
+              C-cast
+                ident p
+            int 16
+          block
+            expr
+              assign '=' : int32_t
+                ident r
+                binary '+' : int32_t
+                  ident r
+                  int 1
+    if
+      binary '&&' : bool
+        binary '==' : bool
+          member . a
+            ident d
+          int 3
+        binary '==' : bool
+          member . y
+            ident d
+          int 4
+      block
+        expr
+          assign '=' : int32_t
+            ident r
+            binary '+' : int32_t
+              ident r
+              int 1
+    if
+      binary '!=' : bool
+        ident r
+        int 4
+      block
+        return
+          int 1
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 668 0
+function P::id
+  return int32_t(P& this)
+  block
+    return
+      int 7
+
+function main
+  return int32_t()
+  block
+    decl P p =
+      init-list : P (1)
+        int 5
+    if
+      binary '!=' : bool
+        call 'P::id' : int32_t
+          ident p
+        int 7
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        member . x
+          ident p
+        int 5
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        binary '+' : int32_t
+          call 'P::id' : int32_t
+            ident p
+          member . x
+            ident p
+        int 12
+      block
+        return
+          int 3
+    return
+      int 0
+
+@@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 98 1
+selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/262_spec_dispatch.vyn 3574 0
+function PB::id
+  return int32_t(PB& this)
+  block
+    return
+      int 1
+
+function PB::val
+  return int32_t(PB& this)
+  block
+    return
+      int 2
+
+function main
+  return int32_t()
+  block
+    decl D<int32_t> d
+    expr
+      assign '=' : int32_t
+        member . y
+          ident d
+        int 5
+    if
+      binary '!=' : bool
+        call 'D<int32_t>::id' : int32_t
+          ident d
+        int 3
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        call 'PB::val' : int32_t
+          ident d
+        int 2
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 3
+    unsafe
+      block
+        decl D<int32_t>* p =
+          prefix '&' : D<int32_t>*
+            ident d
+        if
+          binary '!=' : bool
+            virtual_call 'id' slot=0 : int32_t
+              member -> id
+                ident p
+            int 3
+          block
+            return
+              int 4
+        if
+          binary '!=' : bool
+            virtual_call 'val' slot=1 : int32_t
+              member -> val
+                ident p
+            int 2
+          block
+            return
+              int 5
+    decl E<int32_t> e
+    expr
+      assign '=' : int32_t
+        member . z
+          ident e
+        int 7
+    if
+      binary '!=' : bool
+        call 'E<int32_t>::id' : int32_t
+          ident e
+        int 4
+      block
+        return
+          int 6
+    unsafe
+      block
+        decl E<int32_t>* q =
+          prefix '&' : E<int32_t>*
+            ident e
+        if
+          binary '!=' : bool
+            virtual_call 'id' slot=0 : int32_t
+              member -> id
+                ident q
+            int 4
+          block
+            return
+              int 7
+        if
+          binary '!=' : bool
+            virtual_call 'val' slot=1 : int32_t
+              member -> val
+                ident q
+            int 2
+          block
+            return
+              int 8
+    decl F<int32_t> f
+    expr
+      assign '=' : int32_t
+        member . w
+          ident f
+        int 8
+    if
+      binary '!=' : bool
+        call 'F<int32_t>::extra' : int32_t
+          ident f
+        int 9
+      block
+        return
+          int 9
+    if
+      binary '!=' : bool
+        call 'F<int32_t>::id' : int32_t
+          ident f
+          int 1
+        int 6
+      block
+        return
+          int 10
+    unsafe
+      block
+        decl F<int32_t>* r =
+          prefix '&' : F<int32_t>*
+            ident f
+        if
+          binary '!=' : bool
+            call 'F<int32_t>::extra' : int32_t
+              member -> extra
+                ident r
+            int 9
+          block
+            return
+              int 13
+    if
+      binary '||' : bool
+        binary '||' : bool
+          binary '!=' : bool
+            member . y
+              ident d
+            int 5
+          binary '!=' : bool
+            member . z
+              ident e
+            int 7
+        binary '!=' : bool
+          member . w
+            ident f
+          int 8
+      block
+        return
+          int 14
+    return
+      int 0
+
+function D<int32_t>::id
+  return int32_t(D<int32_t>& this)
+  block
+    return
+      int 3
+
+function E<int32_t>::id
+  return int32_t(E<int32_t>& this)
+  block
+    return
+      int 4
+
+function F<int32_t>::extra
+  return int32_t(F<int32_t>& this)
+  block
+    return
+      int 9
+
+function F<int32_t>::id
+  return int32_t(F<int32_t>& this, int32_t k)
+  block
+    return
+      binary '+' : int32_t
+        ident k
+        int 5
+
+@@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 1477 0
+function main
+  return int32_t()
+  block
+    decl H<W<int32_t>> a
+    decl H<W<int64_t>> b
+    expr
+      assign '=' : int32_t
+        member . v
+          member . w
+            ident a
+        int 7
+    expr
+      assign '=' : int32_t
+        member . x
+          ident a
+        int 1
+    expr
+      assign '=' : int64_t
+        member . v
+          member . w
+            ident b
+        int 9000000000
+    expr
+      assign '=' : int32_t
+        member . x
+          ident b
+        int 2
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 4
+    if
+      binary '||' : bool
+        binary '!=' : bool
+          member . v
+            member . w
+              ident a
+          int 7
+        binary '!=' : bool
+          member . x
+            ident a
+          int 1
+      block
+        return
+          int 5
+    if
+      binary '||' : bool
+        binary '!=' : bool
+          member . v
+            member . w
+              ident b
+          int 9000000000
+        binary '!=' : bool
+          member . x
+            ident b
+          int 2
+      block
+        return
+          int 6
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 857 0
+function main
+  return int32_t()
+  block
+    decl W<W<int32_t>> c
+    expr
+      assign '=' : int32_t
+        member . v
+          member . v
+            ident c
+        int 5
+    decl W<W<int64_t>> d
+    expr
+      assign '=' : int64_t
+        member . v
+          member . v
+            ident d
+        int 9000000000
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        member . v
+          member . v
+            ident c
+        int 5
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        member . v
+          member . v
+            ident d
+        int 9000000000
+      block
+        return
+          int 4
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/265_spec_as_base.vyn 1879 0
+function D<int32_t>::id
+  return int32_t(D<int32_t>& this)
+  block
+    return
+      member . v
+        this
+
+function main
+  return int32_t()
+  block
+    decl int32_t s =
+      int 8
+    if
+      binary '!=' : bool
+        ident s
+        int 8
+      block
+        return
+          int 1
+    decl int32_t t =
+      int 4
+    if
+      binary '!=' : bool
+        ident t
+        int 4
+      block
+        return
+          int 2
+    decl X x
+    expr
+      assign '=' : int32_t
+        member . v
+          ident x
+        int 5
+    expr
+      assign '=' : int32_t
+        member . k
+          ident x
+        int 7
+    if
+      binary '!=' : bool
+        call 'D<int32_t>::id' : int32_t
+          ident x
+        int 5
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        binary '+' : int32_t
+          member . v
+            ident x
+          member . k
+            ident x
+        int 12
+      block
+        return
+          int 4
+    decl X a
+    expr
+      assign '=' : int32_t
+        member . v
+          index : X
+            ident a
+            int 1
+        int 9
+    if
+      binary '!=' : bool
+        member . v
+          index : X
+            ident a
+            int 1
+        int 9
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 6
+    decl Holder h
+    expr
+      assign '=' : int32_t
+        member . v
+          member . d
+            ident h
+        int 11
+    if
+      binary '!=' : bool
+        member . v
+          member . d
+            ident h
+        int 11
+      block
+        return
+          int 7
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 8
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 9
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/266_template_base_param.vyn 1608 0
+function main
+  return int32_t()
+  block
+    decl int32_t d =
+      int 16
+    if
+      binary '!=' : bool
+        ident d
+        int 16
+      block
+        return
+          int 1
+    decl int32_t e =
+      int 24
+    if
+      binary '!=' : bool
+        ident e
+        int 24
+      block
+        return
+          int 2
+    decl E<int32_t> x
+    expr
+      assign '=' : int32_t
+        member . a
+          ident x
+        int 3
+    expr
+      assign '=' : int32_t
+        member . extra
+          ident x
+        int 4
+    expr
+      assign '=' : int64_t
+        member . b
+          ident x
+        int 9000000000
+    if
+      binary '!=' : bool
+        call 'D<int32_t>::get' : int32_t
+          ident x
+        int 3
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        member . extra
+          ident x
+        int 4
+      block
+        return
+          int 4
+    if
+      binary '!=' : bool
+        member . b
+          ident x
+        int 9000000000
+      block
+        return
+          int 5
+    decl E<int32_t> arr
+    expr
+      assign '=' : int32_t
+        member . a
+          index : E<int32_t>
+            ident arr
+            int 1
+        int 9
+    if
+      binary '!=' : bool
+        member . a
+          index : E<int32_t>
+            ident arr
+            int 1
+        int 9
+      block
+        return
+          int 6
+    if
+      binary '!=' : bool
+        int 24
+        int 24
+      block
+        return
+          int 7
+    return
+      int 0
+
+function D<int32_t>::get
+  return int32_t(D<int32_t>& this)
+  block
+    return
+      member . a
+        this
+
+@@ selfhost/corpus/codegen/267_init_list_base.vyn 1490 0
+function D<int32_t>::id
+  return int32_t(D<int32_t>& this)
+  block
+    return
+      member . v
+        this
+
+function main
+  return int32_t()
+  block
+    decl X x =
+      init-list : X (2)
+        int 5
+        int 7
+    if
+      binary '!=' : bool
+        member . v
+          ident x
+        int 5
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        member . k
+          ident x
+        int 7
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        call 'D<int32_t>::id' : int32_t
+          ident x
+        int 5
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 4
+    decl X y =
+      init-list : X (2)
+        int 3
+        int 9
+    if
+      binary '!=' : bool
+        member . v
+          ident y
+        int 3
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        member . k
+          ident y
+        int 9
+      block
+        return
+          int 6
+    decl X z =
+      init-list : X (2)
+        <zero-init>
+        int 4
+    if
+      binary '!=' : bool
+        member . v
+          ident z
+        int 0
+      block
+        return
+          int 7
+    if
+      binary '!=' : bool
+        member . k
+          ident z
+        int 4
+      block
+        return
+          int 8
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 9
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/268_init_list_base_poly.vyn 1316 0
+function P<int32_t>::id
+  return int32_t(P<int32_t>& this)
+  block
+    return
+      member . v
+        this
+
+function main
+  return int32_t()
+  block
+    decl Q q =
+      init-list : Q (2)
+        int 4
+        int 6
+    if
+      binary '!=' : bool
+        member . v
+          ident q
+        int 4
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        member . k
+          ident q
+        int 6
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        call 'P<int32_t>::id' : int32_t
+          ident q
+        int 4
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 4
+    decl Q r =
+      init-list : Q (2)
+        int 2
+        int 8
+    if
+      binary '!=' : bool
+        member . v
+          ident r
+        int 2
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        member . k
+          ident r
+        int 8
+      block
+        return
+          int 6
+    if
+      binary '!=' : bool
+        call 'P<int32_t>::id' : int32_t
+          ident r
+        int 2
+      block
+        return
+          int 7
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 8
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/269_enum_size.vyn 1560 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 1
+        int 1
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 2
+        int 2
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 4
+    decl S s =
+      init-list : S (2)
+        int 0
+        int 3
+    decl int32_t se =
+      member . e
+        ident s
+    if
+      binary '!=' : bool
+        ident se
+        int 0
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        member . x
+          ident s
+        int 3
+      block
+        return
+          int 6
+    decl S a
+    expr
+      assign '=' : E8
+        member . e
+          index : S
+            ident a
+            int 1
+        int 1
+    expr
+      assign '=' : int8_t
+        member . x
+          index : S
+            ident a
+            int 1
+        int 7
+    decl int32_t ab =
+      member . e
+        index : S
+          ident a
+          int 1
+    if
+      binary '!=' : bool
+        ident ab
+        int 1
+      block
+        return
+          int 7
+    if
+      binary '!=' : bool
+        member . x
+          index : S
+            ident a
+            int 1
+        int 7
+      block
+        return
+          int 8
+    if
+      binary '!=' : bool
+        int 2
+        int 2
+      block
+        return
+          int 9
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/270_nullptr_size.vyn 910 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 2
+    decl N n
+    expr
+      assign '=' : int32_t
+        member . k
+          ident n
+        int 5
+    if
+      binary '!=' : bool
+        member . k
+          ident n
+        int 5
+      block
+        return
+          int 3
+    decl N a
+    expr
+      assign '=' : int32_t
+        member . k
+          index : N
+            ident a
+            int 1
+        int 9
+    if
+      binary '!=' : bool
+        member . k
+          index : N
+            ident a
+            int 1
+        int 9
+      block
+        return
+          int 4
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 5
+    return
+      int 0
+
+@@ selfhost/corpus/hir/type/e_58_self_spec.vyn 105 1
+selfhost/corpus/hir/type/e_58_self_spec.vyn:8:13: error: struct 'Node<int32_t>' contains itself by value
+@@ selfhost/corpus/codegen/271_spec_field_spec.vyn 2912 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 24
+        int 24
+      block
+        return
+          int 3
+    decl A x
+    expr
+      assign '=' : int64_t
+        member . q
+          ident x
+        int 9
+    expr
+      assign '=' : int32_t
+        member . a
+          member . a
+            member . w
+              ident x
+        int 3
+    expr
+      assign '=' : int32_t
+        member . b
+          member . a
+            member . w
+              ident x
+        int 4
+    expr
+      assign '=' : int32_t
+        member . a
+          member . b
+            member . w
+              ident x
+        int 5
+    expr
+      assign '=' : int32_t
+        member . b
+          member . b
+            member . w
+              ident x
+        int 6
+    if
+      binary '!=' : bool
+        member . q
+          ident x
+        int 9
+      block
+        return
+          int 4
+    if
+      binary '!=' : bool
+        member . a
+          member . a
+            member . w
+              ident x
+        int 3
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        member . b
+          member . a
+            member . w
+              ident x
+        int 4
+      block
+        return
+          int 6
+    if
+      binary '!=' : bool
+        member . a
+          member . b
+            member . w
+              ident x
+        int 5
+      block
+        return
+          int 7
+    if
+      binary '!=' : bool
+        member . b
+          member . b
+            member . w
+              ident x
+        int 6
+      block
+        return
+          int 8
+    decl W<W<int32_t>> y
+    expr
+      assign '=' : int32_t
+        member . a
+          member . a
+            ident y
+        int 11
+    expr
+      assign '=' : int32_t
+        member . b
+          member . a
+            ident y
+        int 12
+    expr
+      assign '=' : int32_t
+        member . a
+          member . b
+            ident y
+        int 13
+    expr
+      assign '=' : int32_t
+        member . b
+          member . b
+            ident y
+        int 14
+    if
+      binary '!=' : bool
+        member . a
+          member . a
+            ident y
+        int 11
+      block
+        return
+          int 9
+    if
+      binary '!=' : bool
+        member . b
+          member . a
+            ident y
+        int 12
+      block
+        return
+          int 10
+    if
+      binary '!=' : bool
+        member . a
+          member . b
+            ident y
+        int 13
+      block
+        return
+          int 11
+    if
+      binary '!=' : bool
+        member . b
+          member . b
+            ident y
+        int 14
+      block
+        return
+          int 12
+    return
+      int 0
+
+@@ selfhost/corpus/codegen/274_own_type_pointer.vyn 929 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 1
+    decl Box<int32_t> b
+    expr
+      assign '=' : int32_t
+        member . value
+          ident b
+        int 7
+    decl int32_t pv =
+      int 0
+    unsafe
+      block
+        expr
+          assign '=' : Box<int32_t>*
+            member . other
+              ident b
+            prefix '&' : Box<int32_t>*
+              ident b
+        decl Box<int32_t>* p =
+          member . other
+            ident b
+        expr
+          assign '=' : int32_t
+            ident pv
+            member -> value
+              ident p
+    if
+      binary '!=' : bool
+        member . value
+          ident b
+        int 7
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        ident pv
+        int 7
+      block
+        return
+          int 3
+    return
+      int 0
+
+@@ selfhost/corpus/hir/type/e_59_private_member.vyn 395 1
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:6: error: 'Box::hidden' is private
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:5: error: left-hand side of assignment is not assignable
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:6: error: 'Box::guarded' is protected
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:5: error: left-hand side of assignment is not assignable
+@@ selfhost/corpus/codegen/272_static_cast_base.vyn 2101 0
+function main
+  return int32_t()
+  block
+    decl D obj
+    expr
+      assign '=' : int32_t
+        member . b
+          ident obj
+        int 1
+    expr
+      assign '=' : int32_t
+        member . d
+          ident obj
+        int 2
+    decl TD<int32_t> spec
+    expr
+      assign '=' : int32_t
+        member . b
+          ident spec
+        int 3
+    expr
+      assign '=' : int32_t
+        member . d
+          ident spec
+        int 4
+    decl int32_t ok =
+      int 0
+    unsafe
+      block
+        decl PB* pb =
+          static_cast
+            prefix '&' : D*
+              ident obj
+        decl D* pd =
+          static_cast
+            ident pb
+        decl TB<int32_t>* tb =
+          static_cast
+            prefix '&' : TD<int32_t>*
+              ident spec
+        decl TD<int32_t>* td =
+          static_cast
+            ident tb
+        if
+          binary '&&' : bool
+            binary '==' : bool
+              member -> d
+                ident pd
+              int 2
+            binary '==' : bool
+              member -> b
+                ident pd
+              int 1
+          block
+            expr
+              assign '=' : int32_t
+                ident ok
+                binary '+' : int32_t
+                  ident ok
+                  int 1
+        if
+          binary '&&' : bool
+            binary '==' : bool
+              member -> d
+                ident td
+              int 4
+            binary '==' : bool
+              member -> b
+                ident td
+              int 3
+          block
+            expr
+              assign '=' : int32_t
+                ident ok
+                binary '+' : int32_t
+                  ident ok
+                  int 1
+        decl PB* nullb =
+          static_cast
+            ident pd
+        if
+          binary '==' : bool
+            ident nullb
+            ident pb
+          block
+            expr
+              assign '=' : int32_t
+                ident ok
+                binary '+' : int32_t
+                  ident ok
+                  int 1
+    return
+      binary '-' : int32_t
+        ident ok
+        int 3
+
+@@ selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn 109 1
+selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn:13:17: error: member access on a pointer uses '->', not '.'
+@@ selfhost/corpus/codegen/273_detail_vtable.vyn 371 0
+function detail::f
+  return int32_t(detail& this)
+  block
+    return
+      int 1
+
+function Leaf::f
+  return int32_t(Leaf& this)
+  block
+    return
+      int 2
+
+function main
+  return int32_t()
+  block
+    decl Leaf leaf
+    decl detail& r =
+      ident leaf
+    return
+      binary '-' : int32_t
+        virtual_call 'f' slot=0 : int32_t
+          ident r
+        int 2
+
+@@ selfhost/corpus/hir/type/sizeof_array.vyn 1376 0
+function main
+  return int32_t()
+  block
+    decl Pair ps
+    expr
+      assign '=' : int32_t
+        member . x
+          index : Pair
+            ident ps
+            int 0
+        int 1
+    expr
+      assign '=' : int32_t
+        member . y
+          index : Pair
+            ident ps
+            int 3
+        int 9
+    if
+      binary '!=' : bool
+        member . y
+          index : Pair
+            ident ps
+            int 3
+        int 9
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 8
+        int 8
+      block
+        return
+          int 3
+    decl int32_t xs
+    expr
+      assign '=' : int32_t
+        index : int32_t
+          ident xs
+          int 0
+        int 5
+    expr
+      assign '=' : int32_t
+        index : int32_t
+          ident xs
+          int 1
+        int 6
+    expr
+      assign '=' : int32_t
+        index : int32_t
+          ident xs
+          int 2
+        int 7
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 4
+    if
+      binary '!=' : bool
+        int 4
+        int 4
+      block
+        return
+          int 5
+    if
+      binary '!=' : bool
+        int 1
+        int 1
+      block
+        return
+          int 6
+    return
+      int 0
+
+@@ selfhost/corpus/hir/type/sizeof_max_align.vyn 485 0
+function main
+  return int32_t()
+  block
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 1
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 2
+    if
+      binary '!=' : bool
+        int 32
+        int 32
+      block
+        return
+          int 3
+    if
+      binary '!=' : bool
+        int 16
+        int 16
+      block
+        return
+          int 4
     return
       int 0
 

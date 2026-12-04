@@ -1,5 +1,7 @@
-// A `class` behaves like a `struct` for typing.
+// A `class` behaves like a `struct` for typing, but defaults to `private`: the `public:` label is
+// required for `f` to reach the field.
 class Point {
+public:
     int32 x;
 };
 

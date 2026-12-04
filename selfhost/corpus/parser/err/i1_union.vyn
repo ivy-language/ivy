@@ -1,0 +1,4 @@
+union Choice {
+    int32 i;
+    float32 f;
+};

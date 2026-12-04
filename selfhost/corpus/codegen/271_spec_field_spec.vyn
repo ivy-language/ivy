@@ -1,0 +1,35 @@
+// A specialization can be a field of another specialization (`W<W<int32>>`).
+// `layout_spec` (`hir_builder.vyn:9566`) walks the flattened field list in
+// the shared `flat_off_`/`flat_align_` cursor, so a nested spec laid out
+// from inside the walk used to leave the cursor pointing into the inner
+// layout and the outer struct sized from the wrong offset. The cursor is
+// saved and restored now, and the nested specialization sizes 16 bytes with
+// its own fields in it.
+template <typename T> struct W { T a; T b; };
+struct A { int64 q; W<W<int32>> w; };
+int32 main() {
+    if (sizeof(W<int32>) != 8) { return 1; }
+    if (sizeof(W<W<int32>>) != 16) { return 2; }
+    if (sizeof(A) != 24) { return 3; }
+    A x;
+    x.q = 9;
+    x.w.a.a = 3;
+    x.w.a.b = 4;
+    x.w.b.a = 5;
+    x.w.b.b = 6;
+    if (x.q != 9) { return 4; }
+    if (x.w.a.a != 3) { return 5; }
+    if (x.w.a.b != 4) { return 6; }
+    if (x.w.b.a != 5) { return 7; }
+    if (x.w.b.b != 6) { return 8; }
+    W<W<int32>> y;
+    y.a.a = 11;
+    y.a.b = 12;
+    y.b.a = 13;
+    y.b.b = 14;
+    if (y.a.a != 11) { return 9; }
+    if (y.a.b != 12) { return 10; }
+    if (y.b.a != 13) { return 11; }
+    if (y.b.b != 14) { return 12; }
+    return 0;
+}

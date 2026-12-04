@@ -1,0 +1,14 @@
+// Aggregate initialization of a polymorphic struct: the vptr is not a
+// field, so element 0 belongs at GEP index 1. Writing it at index 0 put
+// the value into the vptr slot, where the vtable store erased it.
+struct P {
+    virtual int32 id() { return 7; }
+    int32 x;
+};
+int32 main() {
+    P p = {5};
+    if (p.id() != 7) { return 1; }
+    if (p.x != 5) { return 2; }
+    if (p.id() + p.x != 12) { return 3; }
+    return 0;
+}

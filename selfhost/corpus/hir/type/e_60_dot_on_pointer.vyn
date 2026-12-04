@@ -1,0 +1,15 @@
+// I1d-7: `p.member` with `p` a pointer passed the HIR and the emitter
+// printed a `getelementptr` whose indices did not match a struct type
+// (`invalid getelementptr indices`). The subset now reports the source
+// diagnostic and asks for `->` instead.
+struct Cnt {
+    int32 v;
+};
+int32 main() {
+    Cnt c;
+    c.v = 1;
+    unsafe {
+        Cnt* p = &c;
+        return p.v - 1;
+    }
+}

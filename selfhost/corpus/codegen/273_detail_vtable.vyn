@@ -1,0 +1,20 @@
+// I1d-7: the reported repro was `namespace detail { struct ... };` with a
+// virtual method body, said to be missing from the module (LNK2001). The
+// parser rejects `namespace`, so the closest expressible shape is a plain
+// struct literally named `detail`: it links and dispatches, pinning the
+// original failure as non-reproducible.
+struct detail {
+    virtual int32 f() {
+        return 1;
+    }
+};
+struct Leaf : detail {
+    int32 f() override {
+        return 2;
+    }
+};
+int32 main() {
+    Leaf leaf;
+    detail& r = leaf;
+    return r.f() - 2;
+}

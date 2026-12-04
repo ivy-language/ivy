@@ -384,7 +384,7 @@ export struct Cg {
                     k = 0;
                     while (k < ms.nbases) {
                         AType bt = ms.bases[k];
-                        this.pa.push_base(bt.base);
+                        this.pa.push_base(bt);
                         k = k + 1;
                     }
                     s.bstart = bstart;

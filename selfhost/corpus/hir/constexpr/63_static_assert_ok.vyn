@@ -1,0 +1,6 @@
+int32 main() {
+    static_assert(sizeof(int32) == 4);
+    static_assert(1 + 1 == 2, "one plus one");
+    static_assert(sizeof(int64) * 2 == 16);
+    return 0;
+}

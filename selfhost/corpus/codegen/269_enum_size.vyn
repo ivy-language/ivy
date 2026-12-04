@@ -1,0 +1,27 @@
+// `type_size` (`hir_builder.vyn:1547`) had no enum branch, so every enum fell
+// through to the 4-byte default: `enum E8 : int8` sized 4 and
+// `struct S { E8 e; int8 x; }` sized 5 (and `T { E64 q; int32 r; }` 8), while
+// the emitter already printed `%struct.S = type { i8, i8 }`. An enum now
+// sizes as its underlying type, so `sizeof` and the printed layout agree.
+enum E8 : int8 { A8, B8 };
+enum E64 : int64 { A64, B64 };
+struct S { E8 e; int8 x; };
+struct T { E64 q; int32 r; };
+int32 main() {
+    if (sizeof(E8) != 1) { return 1; }
+    if (sizeof(E64) != 8) { return 2; }
+    if (sizeof(S) != 2) { return 3; }
+    if (sizeof(T) != 16) { return 4; }
+    S s = {A8, 3};
+    int32 se = s.e;
+    if (se != 0) { return 5; }
+    if (s.x != 3) { return 6; }
+    S a[2];
+    a[1].e = B8;
+    a[1].x = 7;
+    int32 ab = a[1].e;
+    if (ab != 1) { return 7; }
+    if (a[1].x != 7) { return 8; }
+    if (sizeof(a[0]) != 2) { return 9; }
+    return 0;
+}

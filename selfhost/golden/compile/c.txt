@@ -1050,22 +1050,16 @@ vyn: '<OUT>\out.obj' generated
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_method_call.vyn 31 0
 vyn: '<OUT>\out.obj' generated
-@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 208 1
-selfhost/corpus/hir/template/05_nested_specialization.vyn:0:0: error: LLVM IR parse error: vyn: vyn-module:5:1: error: identified structure type 'struct.Box_Box_' is recursive
-define void @"?f@@YXX@Z"() {
-^
-
+@@ selfhost/corpus/hir/template/05_nested_specialization.vyn 31 0
+vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_nontype_param.vyn 31 0
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_order.vyn 31 0
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_overloaded_methods.vyn 31 0
 vyn: '<OUT>\out.obj' generated
-@@ selfhost/corpus/hir/template/05_own_type_field.vyn 205 1
-selfhost/corpus/hir/template/05_own_type_field.vyn:0:0: error: LLVM IR parse error: vyn: vyn-module:4:1: error: identified structure type 'struct.Box_int32_t_' is recursive
-define void @"?f@@YXX@Z"() {
-^
-
+@@ selfhost/corpus/hir/template/05_own_type_field.vyn 111 1
+selfhost/corpus/hir/template/05_own_type_field.vyn:6:52: error: struct 'Box<int32_t>' contains itself by value
 @@ selfhost/corpus/hir/template/05_param_type.vyn 31 0
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/hir/template/05_param_type_order.vyn 31 0
@@ -1340,8 +1334,8 @@ selfhost/corpus/hir/type/e_08_binary_logical_struct.vyn:8:16: error: '&&' expect
 selfhost/corpus/hir/type/e_09_binary_shift_string.vyn:4:25: error: '<<' expects integer operands
 @@ selfhost/corpus/hir/type/e_10_binary_mod_float.vyn 93 1
 selfhost/corpus/hir/type/e_10_binary_mod_float.vyn:3:18: error: '%' expects integer operands
-@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 117 1
-selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: pointer subtraction is not supported in the Vyn subset
+@@ selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn 93 1
+selfhost/corpus/hir/type/e_11_binary_ptr_sub.vyn:7:20: error: '-' between incompatible types
 @@ selfhost/corpus/hir/type/e_12_binary_ptr_add_struct.vyn 111 1
 selfhost/corpus/hir/type/e_12_binary_ptr_add_struct.vyn:10:20: error: '+' with pointer and non-numeric operand
 @@ selfhost/corpus/hir/type/e_13_assign_const.vyn 91 1
@@ -2536,4 +2530,104 @@ selfhost/corpus/hir/template/e_nontype_type_arg.vyn:3:27: error: failed to insta
 vyn: module interface written to '<OUT>\out.vym'
 vyn: '<OUT>\out.obj' generated
 @@ selfhost/corpus/interp/h10_I1_selfedge.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/parser/err/i1_constinit.vyn 142 1
+selfhost/corpus/parser/err/i1_constinit.vyn:1:1: error: constinit is not supported in the Vyn subset; use 'const' with a constant initializer
+@@ selfhost/corpus/parser/err/i1_exceptions.vyn 871 1
+selfhost/corpus/parser/err/i1_exceptions.vyn:2:15: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:3:5: error: exceptions are not supported in the Vyn subset; use expected<T, E> or optional<T>
+selfhost/corpus/parser/err/i1_exceptions.vyn:5:7: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:7:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:8:5: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_exceptions.vyn:9:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+@@ selfhost/corpus/parser/err/i1_final.vyn 132 1
+selfhost/corpus/parser/err/i1_final.vyn:1:13: error: 'final' is not supported in the Vyn subset; 0.7 has no devirtualization policy
+@@ selfhost/corpus/parser/err/i1_goto.vyn 340 1
+selfhost/corpus/parser/err/i1_goto.vyn:2:15: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:3:5: error: goto is not supported in the Vyn subset; restructure with loops and functions
+selfhost/corpus/parser/err/i1_goto.vyn:4:5: error: expected ';' after expression
+@@ selfhost/corpus/parser/err/i1_union.vyn 683 1
+selfhost/corpus/parser/err/i1_union.vyn:1:1: error: unions are not supported in the Vyn subset; use a struct with a tag field and a switch
+selfhost/corpus/parser/err/i1_union.vyn:3:14: error: expected '(' after function name 'f'
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:1: error: expected ',' between parameters
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected a type (void, bool, int8, int16, int32, int64, uint8, ..., float32, float64, ...)
+selfhost/corpus/parser/err/i1_union.vyn:4:2: error: expected ',' between parameters
+@@ selfhost/corpus/parser/err/i1_using_namespace.vyn 145 1
+selfhost/corpus/parser/err/i1_using_namespace.vyn:1:7: error: 'using namespace' is not supported in the Vyn subset; import the module explicitly
+@@ selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn 118 1
+selfhost/corpus/hir/constexpr/e_11_static_assert_false.vyn:2:5: error: static assertion failed: "one plus one is two"
+@@ selfhost/corpus/hir/type/e_55_ptr_add.vyn 241 1
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:22: error: adding two pointers is not supported in the Vyn subset
+selfhost/corpus/hir/type/e_55_ptr_add.vyn:6:9: error: cannot initialize variable 'r' of type 'int32_t*' with a value of type 'int'
+@@ selfhost/corpus/hir/constexpr/63_static_assert_ok.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn 127 1
+selfhost/corpus/hir/constexpr/e_12_static_assert_nonconst.vyn:3:5: error: static_assert condition is not a constant expression
+@@ selfhost/corpus/codegen/250_ptr_sub.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/251_ptr_sub_ptrptr.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/252_ptr_sub_struct.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/253_struct_layout.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/254_struct_inherit.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/255_struct_deep_inherit.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/256_new_poly_args.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/257_sizeof_layout.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/258_max_align_t.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn 105 1
+selfhost/corpus/hir/type/e_56_struct_contains_itself.vyn:6:7: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/259_new_template_args.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/260_sizeof_spec_layout.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/261_init_list_poly.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn 98 1
+selfhost/corpus/hir/type/e_57_cycle_via_spec.vyn:4:38: error: struct 'S' contains itself by value
+@@ selfhost/corpus/codegen/262_spec_dispatch.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/263_spec_mangle_nested.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/264_spec_nested_spec.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/265_spec_as_base.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/266_template_base_param.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/267_init_list_base.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/268_init_list_base_poly.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/269_enum_size.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/270_nullptr_size.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_58_self_spec.vyn 105 1
+selfhost/corpus/hir/type/e_58_self_spec.vyn:8:13: error: struct 'Node<int32_t>' contains itself by value
+@@ selfhost/corpus/codegen/271_spec_field_spec.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/codegen/274_own_type_pointer.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_59_private_member.vyn 395 1
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:6: error: 'Box::hidden' is private
+selfhost/corpus/hir/type/e_59_private_member.vyn:20:5: error: left-hand side of assignment is not assignable
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:6: error: 'Box::guarded' is protected
+selfhost/corpus/hir/type/e_59_private_member.vyn:21:5: error: left-hand side of assignment is not assignable
+@@ selfhost/corpus/codegen/272_static_cast_base.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn 109 1
+selfhost/corpus/hir/type/e_60_dot_on_pointer.vyn:13:17: error: member access on a pointer uses '->', not '.'
+@@ selfhost/corpus/codegen/273_detail_vtable.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/sizeof_array.vyn 31 0
+vyn: '<OUT>\out.obj' generated
+@@ selfhost/corpus/hir/type/sizeof_max_align.vyn 31 0
 vyn: '<OUT>\out.obj' generated

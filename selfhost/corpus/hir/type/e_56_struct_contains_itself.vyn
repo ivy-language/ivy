@@ -1,0 +1,11 @@
+// A struct must be complete before its fields can be laid out, so a field
+// may not hold the struct by value. The emitter used to size a struct from
+// its field types without a depth guard, so this declaration overflowed the
+// compiler's own stack instead of producing a diagnostic.
+struct S {
+    S s;
+    int32 x;
+};
+int32 main() {
+    return 0;
+}

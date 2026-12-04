@@ -1,0 +1,4 @@
+using namespace std;
+int32 main() {
+    return 0;
+}

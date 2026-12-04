@@ -1,0 +1,28 @@
+// A template argument that is itself a template-id has to be part of the
+// mangled name of the specialization. `mangle_args` printed only
+// `a.base`, so `H<W<int32>>` and `H<W<int64>>` both became `H<W>` and
+// shared one specialization: the second type silently reused the first
+// layout (8 bytes for a 16-byte type). Both specializations are used
+// here, with a 64-bit value that does not fit the small layout.
+template <typename T> struct W {
+    T v;
+};
+template <typename T> struct H {
+    T w;
+    int32 x;
+};
+int32 main() {
+    H<W<int32>> a;
+    H<W<int64>> b;
+    a.w.v = 7;
+    a.x = 1;
+    b.w.v = 9000000000;
+    b.x = 2;
+    if (sizeof(W<int32>) != 4) { return 1; }
+    if (sizeof(W<int64>) != 8) { return 2; }
+    if (sizeof(H<W<int32>>) != 8) { return 3; }
+    if (sizeof(H<W<int64>>) != 16) { return 4; }
+    if (a.w.v != 7 || a.x != 1) { return 5; }
+    if (b.w.v != 9000000000 || b.x != 2) { return 6; }
+    return 0;
+}

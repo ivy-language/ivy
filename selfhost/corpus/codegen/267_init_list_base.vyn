@@ -1,0 +1,30 @@
+// A braced initializer covered the struct's own fields only:
+// `build_struct_init` took `nf = sd.nfields` and indexed `sd.fields`, while
+// the printed layout puts the base's fields first (`{ v, k }` for
+// `X : D<int32>`). `X x = {5, 7}` reported `too many initializers` (nf = 1)
+// and `{.v = 3}` reported `no field named 'v'`; no value ever reached the
+// base. The flat list holds the base's fields first now, so positional and
+// designated initialization both reach the inherited field and `sizeof`
+// stays 8.
+template <typename T> struct D {
+    T v;
+    T id() { return this.v; }
+};
+struct X : D<int32> {
+    int32 k;
+};
+int32 main() {
+    X x = {5, 7};
+    if (x.v != 5) { return 1; }
+    if (x.k != 7) { return 2; }
+    if (x.id() != 5) { return 3; }
+    if (sizeof(X) != 8) { return 4; }
+    X y = {.v = 3, .k = 9};
+    if (y.v != 3) { return 5; }
+    if (y.k != 9) { return 6; }
+    X z = {.k = 4};
+    if (z.v != 0) { return 7; }
+    if (z.k != 4) { return 8; }
+    if (sizeof(z) != 8) { return 9; }
+    return 0;
+}

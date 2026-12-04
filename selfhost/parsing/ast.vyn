@@ -204,6 +204,8 @@ export struct AFunction {
 export struct AField {
     AType type;
     const char* name;
+ long is_private; // 'private' access-label member (I1d-7)
+ long is_protected; // 'protected' access-label member (I1d-7)
     long line;
     long col;
 };
@@ -807,6 +809,16 @@ export struct AstDumper {
                     j = c.next;
                 }
             }
+            return;
+        }
+        if (s.kind == 17) {
+            io::print("static_assert");
+            if (this.slen(s.sval) > 0) {
+                // s.sval is the raw token text, quotes included.
+                io::print(" {}", s.sval);
+            }
+            io::println("");
+            this.dump_expr(s.a, depth + 1);
             return;
         }
         if (s.kind == 16) {
